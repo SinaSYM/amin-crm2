@@ -459,7 +459,8 @@ export default function CalendarPage() {
     setCreateDialogOpen(true)
   }
 
-  const handleCreateTask = async () => {
+  const handleCreateTask = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
     if (!taskTitle.trim() || !createDialogDate) { toast.error('عنوان وظیفه الزامی است'); return }
     setSavingTask(true)
     try {
@@ -478,10 +479,13 @@ export default function CalendarPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
       })
-      if (!res.ok) { const e = await res.json(); throw new Error(e.error || 'خطا') }
+      if (!res.ok) {
+        const errorBody = await res.json().catch(() => ({}))
+        throw new Error(errorBody.error || 'خطا در ایجاد وظیفه')
+      }
       toast.success('وظیفه ایجاد شد')
       setCreateDialogOpen(false)
-      fetchData()
+      await fetchData()
     } catch (e: unknown) {
       toast.error(e instanceof Error ? e.message : 'خطا در ایجاد وظیفه')
     } finally {
@@ -614,7 +618,21 @@ export default function CalendarPage() {
             مشاهده پیگیری‌های پیش‌رو در تقویم شمسی
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            onClick={() => {
+              if (selectedDay) {
+                openCreateDialog({ jy: selectedDay[0], jm: selectedDay[1], jd: selectedDay[2], gregorian: new Date() })
+              } else {
+                openCreateDialog(today)
+              }
+            }}
+            className="gap-2"
+          >
+            <Plus className="size-4" />
+            <span className="hidden sm:inline">وظیفه جدید</span>
+            <span className="sm:hidden">وظیفه</span>
+          </Button>
           <Button
             variant="outline"
             size="icon"
@@ -952,86 +970,94 @@ export default function CalendarPage() {
 
       {/* Create Task Dialog */}
       <Dialog open={createDialogOpen} onOpenChange={setCreateDialogOpen}>
-        <DialogContent className="sm:max-w-md" dir="rtl">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <Plus className="size-5 text-foreground" />
-              ایجاد وظیفه جدید
-            </DialogTitle>
-            <DialogDescription>
-              {createDialogDate && `تاریخ: ${formatPersianDate(createDialogDate)}`}
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-4 py-2">
-            <div className="space-y-1.5">
-              <Label>عنوان وظیفه *</Label>
-              <Input value={taskTitle} onChange={(e) => setTaskTitle(e.target.value)} placeholder="مثلاً: تماس با مشتری" />
-            </div>
-            <div className="space-y-1.5">
-              <Label>توضیحات</Label>
-              <textarea
-                value={taskDesc}
-                onChange={(e) => setTaskDesc(e.target.value)}
-                rows={3}
-                placeholder="توضیحات اختیاری..."
-                className="w-full rounded-lg border border-border bg-background p-3 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-foreground/30"
-              />
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1.5">
-                <Label>ساعت</Label>
-                <Select value={taskHour} onValueChange={setTaskHour}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    {Array.from({ length: 24 }, (_, i) => String(i).padStart(2, '0')).map(h => (
-                      <SelectItem key={h} value={h}>{toPersianNum(Number(h))}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+        <DialogContent className="!bg-background sm:max-w-lg max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-2xl p-5 sm:p-6" dir="rtl">
+          <form onSubmit={handleCreateTask} className="space-y-5">
+            <DialogHeader className="text-right">
+              <DialogTitle className="flex items-center gap-2 text-right">
+                <span className="flex size-9 items-center justify-center rounded-xl bg-muted text-foreground">
+                  <Plus className="size-5" />
+                </span>
+                ایجاد وظیفه جدید
+              </DialogTitle>
+              <DialogDescription className="pr-11">
+                {createDialogDate && `برای ${formatPersianDate(createDialogDate)}`}
+              </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="task-title">عنوان وظیفه <span className="text-destructive">*</span></Label>
+                <Input id="task-title" autoFocus value={taskTitle} onChange={(e) => setTaskTitle(e.target.value)} placeholder="مثلاً: تماس با مشتری" maxLength={160} required className="h-11 bg-card" />
               </div>
-              <div className="space-y-1.5">
-                <Label>دقیقه</Label>
-                <Select value={taskMinute} onValueChange={setTaskMinute}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    {['00', '15', '30', '45'].map(m => (
-                      <SelectItem key={m} value={m}>{m}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+              <div className="space-y-2">
+                <Label htmlFor="task-description">توضیحات <span className="text-muted-foreground">(اختیاری)</span></Label>
+                <textarea
+                  id="task-description"
+                  value={taskDesc}
+                  onChange={(e) => setTaskDesc(e.target.value)}
+                  rows={3}
+                  maxLength={2000}
+                  placeholder="جزئیات لازم برای انجام وظیفه را بنویسید..."
+                  className="w-full resize-y rounded-xl border border-input bg-card p-3 text-sm leading-6 text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-2">
+                  <Label>ساعت</Label>
+                  <Select value={taskHour} onValueChange={setTaskHour}>
+                    <SelectTrigger className="h-11 w-full bg-card"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      {Array.from({ length: 24 }, (_, i) => String(i).padStart(2, '0')).map(h => (
+                        <SelectItem key={h} value={h}>{toPersianNum(Number(h))}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-2">
+                  <Label>دقیقه</Label>
+                  <Select value={taskMinute} onValueChange={setTaskMinute}>
+                    <SelectTrigger className="h-11 w-full bg-card"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      {['00', '15', '30', '45'].map(m => (
+                        <SelectItem key={m} value={m}>{toPersianNum(Number(m))}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="space-y-2">
+                  <Label>یادآور</Label>
+                  <Select value={taskReminder} onValueChange={setTaskReminder}>
+                    <SelectTrigger className="h-11 w-full bg-card"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none">بدون یادآور</SelectItem>
+                      <SelectItem value="15">۱۵ دقیقه قبل</SelectItem>
+                      <SelectItem value="60">۱ ساعت قبل</SelectItem>
+                      <SelectItem value="1440">۲۴ ساعت قبل</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-2">
+                  <Label>لید مرتبط <span className="text-muted-foreground">(اختیاری)</span></Label>
+                  <Select value={taskLeadId} onValueChange={setTaskLeadId}>
+                    <SelectTrigger className="h-11 w-full bg-card"><SelectValue placeholder="انتخاب لید" /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none">بدون لید</SelectItem>
+                      {leads.slice(0, 50).map(lead => (
+                        <SelectItem key={lead.id} value={lead.id}>{lead.first_name} {lead.last_name}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
               </div>
             </div>
-            <div className="space-y-1.5">
-              <Label>یادآور</Label>
-              <Select value={taskReminder} onValueChange={setTaskReminder}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="none">بدون یادآور</SelectItem>
-                  <SelectItem value="15">۱۵ دقیقه قبل</SelectItem>
-                  <SelectItem value="60">۱ ساعت قبل</SelectItem>
-                  <SelectItem value="1440">۲۴ ساعت قبل</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-1.5">
-              <Label>لید مرتبط (اختیاری)</Label>
-              <Select value={taskLeadId} onValueChange={setTaskLeadId}>
-                <SelectTrigger><SelectValue placeholder="انتخاب لید" /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="none">بدون لید</SelectItem>
-                  {leads.slice(0, 50).map(lead => (
-                    <SelectItem key={lead.id} value={lead.id}>{lead.first_name} {lead.last_name}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-          <DialogFooter className="gap-2">
-            <Button variant="outline" onClick={() => setCreateDialogOpen(false)} disabled={savingTask}>انصراف</Button>
-            <Button onClick={handleCreateTask} disabled={savingTask} className="bg-foreground text-background hover:bg-foreground/85 min-w-[100px]">
-              {savingTask ? 'در حال ذخیره...' : 'ایجاد وظیفه'}
-            </Button>
-          </DialogFooter>
+            <DialogFooter className="gap-2 border-t border-border pt-4 sm:flex-row-reverse">
+              <Button type="submit" disabled={savingTask || !taskTitle.trim()} className="min-w-32">
+                {savingTask ? 'در حال ذخیره...' : 'ایجاد وظیفه'}
+              </Button>
+              <Button type="button" variant="outline" onClick={() => setCreateDialogOpen(false)} disabled={savingTask}>انصراف</Button>
+            </DialogFooter>
+          </form>
         </DialogContent>
       </Dialog>
 
