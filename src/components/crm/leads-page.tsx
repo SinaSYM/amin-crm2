@@ -881,7 +881,7 @@ export default function LeadsPage() {
       {/* Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-foreground">مدیریت لیدها</h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">مدیریت لیدها</h1>
           <p className="text-sm text-muted-foreground mt-1">
             مشاهده و مدیریت تمامی لیدهای مؤسسه
           </p>
@@ -995,7 +995,7 @@ export default function LeadsPage() {
             transition={{ duration: 0.25, ease: 'easeOut' }}
             className="sticky top-0 z-10"
           >
-            <div className="bg-muted/60 dark:bg-muted/20 text-white rounded-xl px-4 py-3 shadow-lg shadow-neutral-400/30">
+            <div className="rounded-xl border border-border/70 bg-foreground px-4 py-3 text-background shadow-sm">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex items-center gap-3">
                   <div className="flex items-center justify-center size-10 rounded-full bg-white/20">
@@ -1005,7 +1005,7 @@ export default function LeadsPage() {
                     <p className="font-bold text-base">
                       {selectedLeads.size} لید انتخاب شده
                     </p>
-                    <p className="text-foreground text-xs">
+                    <p className="text-background/70 text-xs">
                       عملیات دسته‌ای را انتخاب کنید
                     </p>
                   </div>
@@ -1018,7 +1018,7 @@ export default function LeadsPage() {
                       setBulkAssignAgentId('')
                       setBulkAssignDialogOpen(true)
                     }}
-                    className="gap-1.5 bg-white/20 hover:bg-white/30 text-white border-white/30"
+                    className="gap-1.5 border-background/20 bg-background/10 text-background hover:bg-background/20"
                   >
                     <Users className="size-3.5" />
                     تخصیص دسته‌ای
@@ -1031,7 +1031,7 @@ export default function LeadsPage() {
                       setBulkStatusNote('')
                       setBulkStatusDialogOpen(true)
                     }}
-                    className="gap-1.5 bg-white/20 hover:bg-white/30 text-white border-white/30"
+                    className="gap-1.5 border-background/20 bg-background/10 text-background hover:bg-background/20"
                   >
                     <ArrowRightLeft className="size-3.5" />
                     تغییر وضعیت دسته‌ای
@@ -1049,7 +1049,7 @@ export default function LeadsPage() {
                     variant="ghost"
                     size="sm"
                     onClick={clearSelection}
-                    className="gap-1.5 text-white hover:bg-white/20"
+                    className="gap-1.5 text-background hover:bg-background/15"
                   >
                     <X className="size-3.5" />
                     انصراف
@@ -1062,7 +1062,7 @@ export default function LeadsPage() {
       </AnimatePresence>
 
       {/* Leads Table */}
-      <Card>
+      <Card className="border-border/70 shadow-none">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             لیست لیدها
@@ -1100,7 +1100,75 @@ export default function LeadsPage() {
             />
           ) : (
             <>
-              <div className="overflow-x-auto rounded-xl border">
+              <div className="space-y-3 lg:hidden">
+                {paginatedLeads.map((lead, index) => {
+                  const scoreInfo = getScoreBadge(lead.score || 0)
+                  return (
+                    <article
+                      key={lead.id}
+                      className={`rounded-xl border border-border/70 bg-card p-4 transition-colors ${selectedLeads.has(lead.id) ? 'bg-muted/30' : ''}`}
+                    >
+                      <div className="flex items-start gap-3">
+                        <Checkbox
+                          checked={selectedLeads.has(lead.id)}
+                          onCheckedChange={() => toggleSelectLead(lead.id)}
+                          aria-label={`انتخاب ${lead.first_name} ${lead.last_name}`}
+                          className="mt-1"
+                        />
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <h3 className="truncate font-semibold">{lead.first_name} {lead.last_name}</h3>
+                            <StatusBadge status={lead.status} />
+                          </div>
+                          <a href={telHref(lead.phone_number)} className="mt-1.5 inline-block font-mono text-sm text-muted-foreground" dir="ltr">
+                            {lead.phone_number}
+                          </a>
+                        </div>
+                        <Badge variant="outline" className={`shrink-0 text-[10px] gap-1 ${scoreInfo.className}`}>
+                          <span className={`size-1.5 rounded-full ${scoreInfo.dotColor}`} />
+                          {lead.score || 0}
+                        </Badge>
+                      </div>
+                      <div className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2 border-t border-border/60 pt-3 text-xs">
+                        <div className="min-w-0">
+                          <p className="text-muted-foreground">دوره هدف</p>
+                          <p className="mt-0.5 truncate font-medium">{lead.target_course?.title || '—'}</p>
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-muted-foreground">کارشناس</p>
+                          <p className="mt-0.5 truncate font-medium">
+                            {lead.assigned_to ? `${lead.assigned_to.first_name} ${lead.assigned_to.last_name}` : 'تعیین نشده'}
+                          </p>
+                        </div>
+                        <div>
+                          <p className="text-muted-foreground">منبع</p>
+                          <p className="mt-0.5 font-medium">{sourceLabels[lead.source] || lead.source}</p>
+                        </div>
+                        <div>
+                          <p className="text-muted-foreground">تاریخ ثبت</p>
+                          <p className="mt-0.5 font-medium">{formatDate(lead.createdAt)}</p>
+                        </div>
+                      </div>
+                      <div className="mt-3 flex items-center justify-between border-t border-border/60 pt-2">
+                        <span className="text-[11px] text-muted-foreground">{(currentPage - 1) * ITEMS_PER_PAGE + index + 1} از {leads.length}</span>
+                        <div className="flex items-center gap-1">
+                          <Button variant="ghost" size="sm" onClick={() => handleOpenDetail(lead)} className="h-9 gap-1.5 px-2.5 text-xs">
+                            <Eye className="size-4" /> جزئیات
+                          </Button>
+                          <Button variant="ghost" size="sm" onClick={() => handleOpenEdit(lead)} aria-label="ویرایش لید" className="size-9 p-0">
+                            <Pencil className="size-4" />
+                          </Button>
+                          <a href={telHref(lead.phone_number)} aria-label="تماس تلفنی" className="inline-flex size-9 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted">
+                            <Phone className="size-4" />
+                          </a>
+                        </div>
+                      </div>
+                    </article>
+                  )
+                })}
+              </div>
+
+              <div className="hidden overflow-x-auto rounded-xl border lg:block">
                 <Table>
                 <TableHeader>
                   <TableRow>

@@ -53,7 +53,7 @@ export async function GET(request: NextRequest) {
       where.enrollment = {
         ...(where.enrollment || {}),
         course: {
-          department: userProfile.department
+          department: userProfile?.department ?? undefined
         }
       }
     }

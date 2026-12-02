@@ -160,10 +160,6 @@ const enrollmentChartConfig: ChartConfig = {
   count: { label: 'ثبت‌نام', color: 'var(--chart-1)' },
 }
 
-const leadsTrendChartConfig: ChartConfig = {
-  leads: { label: 'لید', color: 'var(--chart-1)' },
-}
-
 const CHART_COLORS = ['var(--chart-4)', 'var(--chart-5)', 'var(--chart-1)', 'var(--chart-2)']
 
 // ─── Contact helpers (shared pattern with leads page) ───
@@ -333,25 +329,6 @@ function AdminDashboard() {
     )
   }, [])
 
-  // Generate mock leads trend data for last 7 days
-  const leadsTrendData = useMemo(() => {
-    const days: Array<{ day: string; leads: number }> = []
-    const now = new Date()
-    for (let i = 6; i >= 0; i--) {
-      const date = new Date(now)
-      date.setDate(date.getDate() - i)
-      const dayName = new Intl.DateTimeFormat('fa-IR', { weekday: 'short' }).format(date)
-      // Generate plausible mock values based on total leads
-      const base = data?.totalLeads ? Math.floor(data.totalLeads / 14) : 2
-      const variance = Math.floor(Math.random() * 3) - 1
-      days.push({
-        day: dayName,
-        leads: Math.max(base + variance, 0),
-      })
-    }
-    return days
-  }, [data?.totalLeads])
-
   // Lead score distribution (mock brackets based on lead status)
   const leadScoreDistribution = useMemo(() => {
     if (!data) return []
@@ -387,10 +364,8 @@ function AdminDashboard() {
       value: data?.totalLeads ?? 0,
       icon: Users,
       gradientClass: 'bg-foreground',
-      lightBg: 'bg-muted/60 dark:bg-muted/20',
-      iconBg: 'bg-muted/60 dark:bg-muted/20',
-      iconColor: 'text-foreground dark:text-foreground',
-      trend: '+۱۲٪',
+      iconBg: 'bg-muted',
+      iconColor: 'text-foreground',
     },
     {
       title: 'نرخ تماس',
@@ -398,33 +373,27 @@ function AdminDashboard() {
       value: contactRate,
       suffix: '%',
       icon: PhoneCall,
-      gradientClass: 'bg-[#d9730d]',
-      lightBg: 'bg-amber-50 dark:bg-amber-950/30',
-      iconBg: 'bg-amber-100 dark:bg-amber-900/50',
-      iconColor: 'text-amber-600 dark:text-amber-400',
-      trend: '+۵٪',
+      gradientClass: 'bg-foreground/70',
+      iconBg: 'bg-muted',
+      iconColor: 'text-foreground',
     },
     {
       title: 'در حال پیگیری',
       subtitle: 'لیدهای فعال',
       value: data?.inProgressLeads ?? 0,
       icon: PhoneCall,
-      gradientClass: 'bg-[#9065b0]',
-      lightBg: 'bg-muted/60 dark:bg-muted/20',
-      iconBg: 'bg-muted/60 dark:bg-muted/20',
-      iconColor: 'text-foreground dark:text-foreground',
-      trend: '+۳٪',
+      gradientClass: 'bg-foreground/70',
+      iconBg: 'bg-muted',
+      iconColor: 'text-foreground',
     },
     {
       title: 'تبدیل شده',
       subtitle: 'لیدهای موفق',
       value: data?.convertedLeads ?? 0,
       icon: TrendingUp,
-      gradientClass: 'bg-[#0f7b6c]',
-      lightBg: 'bg-green-50 dark:bg-green-950/30',
-      iconBg: 'bg-green-100 dark:bg-green-900/50',
-      iconColor: 'text-green-600 dark:text-green-400',
-      trend: '+۸٪',
+      gradientClass: 'bg-foreground/70',
+      iconBg: 'bg-muted',
+      iconColor: 'text-foreground',
     },
     {
       title: 'نرخ تبدیل',
@@ -433,10 +402,8 @@ function AdminDashboard() {
       suffix: '%',
       icon: Target,
       gradientClass: 'bg-muted/60',
-      lightBg: 'bg-muted/60 dark:bg-muted/20',
-      iconBg: 'bg-muted/60 dark:bg-muted/20',
-      iconColor: 'text-foreground dark:text-foreground',
-      trend: '+۲٪',
+      iconBg: 'bg-muted',
+      iconColor: 'text-foreground',
     },
     {
       title: 'نرخ ریزش',
@@ -444,11 +411,9 @@ function AdminDashboard() {
       value: churnRate,
       suffix: '%',
       icon: AlertTriangle,
-      gradientClass: 'bg-red-400',
-      lightBg: 'bg-red-50 dark:bg-red-950/30',
-      iconBg: 'bg-red-100 dark:bg-red-900/50',
+      gradientClass: 'bg-foreground/50',
+      iconBg: 'bg-muted',
       iconColor: 'text-red-600 dark:text-red-400',
-      trend: '-۳٪',
     },
     {
       title: 'درآمد کل',
@@ -457,21 +422,17 @@ function AdminDashboard() {
       isPrice: true,
       icon: Wallet,
       gradientClass: 'bg-muted/60',
-      lightBg: 'bg-muted/60 dark:bg-muted/20',
-      iconBg: 'bg-muted/60 dark:bg-muted/20',
-      iconColor: 'text-foreground dark:text-foreground',
-      trend: '+۱۵٪',
+      iconBg: 'bg-muted',
+      iconColor: 'text-foreground',
     },
     {
       title: 'ثبت‌نام‌ها',
       subtitle: 'کل ثبت‌نام‌ها',
       value: data?.totalEnrollments ?? 0,
       icon: GraduationCap,
-      gradientClass: 'bg-rose-400',
-      lightBg: 'bg-rose-50 dark:bg-rose-950/30',
-      iconBg: 'bg-rose-100 dark:bg-rose-900/50',
-      iconColor: 'text-rose-600 dark:text-rose-400',
-      trend: '+۴٪',
+      gradientClass: 'bg-foreground/70',
+      iconBg: 'bg-muted',
+      iconColor: 'text-foreground',
     },
   ]
 
@@ -545,12 +506,12 @@ const overdueFollowups = useMemo(() => {
   return (
     <div className="space-y-6">
       {/* Welcome Header */}
-      <div className="rounded-2xl bg-gradient-to-l from-neutral-500 via-neutral-400 to-transparent dark:from-neutral-500 dark:via-neutral-400 dark:to-transparent p-5 border border-border dark:border-border">
-        <div className="flex items-center justify-between">
+      <div className="rounded-2xl border border-border/70 bg-card p-5 sm:p-6">
+        <div className="flex items-start justify-between gap-4">
           <div>
             <h2 className="text-2xl font-bold text-foreground flex items-center gap-2">
               {getGreeting.greeting}{userName ? `، ${userName}` : ''}
-              <Sparkles className="h-5 w-5 text-foreground dark:text-foreground" />
+              <Sparkles className="h-5 w-5 text-muted-foreground" />
             </h2>
             <p className="text-sm text-foreground dark:text-foreground mt-1 font-medium">
               {getGreeting.message}
@@ -567,11 +528,10 @@ const overdueFollowups = useMemo(() => {
               </div>
             )}
           </div>
-          <div className="h-12 w-12 rounded-xl bg-gradient-to-br from-neutral-500 to-neutral-800 dark:from-neutral-500 dark:to-neutral-800 flex items-center justify-center shadow-lg shadow-neutral-400/30 dark:shadow-neutral-400/30">
-            <getGreeting.icon className="h-6 w-6 text-white" />
+          <div className="hidden size-11 shrink-0 items-center justify-center rounded-xl bg-muted text-foreground sm:flex">
+            <getGreeting.icon className="size-5" />
           </div>
         </div>
-        <div className="mt-3 h-1 w-28 rounded-full bg-gradient-to-l from-neutral-500 to-neutral-800 dark:from-neutral-500 dark:to-neutral-800" />
       </div>
 
       {/* Date Range Filter */}
@@ -579,7 +539,7 @@ const overdueFollowups = useMemo(() => {
         initial={{ opacity: 0, y: -10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.3 }}
-        className="flex items-center gap-3 flex-wrap"
+        className="flex items-start gap-3 flex-wrap rounded-xl border border-border/60 bg-card p-3 sm:items-center sm:px-4"
       >
         <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
           <Filter className="size-4 text-foreground" />
@@ -641,9 +601,9 @@ const overdueFollowups = useMemo(() => {
             setPendingLeadCreate(true)
             setActiveView('leads')
           }}
-          className="group flex items-center gap-3 p-3.5 rounded-xl glass-surface border border-border/70 hover:border-foreground/15 hover:shadow-[0_6px_20px_-4px_rgba(15,15,15,0.12)] hover:-translate-y-0.5 transition-all duration-200"
+          className="group flex min-h-14 items-center gap-3 rounded-xl border border-border/70 bg-card p-3 transition-colors duration-150 hover:bg-muted/40 active:scale-[.99]"
         >
-          <div className="flex items-center justify-center size-10 rounded-lg bg-muted text-foreground group-hover:scale-110 transition-transform duration-200">
+          <div className="flex size-9 items-center justify-center rounded-lg bg-muted text-foreground">
             <PlusCircle className="size-5" />
           </div>
           <span className="text-sm font-medium text-foreground">افزودن لید</span>
@@ -651,7 +611,7 @@ const overdueFollowups = useMemo(() => {
 
         <button
           onClick={() => setActiveView('interactions')}
-          className="group flex items-center gap-3 p-3.5 rounded-xl glass-surface border border-border/70 hover:border-foreground/15 hover:shadow-[0_6px_20px_-4px_rgba(15,15,15,0.12)] hover:-translate-y-0.5 transition-all duration-200"
+          className="group flex min-h-14 items-center gap-3 rounded-xl border border-border/70 bg-card p-3 transition-colors duration-150 hover:bg-muted/40 active:scale-[.99]"
         >
           <div className="flex items-center justify-center size-10 rounded-lg bg-muted/60 text-foreground dark:text-foreground group-hover:scale-110 transition-transform duration-200">
             <PhoneCall className="size-5" />
@@ -661,7 +621,7 @@ const overdueFollowups = useMemo(() => {
 
         <button
           onClick={() => setActiveView('calendar')}
-          className="group flex items-center gap-3 p-3.5 rounded-xl glass-surface border border-border/70 hover:border-foreground/15 hover:shadow-[0_6px_20px_-4px_rgba(15,15,15,0.12)] hover:-translate-y-0.5 transition-all duration-200"
+          className="group flex min-h-14 items-center gap-3 rounded-xl border border-border/70 bg-card p-3 transition-colors duration-150 hover:bg-muted/40 active:scale-[.99]"
         >
           <div className="flex items-center justify-center size-10 rounded-lg bg-[#d9730d]/10 text-[#d9730d] dark:text-[#e8a04c] group-hover:scale-110 transition-transform duration-200">
             <CalendarDays className="size-5" />
@@ -671,7 +631,7 @@ const overdueFollowups = useMemo(() => {
 
         <button
           onClick={() => setActiveView('analytics')}
-          className="group flex items-center gap-3 p-3.5 rounded-xl glass-surface border border-border/70 hover:border-foreground/15 hover:shadow-[0_6px_20px_-4px_rgba(15,15,15,0.12)] hover:-translate-y-0.5 transition-all duration-200"
+          className="group flex min-h-14 items-center gap-3 rounded-xl border border-border/70 bg-card p-3 transition-colors duration-150 hover:bg-muted/40 active:scale-[.99]"
         >
           <div className="flex items-center justify-center size-10 rounded-lg bg-[#0f7b6c]/10 text-[#0f7b6c] dark:text-[#46a997] group-hover:scale-110 transition-transform duration-200">
             <BarChart3 className="size-5" />
@@ -787,20 +747,10 @@ const overdueFollowups = useMemo(() => {
       {/* Stat Cards Row */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         {statCards.map((card, index) => {
-          // Calculate sparkline-like progress percentage for the stat card
-          const maxVal = Math.max(
-            ...statCards
-              .filter((c) => !c.isPrice && !c.suffix)
-              .map((c) => c.value as number),
-            1
-          )
-          const cardValue = card.isPrice || card.suffix ? 50 : (card.value as number)
-          const progressPercent = Math.max((cardValue / maxVal) * 100, 5)
-
           return (
             <Card
               key={index}
-              className="group relative overflow-hidden border shadow-sm bg-card transition-colors hover:border-foreground/15 dark:hover:border-white/20"
+              className="group relative overflow-hidden border border-border/70 bg-card shadow-none transition-colors duration-150 hover:bg-muted/20"
             >
               <div className={`absolute top-0 right-0 left-0 h-[3px] ${card.gradientClass}`} />
               <CardContent className="relative p-4">
@@ -819,22 +769,8 @@ const overdueFollowups = useMemo(() => {
                       </p>
                     )}
                     <p className="text-[10px] text-muted-foreground/70 truncate">{card.subtitle}</p>
-                    {/* Sparkline-like progress bar */}
-                    {!loading && !card.isPrice && (
-                      <div className="h-1 w-full bg-muted/50 rounded-full overflow-hidden mt-1.5">
-                        <div
-                          className={`h-full ${card.gradientClass} rounded-full transition-all duration-700 ease-out`}
-                          style={{ width: `${progressPercent}%` }}
-                        />
-                      </div>
-                    )}
-                    {card.trend && !loading && (
-                      <span className="inline-flex items-center gap-0.5 text-[10px] font-medium text-foreground dark:text-foreground bg-muted/60 dark:bg-muted/20 px-1.5 py-0.5 rounded-full mt-0.5">
-                        {card.trend} ↑
-                      </span>
-                    )}
                   </div>
-                  <div className={`${card.iconBg} p-2.5 rounded-xl transition-transform duration-300 group-hover:scale-110 shrink-0`}>
+                  <div className={`${card.iconBg} p-2.5 rounded-xl shrink-0`}>
                     <card.icon className={`h-5 w-5 ${card.iconColor}`} />
                   </div>
                 </div>
@@ -842,58 +778,6 @@ const overdueFollowups = useMemo(() => {
             </Card>
           )
         })}
-      </div>
-
-      {/* Performance Overview - Leads Trend */}
-      <Card className="border-0 shadow-sm">
-        <CardHeader className="pb-2">
-          <CardTitle className="text-lg flex items-center gap-2">
-            <TrendingUp className="h-5 w-5 text-foreground" />
-            روند لیدها — ۷ روز اخیر
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          {loading ? (
-            <div className="flex items-center justify-center h-40">
-              <Skeleton className="h-32 w-full rounded-lg" />
-            </div>
-          ) : (
-            <ChartContainer config={leadsTrendChartConfig} className="h-40 w-full">
-              <AreaChart data={leadsTrendData} margin={{ top: 5, right: 20, left: 10, bottom: 0 }}>
-                <defs>
-                  <linearGradient id="leadsGradient" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="var(--chart-1)" stopOpacity={0.25} />
-                    <stop offset="95%" stopColor="var(--chart-1)" stopOpacity={0.02} />
-                  </linearGradient>
-                </defs>
-                <XAxis
-                  dataKey="day"
-                  axisLine={false}
-                  tickLine={false}
-                  tick={{ fontSize: 11 }}
-                />
-                <YAxis hide />
-                <ChartTooltip content={<ChartTooltipContent />} />
-                <Area
-                  type="monotone"
-                  dataKey="leads"
-                  stroke="var(--chart-1)"
-                  strokeWidth={2.5}
-                  fill="url(#leadsGradient)"
-                  dot={{ r: 4, fill: 'var(--chart-1)', strokeWidth: 2, stroke: '#fff' }}
-                  activeDot={{ r: 6, fill: 'var(--chart-1)', strokeWidth: 2, stroke: '#fff' }}
-                />
-              </AreaChart>
-            </ChartContainer>
-          )}
-        </CardContent>
-      </Card>
-
-      {/* Divider */}
-      <div className="flex items-center gap-3 py-1">
-        <div className="flex-1 h-px bg-gradient-to-l from-border via-border to-transparent" />
-        <div className="h-2 w-2 rounded-full bg-muted/60 dark:bg-muted/20 shrink-0" />
-        <div className="flex-1 h-px bg-gradient-to-r from-border via-border to-transparent" />
       </div>
 
       {/* Section Label: Charts */}
