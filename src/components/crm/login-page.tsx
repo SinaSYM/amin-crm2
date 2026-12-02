@@ -52,7 +52,7 @@ export default function LoginPage({ initialResetToken }: { initialResetToken?: s
   const handleLogin = async (e?: React.FormEvent) => {
     if (e) e.preventDefault()
     const id = loginIdentifier.trim()
-    const pass = loginPassword.trim()
+    const pass = loginPassword
 
     if (!id) { toast.error('لطفاً ایمیل یا شماره موبایل را وارد کنید'); return }
     if (!pass) { toast.error('لطفاً رمز عبور را وارد کنید'); return }
@@ -398,6 +398,9 @@ export default function LoginPage({ initialResetToken }: { initialResetToken?: s
                   <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
                     {/* ── Form (right side in RTL) ── */}
                     <form onSubmit={handleRegister} className="md:col-span-3 space-y-4">
+                      <p className="text-xs text-muted-foreground" role="note">
+                        وارد کردن حداقل یکی از ایمیل یا شماره موبایل الزامی است؛ لازم نیست هر دو را وارد کنید.
+                      </p>
                       <div className="grid grid-cols-2 gap-3">
                         <div className="space-y-1.5">
                           <Label className="text-xs text-muted-foreground">نام *</Label>
@@ -420,7 +423,7 @@ export default function LoginPage({ initialResetToken }: { initialResetToken?: s
                       </div>
 
                       <div className="space-y-1.5">
-                        <Label className="text-xs text-muted-foreground">ایمیل (اختیاری)</Label>
+                        <Label className="text-xs text-muted-foreground">ایمیل (ایمیل یا موبایل الزامی است)</Label>
                         <div className="relative">
                           <Mail className="absolute right-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
                           <Input
@@ -435,7 +438,7 @@ export default function LoginPage({ initialResetToken }: { initialResetToken?: s
                       </div>
 
                       <div className="space-y-1.5">
-                        <Label className="text-xs text-muted-foreground">شماره موبایل (اختیاری)</Label>
+                        <Label className="text-xs text-muted-foreground">شماره موبایل (ایمیل یا موبایل الزامی است)</Label>
                         <div className="relative">
                           <Phone className="absolute right-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
                           <Input
