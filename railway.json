@@ -6,7 +6,7 @@
   },
   "deploy": {
     "preDeployCommand": ["npm run db:deploy"],
-    "startCommand": "npm run start",
+    "startCommand": "HOSTNAME=0.0.0.0 npm run start",
     "healthcheckPath": "/api/health",
     "healthcheckTimeout": 300,
     "restartPolicyType": "ON_FAILURE",
