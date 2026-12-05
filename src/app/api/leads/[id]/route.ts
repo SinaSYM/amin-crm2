@@ -281,14 +281,21 @@ export async function DELETE(
       }
     }
 
-    // Delete lead (interactions will cascade delete)
-    await db.lead.delete({ where: { id } })
+    // Keep scheduled work, but detach it from the deleted lead. Remove the
+    // lead's history and referral commission in the same transaction so a
+    // legacy database with stale FK rules cannot leave a half-deleted record.
+    await db.$transaction(async (tx) => {
+      await tx.interaction.deleteMany({ where: { lead_id: id } })
+      await tx.task.updateMany({ where: { lead_id: id }, data: { lead_id: null } })
+      await tx.commission.deleteMany({ where: { referee_lead_id: id } })
+      await tx.lead.delete({ where: { id } })
+    })
 
     await logActivity(
       request,
       'DELETE_LEAD',
       `Deleted lead "${existing.first_name} ${existing.last_name}" (Phone: ${existing.phone_number})`
-    )
+    ).catch((logError) => console.error('Lead deletion audit log error:', logError))
 
     return NextResponse.json({ message: 'Lead deleted successfully' })
   } catch (error) {

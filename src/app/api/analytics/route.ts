@@ -101,17 +101,21 @@ export async function GET(request: NextRequest) {
         first_name: true,
         last_name: true,
         role: true,
-        _count: {
-          select: {
-            assignedLeads: true,
-            interactions: true,
-          },
-        },
         assignedLeads: {
+          where: leadWhere,
           select: { status: true },
         },
       },
     })
+
+    const agentInteractionCounts = agents.length > 0
+      ? await db.interaction.groupBy({
+          by: ['agent_id'],
+          where: { ...interactionWhere, agent_id: { in: agents.map((agent) => agent.id) } },
+          _count: { _all: true },
+        })
+      : []
+    const interactionCountByAgentId = new Map(agentInteractionCounts.map((entry) => [entry.agent_id, entry._count._all]))
 
     const agentPerformance = agents.map((agent) => {
       const converted = agent.assignedLeads.filter((l) => l.status === 'CONVERTED').length
@@ -123,7 +127,7 @@ export async function GET(request: NextRequest) {
         totalAssigned: total,
         converted,
         conversionRate: total > 0 ? ((converted / total) * 100).toFixed(1) : '0',
-        interactionsCount: agent._count.interactions,
+        interactionsCount: interactionCountByAgentId.get(agent.id) ?? 0,
       }
     })
 
@@ -152,8 +156,30 @@ export async function GET(request: NextRequest) {
       }),
     ])
 
+    // Report money actually received from payment records. Older paid
+    // enrollments may predate payment-item tracking; count their course price
+    // only when no payment rows exist at all.
+    const enrollmentRevenueRows = await db.enrollment.findMany({
+      where: { ...enrollmentWhere, course_id: { in: courseIds } },
+      select: {
+        course_id: true,
+        payment_status: true,
+        course: { select: { price: true } },
+        payments: { select: { amount: true, status: true } },
+      },
+    })
+
     const leadCountByCourseId = new Map(leadCountsByCourse.map((g) => [g.target_course_id, g._count._all]))
     const enrollmentCountByCourseId = new Map(enrollmentCountsByCourse.map((g) => [g.course_id, g._count._all]))
+    const revenueByCourseId = new Map<string, number>()
+    for (const enrollment of enrollmentRevenueRows) {
+      const received = enrollment.payments.length > 0
+        ? enrollment.payments.reduce((sum, payment) => sum + (payment.status === 'PAID' ? payment.amount : 0), 0)
+        : enrollment.payment_status === PaymentStatus.PAID
+          ? enrollment.course.price
+          : 0
+      revenueByCourseId.set(enrollment.course_id, (revenueByCourseId.get(enrollment.course_id) ?? 0) + received)
+    }
 
     const courseAnalytics = courses.map((course) => {
       const lCount = leadCountByCourseId.get(course.id) ?? 0
@@ -166,7 +192,7 @@ export async function GET(request: NextRequest) {
         isActive: course.is_active,
         enrollmentCount: eCount,
         leadCount: lCount,
-        revenue: eCount * course.price,
+        revenue: revenueByCourseId.get(course.id) ?? 0,
         popularity: eCount + lCount,
       }
     })

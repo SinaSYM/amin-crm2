@@ -6,7 +6,7 @@ import {
   Users, Phone, FileText, RefreshCw, Clock, ChevronDown, ChevronUp,
   UserCheck, UserPlus, PhoneCall, StickyNote, CalendarDays, AlertCircle,
   TrendingUp, PhoneCall as PhoneCallIcon, Sparkles, Loader2, CheckCircle2,
-  PlusCircle
+  PlusCircle, Trash2
 } from 'lucide-react'
 import { toast } from 'sonner'
 import ReactMarkdown from 'react-markdown'
@@ -30,6 +30,10 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Calendar } from '@/components/ui/calendar'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Separator } from '@/components/ui/separator'
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
+  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from '@/components/ui/alert-dialog'
 
 // Types
 type LeadStatus = 'NEW' | 'CONTACTED' | 'IN_PROGRESS' | 'CONVERTED'
@@ -177,6 +181,8 @@ export default function SalesPanel() {
     lead_id: '',
   })
   const [submittingTask, setSubmittingTask] = useState(false)
+  const [taskToDelete, setTaskToDelete] = useState<string | null>(null)
+  const [deletingTask, setDeletingTask] = useState(false)
 
   // Fetch tasks for agent
   const fetchTasks = useCallback(async (agentId: string) => {
@@ -231,6 +237,23 @@ export default function SalesPanel() {
       }
     } catch {
       toast.error('خطا در ارتباط با سرور')
+    }
+  }
+
+  const handleDeleteTask = async () => {
+    if (!taskToDelete) return
+    setDeletingTask(true)
+    try {
+      const res = await fetch(`/api/tasks/${taskToDelete}`, { method: 'DELETE' })
+      const result = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(result.error || 'حذف تسک انجام نشد')
+      toast.success('تسک حذف شد')
+      setTaskToDelete(null)
+      if (currentAgent) await fetchTasks(currentAgent.id)
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'خطا در حذف تسک')
+    } finally {
+      setDeletingTask(false)
     }
   }
 
@@ -947,51 +970,53 @@ export default function SalesPanel() {
                               )}
                             </div>
 
-                            <Separator />
+                            {!isViewingOtherAgent && (
+                              <>
+                                <Separator />
+                                <div className="space-y-2">
+                                  <div className="flex items-center justify-between">
+                                    <h5 className="text-sm font-semibold text-foreground flex items-center gap-1">
+                                      <Sparkles className="size-4 text-foreground" />
+                                      راهنمای هوش مصنوعی (AI Sales Coach)
+                                    </h5>
+                                    <Button
+                                      size="sm"
+                                      variant="outline"
+                                      className="h-7 px-2 text-xs border-border hover:bg-muted/50 text-foreground"
+                                      onClick={() => handleFetchCoaching(lead.id)}
+                                      disabled={loadingCoach[lead.id]}
+                                    >
+                                      {loadingCoach[lead.id] ? (
+                                        <>
+                                          <Loader2 className="size-3 animate-spin mr-1" />
+                                          تحلیل...
+                                        </>
+                                      ) : coachingAdvice[lead.id] ? (
+                                        <>
+                                          <RefreshCw className="size-3 mr-1" />
+                                          بروزرسانی تحلیل
+                                        </>
+                                      ) : (
+                                        <>
+                                          <Sparkles className="size-3 mr-1" />
+                                          تحلیل پرونده و مشاوره
+                                        </>
+                                      )}
+                                    </Button>
+                                  </div>
 
-                            {/* AI Sales Coach section */}
-                            <div className="space-y-2">
-                              <div className="flex items-center justify-between">
-                                <h5 className="text-sm font-semibold text-foreground flex items-center gap-1">
-                                  <Sparkles className="size-4 text-foreground" />
-                                  راهنمای هوش مصنوعی (AI Sales Coach)
-                                </h5>
-                                <Button
-                                  size="sm"
-                                  variant="outline"
-                                  className="h-7 px-2 text-xs border-border hover:bg-muted/50 text-foreground"
-                                  onClick={() => handleFetchCoaching(lead.id)}
-                                  disabled={loadingCoach[lead.id]}
-                                >
-                                  {loadingCoach[lead.id] ? (
-                                    <>
-                                      <Loader2 className="size-3 animate-spin mr-1" />
-                                      تحلیل...
-                                    </>
-                                  ) : coachingAdvice[lead.id] ? (
-                                    <>
-                                      <RefreshCw className="size-3 mr-1" />
-                                      بروزرسانی تحلیل
-                                    </>
+                                  {coachingAdvice[lead.id] ? (
+                                    <div className="p-3.5 rounded-xl bg-gradient-to-br from-neutral-500 to-neutral-800 dark:from-neutral-500 dark:to-neutral-800 border border-border dark:border-border text-xs text-foreground leading-relaxed whitespace-pre-wrap">
+                                      {coachingAdvice[lead.id]}
+                                    </div>
                                   ) : (
-                                    <>
-                                      <Sparkles className="size-3 mr-1" />
-                                      تحلیل پرونده و مشاوره
-                                    </>
+                                    <p className="text-xs text-muted-foreground">
+                                      با کلیک روی دکمه بالا، هوش مصنوعی پرونده لید و تاریخچه مکالمات او را تحلیل کرده و راهنمای آموزشی ۳ گام به همراه گام بعدی پیشنهادی را ارائه می‌کند.
+                                    </p>
                                   )}
-                                </Button>
-                              </div>
-
-                              {coachingAdvice[lead.id] ? (
-                                <div className="p-3.5 rounded-xl bg-gradient-to-br from-neutral-500 to-neutral-800 dark:from-neutral-500 dark:to-neutral-800 border border-border dark:border-border text-xs text-foreground leading-relaxed whitespace-pre-wrap">
-                                  {coachingAdvice[lead.id]}
                                 </div>
-                              ) : (
-                                <p className="text-xs text-muted-foreground">
-                                  با کلیک روی دکمه بالا، هوش مصنوعی پرونده لید و تاریخچه مکالمات او را تحلیل کرده و راهنمای آموزشی ۳ گام به همراه گام بعدی پیشنهادی را ارائه می‌کند.
-                                </p>
-                              )}
-                            </div>
+                              </>
+                            )}
                           </div>
                         </motion.div>
                       )}
@@ -1127,6 +1152,17 @@ export default function SalesPanel() {
                           )}
                         </div>
                       </div>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        aria-label={`حذف تسک ${task.title}`}
+                        title="حذف تسک"
+                        onClick={() => setTaskToDelete(task.id)}
+                        className="size-8 shrink-0 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                      >
+                        <Trash2 className="size-4" />
+                      </Button>
                     </motion.div>
                   )
                 })}
@@ -1136,6 +1172,25 @@ export default function SalesPanel() {
           </CardContent>
         </Card>
       </div>
+
+      <AlertDialog open={!!taskToDelete} onOpenChange={(open) => { if (!open && !deletingTask) setTaskToDelete(null) }}>
+        <AlertDialogContent dir="rtl">
+          <AlertDialogHeader>
+            <AlertDialogTitle>حذف کار روزانه</AlertDialogTitle>
+            <AlertDialogDescription>این تسک برای همیشه حذف می‌شود. از ادامه مطمئن هستید؟</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={deletingTask}>انصراف</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={(event) => { event.preventDefault(); void handleDeleteTask() }}
+              disabled={deletingTask}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              {deletingTask ? 'در حال حذف...' : 'حذف تسک'}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {/* Add Interaction Dialog */}
       <Dialog open={interactionDialogOpen} onOpenChange={setInteractionDialogOpen}>

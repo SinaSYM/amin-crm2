@@ -144,8 +144,8 @@ const monthlyChartConfig: ChartConfig = {
 }
 
 const paymentChartConfig: ChartConfig = {
-  paid: { label: 'پرداخت کامل', color: 'var(--chart-1)' },
-  installment: { label: 'اقساطی', color: 'var(--chart-5)' },
+  paid: { label: 'ثبت‌نام با پرداخت کامل', color: 'var(--chart-1)' },
+  installment: { label: 'ثبت‌نام اقساطی', color: 'var(--chart-5)' },
 }
 
 const revenueCourseChartConfig: ChartConfig = {
@@ -218,23 +218,54 @@ export default function AnalyticsPage() {
   const [data, setData] = useState<AnalyticsData | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [refreshKey, setRefreshKey] = useState(0)
 
   useEffect(() => {
+    let active = true
     async function fetchData() {
       try {
         setLoading(true)
-        const res = await fetch('/api/analytics')
+        setError(null)
+        const res = await fetch('/api/analytics', { cache: 'no-store' })
         if (!res.ok) throw new Error('خطا در دریافت اطلاعات')
         const json = await res.json()
-        setData(json)
+        if (active) setData(json)
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'خطای ناشناخته')
+        if (active) setError(err instanceof Error ? err.message : 'خطای ناشناخته')
       } finally {
-        setLoading(false)
+        if (active) setLoading(false)
       }
     }
     fetchData()
-  }, [])
+    return () => { active = false }
+  }, [refreshKey])
+
+  const handleExportCsv = () => {
+    if (!data) return
+    const rows: Array<Array<string | number>> = [
+      ['نوع داده', 'نام', 'لید/ثبت‌نام', 'تبدیل/سرنخ', 'نرخ/درآمد (تومان)', 'تعاملات'],
+      ['خلاصه', 'کل لیدها', data.leadFunnel.total, '', '', ''],
+      ['خلاصه', 'نرخ تبدیل', `${data.leadFunnel.conversionRate}%`, '', '', ''],
+      ['خلاصه', 'درآمد وصول‌شده', data.totalRevenue, '', '', ''],
+      ['خلاصه', 'تعاملات', data.interactionDistribution.total, '', '', ''],
+      ['خلاصه', 'ثبت‌نام‌ها', data.paymentSummary.total, '', '', ''],
+      ...data.agentPerformance.map((agent) => ['کارشناس', agent.name, agent.totalAssigned, agent.converted, `${agent.conversionRate}%`, agent.interactionsCount]),
+      ...data.courseAnalytics.map((course) => ['دوره', course.title, course.enrollmentCount, course.leadCount, course.revenue, '']),
+      ...Object.entries(data.sourceEffectiveness).map(([source, values]) => ['منبع لید', sourceLabels[source] || source, values.total, values.converted, `${values.rate}%`, '']),
+    ]
+    const escapeCell = (value: string | number) => {
+      const text = String(value)
+      const safe = typeof value === 'string' && /^[=+@\-]/.test(text) ? `'${text}` : text
+      return `"${safe.replaceAll('"', '""')}"`
+    }
+    const csv = rows.map((row) => row.map(escapeCell).join(',')).join('\r\n')
+    const url = URL.createObjectURL(new Blob(['\uFEFF', csv], { type: 'text/csv;charset=utf-8' }))
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `amincrm-report-${new Date().toISOString().slice(0, 10)}.csv`
+    link.click()
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+  }
 
   if (error) {
     return (
@@ -242,7 +273,10 @@ export default function AnalyticsPage() {
         <Card className="w-full max-w-md border-destructive/50">
           <CardContent className="p-6 text-center">
             <p className="text-destructive font-medium">{error}</p>
-            <p className="text-muted-foreground text-sm mt-2">لطفاً صفحه را مجدداً بارگذاری کنید</p>
+            <p className="text-muted-foreground text-sm mt-2">دریافت اطلاعات گزارش با مشکل روبه‌رو شد.</p>
+            <Button className="mt-4" onClick={() => setRefreshKey((key) => key + 1)} disabled={loading}>
+              تلاش دوباره
+            </Button>
           </CardContent>
         </Card>
       </div>
@@ -279,8 +313,8 @@ export default function AnalyticsPage() {
 
   const paymentData = data
     ? [
-        { type: 'پرداخت کامل', value: data.paymentSummary.paid, key: 'paid' },
-        { type: 'اقساطی', value: data.paymentSummary.installment, key: 'installment' },
+        { type: 'ثبت‌نام با پرداخت کامل', value: data.paymentSummary.paid, key: 'paid' },
+        { type: 'ثبت‌نام اقساطی', value: data.paymentSummary.installment, key: 'installment' },
       ]
     : []
 
@@ -321,7 +355,7 @@ export default function AnalyticsPage() {
       iconColor: 'text-foreground dark:text-foreground',
     },
     {
-      title: 'درآمد کل',
+      title: 'درآمد وصول‌شده',
       value: data ? formatPrice(data.totalRevenue) : '—',
       icon: DollarSign,
       gradient: 'from-neutral-500 to-neutral-800',
@@ -339,7 +373,7 @@ export default function AnalyticsPage() {
       iconColor: 'text-amber-600 dark:text-amber-400',
     },
     {
-      title: 'ثبت‌نام‌های فعال',
+      title: 'ثبت‌نام‌ها',
       value: data ? formatPersianNumber(data.paymentSummary.total) : '—',
       icon: UserCheck,
       gradient: 'from-neutral-500 to-neutral-800',
@@ -360,7 +394,7 @@ export default function AnalyticsPage() {
     >
       {/* ── Page Header ──────────────────────────────────────────────────── */}
       <motion.div variants={itemVariants}>
-        <div className="flex items-center justify-between">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-3">
             <div className="flex items-center justify-center h-10 w-10 rounded-xl bg-muted/60 dark:bg-muted/20">
               <BarChart3 className="h-5 w-5 text-foreground dark:text-foreground" />
@@ -370,7 +404,7 @@ export default function AnalyticsPage() {
               <p className="text-muted-foreground text-sm">تحلیل جامع عملکرد فروش و ثبت‌نام</p>
             </div>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Button
               variant="outline"
               size="sm"
@@ -384,19 +418,8 @@ export default function AnalyticsPage() {
               variant="outline"
               size="sm"
               className="gap-2"
-              onClick={() => {
-                const el = document.querySelector('[data-analytics-content]')
-                if (el) {
-                  const text = el.innerHTML
-                  const blob = new Blob([text], { type: 'text/html' })
-                  const url = URL.createObjectURL(blob)
-                  const a = document.createElement('a')
-                  a.href = url
-                  a.download = `analytics-report-${new Date().toISOString().split('T')[0]}.html`
-                  a.click()
-                  URL.revokeObjectURL(url)
-                }
-              }}
+              onClick={handleExportCsv}
+              disabled={!data || loading}
             >
               <FileDown className="size-4" />
               خروجی گزارش
@@ -749,10 +772,10 @@ export default function AnalyticsPage() {
             <CardHeader className="pb-2">
               <CardTitle className="text-lg flex items-center gap-2">
                 <PieChartIcon className="h-5 w-5 text-foreground" />
-                توزیع نوع پرداخت
+                ترکیب روش پرداخت ثبت‌نام‌ها
                 {data && data.paymentSummary.total > 0 && (
                   <Badge variant="secondary" className="text-[10px] px-1.5 py-0 mr-1">
-                    {formatPersianNumber(data.paymentSummary.total)} پرداخت
+                    {formatPersianNumber(data.paymentSummary.total)} ثبت‌نام
                   </Badge>
                 )}
               </CardTitle>
@@ -798,13 +821,13 @@ export default function AnalyticsPage() {
                     <p className="text-lg font-bold text-foreground dark:text-foreground tabular-nums">
                       {formatPersianNumber(data.paymentSummary.paid)}
                     </p>
-                    <p className="text-xs text-muted-foreground">پرداخت کامل</p>
+                    <p className="text-xs text-muted-foreground">ثبت‌نام با پرداخت کامل</p>
                   </div>
                   <div className="text-center p-3 rounded-lg bg-muted/60 dark:bg-muted/20">
                     <p className="text-lg font-bold text-foreground dark:text-foreground tabular-nums">
                       {formatPersianNumber(data.paymentSummary.installment)}
                     </p>
-                    <p className="text-xs text-muted-foreground">اقساطی</p>
+                    <p className="text-xs text-muted-foreground">ثبت‌نام اقساطی</p>
                   </div>
                 </div>
               )}
@@ -820,7 +843,7 @@ export default function AnalyticsPage() {
           <CardHeader className="pb-2">
             <CardTitle className="text-lg flex items-center gap-2">
               <DollarSign className="h-5 w-5 text-foreground" />
-              درآمد به تفکیک دوره
+              درآمد وصول‌شده به تفکیک دوره
               {data && revenueByCourseData.length > 0 && (
                 <Badge variant="secondary" className="text-[10px] px-1.5 py-0 mr-1">
                   {formatPersianNumber(revenueByCourseData.length)} دوره

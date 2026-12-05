@@ -317,6 +317,7 @@ export default function LeadsPage() {
       if (res.ok) {
         const data = await res.json()
         setLeads(data)
+        setCurrentPage((page) => Math.min(page, Math.max(1, Math.ceil(data.length / ITEMS_PER_PAGE))))
       }
     } catch {
       toast.error('خطا در دریافت لیدها')
@@ -732,29 +733,43 @@ export default function LeadsPage() {
   }
 
   const handleBulkDelete = async () => {
+    const leadIds = Array.from(selectedLeads)
+    let deletedCount = 0
+    let failedIds: string[] = []
     setBulkProcessing(true)
     try {
-      const res = await fetch('/api/leads/bulk', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          action: 'delete',
-          lead_ids: Array.from(selectedLeads),
-        }),
-      })
-      const result = await res.json()
-      if (res.ok) {
-        toast.success(`${result.successCount} لید با موفقیت حذف شد`)
-        if (result.errors?.length > 0) {
-          toast.error(`${result.errorCount} خطا در حذف`)
+      for (let offset = 0; offset < leadIds.length; offset += 200) {
+        const batch = leadIds.slice(offset, offset + 200)
+        failedIds = leadIds.slice(offset)
+        const res = await fetch('/api/leads/bulk', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'delete', lead_ids: batch }),
+        })
+        const result = await res.json().catch(() => ({}))
+        if (!res.ok || result.errorCount > 0 || result.successCount !== batch.length) {
+          failedIds = leadIds.slice(offset)
+          toast.error(result.error || 'بخشی از حذف انجام نشد؛ موارد ناموفق انتخاب‌شده باقی ماندند')
+          break
         }
+        deletedCount += result.successCount
+        failedIds = []
+      }
+
+      if (deletedCount > 0) toast.success(`${deletedCount.toLocaleString('fa-IR')} لید با موفقیت حذف شد`)
+      if (failedIds.length === 0) {
         setBulkDeleteDialogOpen(false)
         clearSelection()
-        fetchLeads()
       } else {
-        toast.error(result.error || 'خطا در حذف دسته‌ای')
+        setSelectedLeads(new Set(failedIds))
       }
+      await fetchLeads()
     } catch {
+      if (deletedCount > 0) {
+        toast.success(`${deletedCount.toLocaleString('fa-IR')} لید با موفقیت حذف شد`)
+        setSelectedLeads(new Set(failedIds))
+        await fetchLeads()
+      }
       toast.error('خطا در ارتباط با سرور')
     } finally {
       setBulkProcessing(false)
@@ -773,7 +788,7 @@ export default function LeadsPage() {
         toast.success('لید با موفقیت حذف شد')
         setSingleDeleteDialogOpen(false)
         setLeadToDelete(null)
-        fetchLeads()
+        await fetchLeads()
       } else {
         const data = await res.json().catch(() => ({}))
         toast.error(data.error || 'خطا در حذف لید')
@@ -2154,7 +2169,7 @@ export default function LeadsPage() {
                     <p className="font-semibold text-red-700 dark:text-red-400">هشدار</p>
                   </div>
                   <p className="text-sm text-red-600 dark:text-red-400">
-                    این عملیات غیرقابل بازگشت است. تمامی تعاملات مرتبط با این لیدها نیز حذف خواهند شد.
+                    این عملیات غیرقابل بازگشت است؛ تعاملات و پورسانت ارجاع حذف می‌شوند و تسک‌های برنامه‌ریزی‌شده بدون اتصال به لید باقی می‌مانند.
                   </p>
                 </div>
               </div>
@@ -2188,7 +2203,7 @@ export default function LeadsPage() {
                 </p>
                 <div className="mt-3 flex items-start gap-2 text-xs text-amber-600 bg-amber-50 dark:bg-amber-950/20 p-2 rounded-lg">
                   <AlertTriangle className="size-4 shrink-0 mt-0.5" />
-                  <span>این عملیات غیرقابل بازگشت است. تمامی تعاملات مرتبط با این لید نیز حذف خواهند شد.</span>
+                  <span>این عملیات غیرقابل بازگشت است؛ تعاملات و پورسانت ارجاع حذف می‌شوند و تسک‌های برنامه‌ریزی‌شده بدون اتصال به لید باقی می‌مانند.</span>
                 </div>
               </div>
             </AlertDialogDescription>

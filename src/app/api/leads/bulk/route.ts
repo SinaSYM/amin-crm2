@@ -34,6 +34,9 @@ export async function PUT(request: NextRequest) {
     if (lead_ids.length > 200 || lead_ids.some((id) => typeof id !== 'string' || id.length > 100)) {
       return NextResponse.json({ error: 'حداکثر ۲۰۰ شناسه معتبر مجاز است' }, { status: 400 })
     }
+    if (new Set(lead_ids).size !== lead_ids.length) {
+      return NextResponse.json({ error: 'شناسه‌های تکراری در فهرست وجود دارد' }, { status: 400 })
+    }
 
     // Load current user profile for department filtering
     const userProfile = await db.user.findUnique({
@@ -46,6 +49,9 @@ export async function PUT(request: NextRequest) {
       where: { id: { in: lead_ids } },
       include: { assigned_to: true }
     })
+    if (targetLeads.length !== lead_ids.length) {
+      return NextResponse.json({ error: 'یک یا چند لید دیگر وجود ندارد؛ فهرست را تازه‌سازی کنید' }, { status: 404 })
+    }
 
     if (session.userRole !== 'ADMIN') {
       if (session.userRole === UserRole.SALES_MANAGER || session.userRole === UserRole.DEPT_MANAGER) {
@@ -57,7 +63,7 @@ export async function PUT(request: NextRequest) {
           const isAgentDeptMatch = lead.assigned_to?.department === userProfile.department
           return !isLeadDeptMatch && !isAgentDeptMatch
         })
-        if (hasForbiddenLeads || targetLeads.length !== new Set(lead_ids).size) {
+        if (hasForbiddenLeads) {
           return NextResponse.json({ error: 'Forbidden: One or more leads belong to another department or do not exist' }, { status: 403 })
         }
       } else {
@@ -185,29 +191,15 @@ export async function PUT(request: NextRequest) {
       }
 
       case 'delete': {
-        for (const leadId of lead_ids) {
-          try {
-            const lead = targetLeads.find(l => l.id === leadId)
-            if (!lead) {
-              errors.push(`لید ${leadId} یافت نشد`)
-              continue
-            }
-
-            // Delete interactions first (though cascade should handle this)
-            await db.interaction.deleteMany({
-              where: { lead_id: leadId },
-            })
-
-            // Delete the lead
-            await db.lead.delete({
-              where: { id: leadId },
-            })
-
-            successCount++
-          } catch {
-            errors.push(`خطا در حذف لید ${leadId}`)
+        await db.$transaction(async (tx) => {
+          for (const leadId of lead_ids) {
+            await tx.interaction.deleteMany({ where: { lead_id: leadId } })
+            await tx.task.updateMany({ where: { lead_id: leadId }, data: { lead_id: null } })
+            await tx.commission.deleteMany({ where: { referee_lead_id: leadId } })
+            await tx.lead.delete({ where: { id: leadId } })
           }
-        }
+        })
+        successCount = lead_ids.length
         break
       }
 
@@ -222,7 +214,7 @@ export async function PUT(request: NextRequest) {
       request,
       'BULK_ACTION_LEADS',
       `Performed bulk "${action}" on ${successCount} leads (Failed: ${errors.length})`
-    )
+    ).catch((logError) => console.error('Bulk lead action audit log error:', logError))
 
     return NextResponse.json({
       success: true,
