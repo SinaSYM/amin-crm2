@@ -17,7 +17,7 @@ export async function GET(request: NextRequest) {
         const { searchParams } = request.nextUrl
     const startDateStr = searchParams.get('startDate')
     const endDateStr = searchParams.get('endDate')
-    const endExclusive = endDateStr ? new Date(new Date(endDateStr).getTime() + 86400000) : undefined
+    const endExclusive = endDateStr ? new Date(new Date(endDateStr).getTime() + (endDateStr.includes('T') ? 1 : 86400000)) : undefined
 
     // Build date filter
     const dateFilter: Record<string, unknown> = {}
@@ -172,12 +172,7 @@ export async function GET(request: NextRequest) {
       },
       ...interactionWhere,
     }
-    if (hasDateFilter) {
-      upcomingFollowupsWhere.next_followup_date = {
-        gte: new Date(startDateStr || new Date()),
-        ...(endExclusive && { lt: endExclusive }),
-      }
-    }
+
 
     const upcomingFollowups = await db.interaction.findMany({
       where: upcomingFollowupsWhere,

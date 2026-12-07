@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 
-export type ActiveView = 'dashboard' | 'leads' | 'users' | 'courses' | 'interactions' | 'enrollments' | 'sales-panel' | 'analytics' | 'kanban' | 'calendar' | 'login' | 'lead-detail' | 'settings' | 'roleplay' | 'teacher-coordination' | 'purchase-requests' | 'financial-dashboard' | 'activity-logs' | 'help'
+export type ActiveView = 'dashboard' | 'leads' | 'users' | 'courses' | 'interactions' | 'enrollments' | 'sales-panel' | 'analytics' | 'kanban' | 'calendar' | 'login' | 'lead-detail' | 'settings' | 'teacher-coordination' | 'purchase-requests' | 'financial-dashboard' | 'activity-logs' | 'help'
 
 export interface CurrentUser {
   id: string
@@ -59,9 +59,9 @@ export const useCRMStore = create<CRMStore>()(
 // Role-based navigation filtering — 'help' is available to every role.
 export const roleNavConfig: Record<string, ActiveView[]> = {
   STUDENT: ['dashboard', 'courses', 'enrollments', 'settings', 'help'],
-  SALES_AGENT: ['dashboard', 'sales-panel', 'roleplay', 'leads', 'kanban', 'calendar', 'interactions', 'lead-detail', 'settings', 'purchase-requests', 'help'],
-  SALES_MANAGER: ['dashboard', 'leads', 'kanban', 'calendar', 'sales-panel', 'roleplay', 'users', 'courses', 'interactions', 'enrollments', 'analytics', 'lead-detail', 'settings', 'purchase-requests', 'help'],
-  ADMIN: ['dashboard', 'leads', 'kanban', 'calendar', 'sales-panel', 'roleplay', 'users', 'courses', 'interactions', 'enrollments', 'analytics', 'teacher-coordination', 'purchase-requests', 'financial-dashboard', 'activity-logs', 'lead-detail', 'settings', 'help'],
+  SALES_AGENT: ['dashboard', 'sales-panel', 'leads', 'kanban', 'calendar', 'interactions', 'lead-detail', 'settings', 'purchase-requests', 'help'],
+  SALES_MANAGER: ['dashboard', 'leads', 'kanban', 'calendar', 'sales-panel', 'users', 'courses', 'interactions', 'enrollments', 'analytics', 'lead-detail', 'settings', 'purchase-requests', 'help'],
+  ADMIN: ['dashboard', 'leads', 'kanban', 'calendar', 'sales-panel', 'users', 'courses', 'interactions', 'enrollments', 'analytics', 'teacher-coordination', 'purchase-requests', 'financial-dashboard', 'activity-logs', 'lead-detail', 'settings', 'help'],
   EDUCATION_OFFICER: ['dashboard', 'courses', 'calendar', 'teacher-coordination', 'purchase-requests', 'settings', 'help'],
   FINANCIAL_OFFICER: ['dashboard', 'enrollments', 'financial-dashboard', 'purchase-requests', 'settings', 'help'],
   MENTOR: ['dashboard', 'leads', 'kanban', 'calendar', 'interactions', 'lead-detail', 'settings', 'help'],

@@ -1,5 +1,7 @@
 'use client'
 
+import { PersianDateInput } from '@/components/ui/persian-date-input'
+
 import { useState, useEffect, useCallback, useMemo } from 'react'
 import {
   Table,
@@ -1050,7 +1052,7 @@ export default function EnrollmentsPage() {
                     </div>
                     <div className="space-y-1.5">
                       <Label className="text-xs font-medium">تاریخ سررسید</Label>
-                      <Input
+                      <PersianDateInput
                         type="date"
                         value={formPayDueDate}
                         onChange={(e) => setFormPayDueDate(sanitizePersianDateInput(e.target.value) ?? '')}

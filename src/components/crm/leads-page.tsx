@@ -1,4 +1,5 @@
 'use client'
+import { PersianDateInput } from '@/components/ui/persian-date-input'
 
 import { useState, useEffect, useCallback } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
@@ -181,6 +182,9 @@ export default function LeadsPage() {
   const [loading, setLoading] = useState(true)
   const [searchQuery, setSearchQuery] = useState('')
   const [statusFilter, setStatusFilter] = useState('ALL')
+  const [sourceFilter, setSourceFilter] = useState('ALL')
+  const [courseFilter, setCourseFilter] = useState('ALL')
+  const [agentFilter, setAgentFilter] = useState('ALL')
   const [currentPage, setCurrentPage] = useState(1)
 
   // Bulk selection state
@@ -310,6 +314,9 @@ export default function LeadsPage() {
     setLoading(true)
     try {
       const params = new URLSearchParams()
+      if (sourceFilter !== 'ALL') params.set('source', sourceFilter)
+      if (courseFilter !== 'ALL') params.set('target_course_id', courseFilter)
+      if (agentFilter !== 'ALL') params.set('assigned_to_id', agentFilter)
       if (statusFilter !== 'ALL') params.set('status', statusFilter)
       if (searchQuery) params.set('search', searchQuery)
 
@@ -324,7 +331,7 @@ export default function LeadsPage() {
     } finally {
       setLoading(false)
     }
-  }, [statusFilter, searchQuery])
+  }, [statusFilter, searchQuery, sourceFilter, courseFilter, agentFilter])
 
   // Fetch reference data
   const fetchReferenceData = useCallback(async () => {
@@ -358,7 +365,8 @@ export default function LeadsPage() {
   // Reset page when filter changes
   useEffect(() => {
     setCurrentPage(1)
-  }, [statusFilter, searchQuery])
+    setSelectedLeads(new Set())
+  }, [statusFilter, searchQuery, sourceFilter, courseFilter, agentFilter])
 
   // Bulk selection helpers
   const isAllPageSelected = paginatedLeads.length > 0 && paginatedLeads.every((lead) => selectedLeads.has(lead.id))
@@ -909,33 +917,6 @@ export default function LeadsPage() {
             <Plus className="size-4" />
             افزودن لید جدید
           </Button>
-          {currentUser && ['ADMIN', 'SALES_MANAGER'].includes(currentUser.role) && (
-            <Button
-              variant="outline"
-              onClick={async () => {
-                setComputingScores(true)
-                try {
-                  const res = await fetch('/api/leads/compute-scores', { method: 'POST' })
-                  if (res.ok) {
-                    const data = await res.json()
-                    toast.success(`امتیاز ${data.updatedCount} لید محاسبه شد`)
-                    fetchLeads()
-                  } else {
-                    toast.error('خطا در محاسبه امتیازها')
-                  }
-                } catch {
-                  toast.error('خطا در ارتباط با سرور')
-                } finally {
-                  setComputingScores(false)
-                }
-              }}
-              disabled={computingScores}
-              className="gap-2 border-amber-300 text-amber-700 hover:bg-amber-50 dark:border-amber-700 dark:text-amber-400 dark:hover:bg-amber-950/30"
-            >
-              <Zap className={`size-4 ${computingScores ? 'animate-pulse' : ''}`} />
-              {computingScores ? 'در حال محاسبه...' : 'محاسبه امتیازها'}
-            </Button>
-          )}
           {currentUser && ['ADMIN', 'SALES_MANAGER', 'DEPT_MANAGER'].includes(currentUser.role) && (
             <Button
               variant="outline"
@@ -976,7 +957,7 @@ export default function LeadsPage() {
               />
             </div>
             <div className="flex items-center gap-2 flex-wrap">
-              <Filter className="size-4 text-muted-foreground" />
+              <Filter className="size-4 text-muted-foreground" /><Select value={sourceFilter} onValueChange={setSourceFilter}><SelectTrigger aria-label="منبع ورود" className="w-full sm:w-48"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="ALL">همه · منبع ورود</SelectItem>{Array.from(new Set([...sourceOptions.map(o => o.value), ...leads.map(l => l.source)])).map(value => <SelectItem key={value} value={value}>{sourceLabels[value] || value}</SelectItem>)}</SelectContent></Select><Select value={courseFilter} onValueChange={setCourseFilter}><SelectTrigger aria-label="دوره هدف" className="w-full sm:w-48"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="ALL">همه · دوره هدف</SelectItem>{courses.map(course => <SelectItem key={course.id} value={course.id}>{course.title}</SelectItem>)}</SelectContent></Select><Select value={agentFilter} onValueChange={setAgentFilter}><SelectTrigger aria-label="کارشناس" className="w-full sm:w-48"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="ALL">همه · کارشناس</SelectItem>{agents.map(agent => <SelectItem key={agent.id} value={agent.id}>{agent.first_name} {agent.last_name}</SelectItem>)}</SelectContent></Select>
               {statusFilters.map((filter) => (
                 <Button
                   key={filter.value}
@@ -1117,7 +1098,6 @@ export default function LeadsPage() {
             <>
               <div className="space-y-3 lg:hidden">
                 {paginatedLeads.map((lead, index) => {
-                  const scoreInfo = getScoreBadge(lead.score || 0)
                   return (
                     <article
                       key={lead.id}
@@ -1139,10 +1119,7 @@ export default function LeadsPage() {
                             {lead.phone_number}
                           </a>
                         </div>
-                        <Badge variant="outline" className={`shrink-0 text-[10px] gap-1 ${scoreInfo.className}`}>
-                          <span className={`size-1.5 rounded-full ${scoreInfo.dotColor}`} />
-                          {lead.score || 0}
-                        </Badge>
+
                       </div>
                       <div className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2 border-t border-border/60 pt-3 text-xs">
                         <div className="min-w-0">
@@ -1198,7 +1175,6 @@ export default function LeadsPage() {
                     </TableHead>
                     <TableHead className="text-right w-12">ردیف</TableHead>
                     <TableHead className="text-right">نام و نام خانوادگی</TableHead>
-                    <TableHead className="text-right">امتیاز</TableHead>
                     <TableHead className="text-right">شماره تماس</TableHead>
                     <TableHead className="text-right">منبع</TableHead>
                     <TableHead className="text-right">وضعیت</TableHead>
@@ -1243,17 +1219,6 @@ export default function LeadsPage() {
                           <div className="flex items-center gap-2">
                             {lead.first_name} {lead.last_name}
                           </div>
-                        </TableCell>
-                        <TableCell>
-                          {(() => {
-                            const scoreInfo = getScoreBadge(lead.score || 0)
-                            return (
-                              <Badge variant="outline" className={`text-[10px] gap-1 ${scoreInfo.className}`}>
-                                <span className={`size-1.5 rounded-full ${scoreInfo.dotColor}`} />
-                                {lead.score || 0}
-                              </Badge>
-                            )
-                          })()}
                         </TableCell>
                         <TableCell className="font-mono text-sm direction-ltr" dir="ltr">
                           {lead.phone_number}
@@ -1546,7 +1511,7 @@ export default function LeadsPage() {
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="add-followup" className="text-xs">تاریخ و ساعت تماس پیگیری (اختیاری)</Label>
-                <Input
+                <PersianDateInput
                   id="add-followup"
                   type="datetime-local"
                   className="h-10 text-sm"
@@ -1691,7 +1656,7 @@ export default function LeadsPage() {
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="edit-followup" className="text-xs">تاریخ و ساعت تماس پیگیری بعدی (اختیاری)</Label>
-                <Input
+                <PersianDateInput
                   id="edit-followup"
                   type="datetime-local"
                   className="h-10 text-sm"

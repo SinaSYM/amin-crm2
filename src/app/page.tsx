@@ -46,7 +46,6 @@ import KanbanBoard from '@/components/crm/kanban-board'
 import CalendarPage from '@/components/crm/calendar-page'
 import LeadDetailPage from '@/components/crm/lead-detail-page'
 import SettingsPage from '@/components/crm/settings-page'
-import RoleplayPage from '@/components/crm/roleplay-page'
 import GlobalSearch from '@/components/crm/global-search'
 import MobileBottomNav from '@/components/crm/mobile-bottom-nav'
 import TaskReminderNotifier from '@/components/crm/task-reminder-notifier'
@@ -92,7 +91,6 @@ const navSections: NavSection[] = [
       { key: 'kanban', label: 'خط لوله لیدها', icon: Kanban },
       { key: 'calendar', label: 'تقویم پیگیری‌ها', icon: CalendarDays },
       { key: 'sales-panel', label: 'پنل کارشناس فروش', icon: Headphones },
-      { key: 'roleplay', label: 'شبیه‌ساز تماس (AI)', icon: GraduationCap },
     ],
   },
   {
@@ -135,7 +133,6 @@ const sectionMap: Record<string, { section: string; label: string }> = {
   kanban: { section: 'فروش', label: 'خط لوله لیدها' },
   calendar: { section: 'فروش', label: 'تقویم پیگیری‌ها' },
   'sales-panel': { section: 'فروش', label: 'پنل کارشناس فروش' },
-  roleplay: { section: 'فروش', label: 'شبیه‌ساز تماس (AI)' },
   users: { section: 'مدیریت', label: 'کاربران' },
   courses: { section: 'مدیریت', label: 'دوره‌ها' },
   interactions: { section: 'مدیریت', label: 'تعاملات' },
@@ -170,8 +167,6 @@ function ViewRenderer({ activeView, refreshKey }: { activeView: ActiveView; refr
       return <LeadsPage key={refreshKey} />
     case 'sales-panel':
       return <SalesPanel key={refreshKey} />
-    case 'roleplay':
-      return <RoleplayPage key={refreshKey} />
     case 'users':
       return <UsersPage key={refreshKey} />
     case 'courses':

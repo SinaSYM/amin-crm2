@@ -1,5 +1,7 @@
 'use client'
 
+import { PersianDateInput } from '@/components/ui/persian-date-input'
+
 import { useState, useEffect, useCallback, useMemo } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
@@ -697,7 +699,7 @@ export default function CalendarPage() {
                   const isSelected = selectedDay && selectedDay[0] === day.jy && selectedDay[1] === day.jm && selectedDay[2] === day.jd
 
                   return (
-                    <Popover key={index} open={!!isSelected && popoverOpen && (dayEvents.length > 0 || dayTasks.length > 0)} onOpenChange={(open) => {
+                    <Popover key={index} open={!!isSelected && popoverOpen} onOpenChange={(open) => {
                       if (!open) {
                         setPopoverOpen(false)
                         setSelectedDay(null)
@@ -711,7 +713,7 @@ export default function CalendarPage() {
                               setPopoverOpen(true)
                             } else {
                               setSelectedDay([day.jy, day.jm, day.jd])
-                              setPopoverOpen(false)
+                              setPopoverOpen(true)
                             }
                           }}
                           onDoubleClick={() => openCreateDialog(day)}
@@ -766,18 +768,20 @@ export default function CalendarPage() {
                       </PopoverTrigger>
 
                       {/* Day events + tasks popover */}
-                      {(dayEvents.length > 0 || dayTasks.length > 0) && (
-                        <PopoverContent className="w-80 p-0" align="center" side="bottom">
+                      {(
+                        <PopoverContent className="w-[min(94vw,420px)] max-h-[75vh] overflow-y-auto p-0" align="center" side="bottom">
                           <div className="p-3 border-b bg-muted/30">
                             <p className="font-semibold text-sm">
                               {formatPersianDate(day.gregorian)}
                             </p>
                             <p className="text-xs text-muted-foreground mt-0.5">
                               {toPersianNum(dayEvents.length + dayTasks.length)} مورد
+                              <Button size="sm" variant="outline" onClick={()=>openCreateDialog(day)}>وظیفه جدید برای این روز</Button>
                             </p>
                           </div>
                           <div className="max-h-64 overflow-y-auto pr-2">
                             <div className="p-2 space-y-1.5">
+                              {!dayEvents.length && !dayTasks.length && <p className="p-3 text-sm text-muted-foreground">برای این روز وظیفه یا پیگیری ثبت نشده است.</p>}
                               {dayEvents.map((event) => {
                                 const config = interactionConfig[event.interaction_type]
                                 const Icon = config.icon
@@ -837,6 +841,7 @@ export default function CalendarPage() {
                                       <Trash2 className="size-3.5" />
                                     </button>
                                   </div>
+                                  <p className="text-xs text-muted-foreground">{new Date(task.due_date).toLocaleTimeString('fa-IR', {hour: '2-digit', minute: '2-digit'})}</p>{task.lead && <p>{task.lead.first_name} {task.lead.last_name}</p>}
                                   {task.description && <p className="text-[11px] text-muted-foreground mt-1">{task.description}</p>}
                                 </div>
                               ))}
@@ -1144,7 +1149,7 @@ export default function CalendarPage() {
 
               <div className="space-y-1.5">
                 <Label>تاریخ و ساعت تماس پیگیری بعدی (شمسی)</Label>
-                <Input
+                <PersianDateInput
                   type="datetime-local"
                   value={editLeadForm.next_followup_date}
                   onChange={(e) => setEditLeadForm({ ...editLeadForm, next_followup_date: sanitizePersianDateInput(e.target.value) ?? '' })}

@@ -40,6 +40,7 @@ export default function LoginPage({ initialResetToken }: { initialResetToken?: s
   const [regLastName, setRegLastName] = useState('')
   const [regEmail, setRegEmail] = useState('')
   const [regPhone, setRegPhone] = useState('')
+  const [regDepartment, setRegDepartment] = useState('MANAGEMENT')
   const [regPassword, setRegPassword] = useState('')
   const [regPasswordConfirm, setRegPasswordConfirm] = useState('')
   const [regLoading, setRegLoading] = useState(false)
@@ -116,6 +117,7 @@ export default function LoginPage({ initialResetToken }: { initialResetToken?: s
         first_name: regFirstName.trim(),
         last_name: regLastName.trim(),
         password: regPassword,
+        desired_department: regDepartment,
       }
       if (regEmail.trim()) body.email = regEmail.trim().toLowerCase()
       if (regPhone.trim()) body.phone_number = regPhone.trim()
@@ -383,7 +385,7 @@ export default function LoginPage({ initialResetToken }: { initialResetToken?: s
                       </div>
 
                       <div className="space-y-1.5">
-                        <Label className="text-xs text-muted-foreground">ایمیل (ایمیل یا موبایل الزامی است)</Label>
+                        <Label htmlFor="signup-department">دپارتمان *</Label><select id="signup-department" required value={regDepartment} onChange={e=>setRegDepartment(e.target.value)} className="w-full rounded-xl border border-border bg-background p-3 text-sm">{Object.entries({MANAGEMENT:'مدیریت',REAL_ESTATE:'املاک',LAW:'حقوق',FINANCE:'مالی',EDUCATION:'آموزش',MENTOR:'منتور',AI:'هوش مصنوعی',GENERAL_MANAGEMENT:'مدیریت کل'}).map(([v,l])=><option key={v} value={v}>{l}</option>)}</select><Label className="text-xs text-muted-foreground">ایمیل (ایمیل یا موبایل الزامی است)</Label>
                         <div className="relative">
                           <Mail className="absolute right-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
                           <Input

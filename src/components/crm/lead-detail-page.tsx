@@ -1,5 +1,7 @@
 'use client'
 
+import { PersianDateInput } from '@/components/ui/persian-date-input'
+
 import { useState, useEffect, useCallback } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
@@ -252,9 +254,8 @@ export default function LeadDetailPage({ leadId: leadIdProp }: { leadId?: string
     if (!leadId) return
     setLoading(true)
     try {
-      const [leadRes, scoreRes, interactionsRes, agentsRes] = await Promise.all([
+      const [leadRes, interactionsRes, agentsRes] = await Promise.all([
         fetch(`/api/leads/${leadId}`),
-        fetch(`/api/leads/${leadId}/score`),
         fetch(`/api/interactions?lead_id=${leadId}`),
         fetch('/api/users?role=SALES_AGENT'),
       ])
@@ -264,7 +265,6 @@ export default function LeadDetailPage({ leadId: leadIdProp }: { leadId?: string
         setLead(leadData)
         setNewStatus(leadData.status)
       }
-      if (scoreRes.ok) setScoreData(await scoreRes.json())
       if (interactionsRes.ok) setInteractions(await interactionsRes.json())
       if (agentsRes.ok) setAgents(await agentsRes.json())
     } catch {
@@ -453,11 +453,6 @@ export default function LeadDetailPage({ leadId: leadIdProp }: { leadId?: string
               <Badge variant="outline" className={statusConfig[lead.status].className}>
                 {statusConfig[lead.status].label}
               </Badge>
-              {/* Score badge */}
-              <Badge className={`${scoreColors.bg} ${scoreColors.text} border-0`}>
-                <Sparkles className="size-3 ml-1" />
-                امتیاز: {(lead.score ?? scoreData?.score ?? 0).toLocaleString('fa-IR')} — {getScoreLabel(lead.score ?? scoreData?.score ?? 0)}
-              </Badge>
             </div>
             <p className="text-sm text-muted-foreground flex items-center gap-2">
               <Phone className="size-3.5" />
@@ -631,83 +626,7 @@ export default function LeadDetailPage({ leadId: leadIdProp }: { leadId?: string
           </Card>
         </motion.div>
 
-        {/* Score Visualization Card */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.3, delay: 0.2 }}
-        >
-          <Card className="border-0 shadow-sm h-full">
-            <CardHeader className="pb-3">
-              <CardTitle className="text-sm font-semibold text-muted-foreground flex items-center gap-2">
-                <Sparkles className="size-4 text-foreground" />
-                امتیاز لید
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="flex flex-col items-center gap-4">
-                <CircularScore score={lead.score ?? scoreData?.score ?? 0} size={120} />
-                <div className="text-center">
-                  <p className={`text-lg font-bold ${scoreColors.text}`}>
-                    {getScoreLabel(lead.score ?? scoreData?.score ?? 0)}
-                  </p>
-                  <p className="text-xs text-muted-foreground">
-                    کیفیت لید بر اساس اطلاعات و تعاملات
-                  </p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </motion.div>
       </div>
-
-      {/* Score Breakdown Card */}
-      {scoreData && (
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.3, delay: 0.25 }}
-        >
-          <Card className="border-0 shadow-sm">
-            <CardHeader className="pb-3">
-              <CardTitle className="text-sm font-semibold text-muted-foreground flex items-center gap-2">
-                <Sparkles className="size-4 text-foreground" />
-                جزئیات امتیاز
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-                {Object.entries(breakdownLabels).map(([key, config]) => {
-                  const value = scoreData.breakdown[key as keyof ScoreBreakdown] as number
-                  const isZero = value === 0
-                  return (
-                    <div
-                      key={key}
-                      className={`flex items-center gap-2 p-2.5 rounded-lg border ${
-                        isZero
-                          ? 'border-muted bg-muted/30'
-                          : 'border-border dark:border-border bg-muted/60 dark:bg-muted/20'
-                      }`}
-                    >
-                      {isZero ? (
-                        <XCircle className="size-4 text-muted-foreground shrink-0" />
-                      ) : (
-                        <CheckCircle2 className="size-4 text-foreground shrink-0" />
-                      )}
-                      <div className="min-w-0 flex-1">
-                        <p className="text-xs text-muted-foreground truncate">{config.label}</p>
-                        <p className={`text-sm font-bold ${isZero ? 'text-muted-foreground' : 'text-foreground dark:text-foreground'}`}>
-                          {value.toLocaleString('fa-IR')} / {config.maxScore.toLocaleString('fa-IR')}
-                        </p>
-                      </div>
-                    </div>
-                  )
-                })}
-              </div>
-            </CardContent>
-          </Card>
-        </motion.div>
-      )}
 
       {/* Notes Card */}
       {lead.notes && (
@@ -818,7 +737,7 @@ export default function LeadDetailPage({ leadId: leadIdProp }: { leadId?: string
                 <div className="flex items-center gap-2 flex-1">
                   <CalendarDays className="size-4 text-muted-foreground" />
                   <Label className="text-sm text-muted-foreground whitespace-nowrap">پیگیری بعدی:</Label>
-                  <Input
+                  <PersianDateInput
                     type="date"
                     value={interactionForm.next_followup_date}
                     onChange={(e) => setInteractionForm({ ...interactionForm, next_followup_date: sanitizePersianDateInput(e.target.value) ?? '' })}

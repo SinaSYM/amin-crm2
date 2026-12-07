@@ -1,7 +1,6 @@
 import { db } from '@/lib/db'
 import { NextRequest, NextResponse } from 'next/server'
 import { LeadStatus } from '@prisma/client'
-import { computeAndSaveLeadScore } from '@/lib/lead-scoring/compute'
 import { getSession } from '@/lib/auth'
 import { logActivity } from '@/lib/activity-logger'
 
@@ -262,10 +261,10 @@ export async function POST(request: NextRequest) {
 
     // Score this one lead now so it doesn't sit at 0 until the next batch
     // recompute (single-record write, not a loop — safe to do inline)
-    const scoreResult = await computeAndSaveLeadScore(lead.id)
+
 
     return NextResponse.json(
-      scoreResult ? { ...lead, score: scoreResult.score } : lead,
+      lead,
       { status: 201 }
     )
   } catch (error) {

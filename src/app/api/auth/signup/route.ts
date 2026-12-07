@@ -10,7 +10,7 @@ const Department = z.enum([
   'REAL_ESTATE',
   'FINANCE',
   'LAW',
-  'PROJECT_MANAGEMENT',
+  'PROJECT_MANAGEMENT', 'EDUCATION', 'MENTOR', 'AI', 'GENERAL_MANAGEMENT',
 ])
 
 function isEmail(s: string): boolean {
@@ -41,7 +41,7 @@ const Body = z.object({
   password: z.string().min(8, 'رمز عبور باید حداقل ۸ کاراکتر باشد'),
   first_name: z.string().min(1, 'نام الزامی است'),
   last_name: z.string().min(1, 'نام خانوادگی الزامی است'),
-  desired_department: Department.optional(),
+  desired_department: Department,
 }).refine((data) => data.email || data.phone_number, {
   message: 'حداقل یکی از ایمیل یا شماره موبایل الزامی است',
 })

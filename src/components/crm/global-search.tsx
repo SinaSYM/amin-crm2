@@ -24,7 +24,6 @@ const searchItems: SearchResult[] = [
   { key: 'interactions', label: 'تعاملات', section: 'مدیریت', icon: MessageSquare },
   { key: 'enrollments', label: 'ثبت‌نام‌ها', section: 'مدیریت', icon: GraduationCap },
   { key: 'settings', label: 'تنظیمات', section: 'تنظیمات', icon: Settings },
-  { key: 'roleplay', label: 'شبیه‌ساز تماس (AI)', section: 'فروش', icon: GraduationCap },
 ]
 
 export default function GlobalSearch() {

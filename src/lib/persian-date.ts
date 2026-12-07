@@ -107,7 +107,14 @@ export function sanitizePersianDateInput(
   const currentGregorianYear = now.getFullYear()
 
   // Already a plausible Gregorian year -> pass through untouched.
-  if (Math.abs(y - currentGregorianYear) <= yearWindow) return value
+  if (y < 1200 || y > 1600) {
+    if (m[4] && !/(Z|[+-]\d{2}:?\d{2})$/.test(value)) {
+      const offset = -new Date(value).getTimezoneOffset()
+      const sign = offset >= 0 ? '+' : '-'
+      return `${value}${sign}${String(Math.floor(Math.abs(offset)/60)).padStart(2,'0')}:${String(Math.abs(offset)%60).padStart(2,'0')}`
+    }
+    return value
+  }
 
   // Implausible Gregorian year: the user almost certainly entered a Jalali
   // date (e.g. 1405 or 4222 from typing into the year segment). Convert.
@@ -115,7 +122,7 @@ export function sanitizePersianDateInput(
   const pad = (n: number) => String(n).padStart(2, '0')
   const datePart = `${gy}-${pad(gm)}-${pad(gd)}`
   const timePart = m[4] ? `T${pad(hh)}:${pad(mi)}` : ''
-  return datePart + timePart
+  return timePart ? sanitizePersianDateInput(datePart + timePart, now, yearWindow) : datePart
 }
 
 /** Format a date in Persian (Jalali) calendar with Persian numerals. */

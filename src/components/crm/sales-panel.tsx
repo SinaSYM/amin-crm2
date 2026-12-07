@@ -1,4 +1,5 @@
 'use client'
+import { PersianDateInput } from '@/components/ui/persian-date-input'
 
 import { useState, useEffect, useCallback, useMemo } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
@@ -778,15 +779,7 @@ export default function SalesPanel() {
                             {lead.first_name} {lead.last_name}
                           </span>
                           {/* Lead score indicator */}
-                          {(() => {
-                            const scoreInfo = getScoreDotInfo(lead.score || 0)
-                            return (
-                              <span className={`inline-flex items-center gap-1 text-[10px] font-medium ${scoreInfo.textColor}`}>
-                                <span className={`size-2 rounded-full ${scoreInfo.dotColor}`} />
-                                {lead.score || 0}
-                              </span>
-                            )
-                          })()}
+
                           <StatusBadge status={lead.status} />
                           {lead.target_course && (
                             <Badge variant="outline" className="text-xs">
@@ -1379,7 +1372,7 @@ export default function SalesPanel() {
             </div>
             <div className="space-y-2">
               <Label htmlFor="task-date">تاریخ و زمان مهلت *</Label>
-              <Input
+              <PersianDateInput
                 id="task-date"
                 type="datetime-local"
                 value={taskForm.due_date}

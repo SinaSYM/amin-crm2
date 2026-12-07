@@ -108,6 +108,7 @@ const departmentLabels: Record<string, string> = {
   FINANCE: 'مالی',
   LAW: 'حقوق',
   PROJECT_MANAGEMENT: 'مدیریت پروژه',
+  EDUCATION: 'آموزش', MENTOR: 'منتور', AI: 'هوش مصنوعی', GENERAL_MANAGEMENT: 'مدیریت کل',
 }
 
 const roleColors: Record<string, string> = {
@@ -995,7 +996,7 @@ export default function UsersPage() {
                   <SelectItem value="REAL_ESTATE">مشاور املاک</SelectItem>
                   <SelectItem value="FINANCE">مالی</SelectItem>
                   <SelectItem value="LAW">حقوق</SelectItem>
-                  <SelectItem value="PROJECT_MANAGEMENT">مدیریت پروژه</SelectItem>
+                  <SelectItem value="PROJECT_MANAGEMENT">مدیریت پروژه</SelectItem><SelectItem value="EDUCATION">آموزش</SelectItem><SelectItem value="MENTOR">منتور</SelectItem><SelectItem value="AI">هوش مصنوعی</SelectItem><SelectItem value="GENERAL_MANAGEMENT">مدیریت کل</SelectItem>
                 </SelectContent>
               </Select>
             </div>

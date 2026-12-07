@@ -1,5 +1,7 @@
 'use client'
 
+import { PersianDateInput } from '@/components/ui/persian-date-input'
+
 import { useState, useEffect, useCallback, useMemo } from 'react'
 import {
   Dialog,
@@ -698,7 +700,7 @@ export default function InteractionsPage() {
             </div>
             <div className="space-y-2">
               <Label htmlFor="followup_date" className="text-sm font-medium">تاریخ پیگیری بعدی</Label>
-              <Input
+              <PersianDateInput
                 id="followup_date"
                 type="date"
                 value={formFollowupDate}

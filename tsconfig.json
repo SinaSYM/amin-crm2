@@ -37,6 +37,7 @@
     ".next/dev/types/**/*.ts"
   ],
   "exclude": [
+    "design-export-v4",
     "node_modules",
     "examples",
     "mini-services",

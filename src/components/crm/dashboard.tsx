@@ -1,5 +1,7 @@
 'use client'
 
+import { PersianDateInput } from '@/components/ui/persian-date-input'
+
 import { useEffect, useState, useMemo, useCallback } from 'react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
@@ -1108,51 +1110,7 @@ const overdueFollowups = useMemo(() => {
           </CardContent>
         </Card>
 
-        {/* Lead Score Distribution */}
-        <Card className="border-0 shadow-sm">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-lg flex items-center gap-2">
-              <Target className="h-5 w-5 text-foreground" />
-              توزیع امتیاز لیدها
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            {loading ? (
-              <div className="space-y-3">
-                {Array.from({ length: 4 }).map((_, i) => (
-                  <Skeleton key={i} className="h-10 w-full rounded-lg" />
-                ))}
-              </div>
-            ) : leadScoreDistribution.length > 0 ? (
-              <div className="space-y-3">
-                {leadScoreDistribution.map((item, index) => {
-                  const progressPercent = Math.max((item.count / maxLeadScore) * 100, 2)
-                  return (
-                    <div key={index} className="space-y-1.5">
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs font-medium text-muted-foreground">{item.bracket}</span>
-                        <span className={`text-sm font-bold tabular-nums ${item.textColor}`}>
-                          {item.count.toLocaleString('fa-IR')}
-                        </span>
-                      </div>
-                      <div className="h-2.5 bg-muted rounded-full overflow-hidden">
-                        <div
-                          className={`h-full ${item.color} rounded-full transition-all duration-700`}
-                          style={{ width: `${progressPercent}%` }}
-                        />
-                      </div>
-                    </div>
-                  )
-                })}
-              </div>
-            ) : (
-              <div className="flex flex-col items-center justify-center h-32 text-muted-foreground">
-                <Target className="h-10 w-10 mb-2 opacity-30" />
-                <p className="text-sm">داده‌ای موجود نیست</p>
-              </div>
-            )}
-          </CardContent>
-        </Card>
+
       </div>
 
       {/* Top Agents */}
