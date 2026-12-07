@@ -16,6 +16,8 @@ import { PersianDateInput } from '@/components/ui/persian-date-input'
 import PaginationFooter from '@/components/crm/pagination-footer'
 import EmptyState from '@/components/crm/empty-state'
 import { formatJalaliDateTime, parseStoredDate, sanitizePersianDateInput } from '@/lib/persian-date'
+import { NoteDeleteButton } from '@/components/crm/note-delete-button'
+import { interactionText } from '@/lib/interaction-display'
 import { csvCell } from '@/lib/csv'
 import { useCRMStore } from '@/lib/store'
 
@@ -36,18 +38,6 @@ const types = {
     CALL: { label: 'تماس', icon: Phone },
     NOTE: { label: 'یادداشت', icon: FileText },
     SYSTEM: { label: 'رویداد خودکار', icon: Settings },
-}
-const statusNames: Record<string,string> = {NEW:'جدید',CONTACTED:'تماس گرفته شده',IN_PROGRESS:'در حال پیگیری',CONVERTED:'تبدیل شده',LOST:'ناموفق',QUALIFIED:'تأیید صلاحیت شده'}
-const interactionText = (item: Interaction) => {
-    if (item.interaction_type !== 'SYSTEM') return item.content
-    const status = /^Lead status changed from (\w+) to (\w+)$/.exec(item.content)
-    if (status) return `وضعیت لید از «${statusNames[status[1]] || status[1]}» به «${statusNames[status[2]] || status[2]}» تغییر کرد.`
-    const source = /^Lead created from source: (.+)$/.exec(item.content)
-    if (source) {
-        const sources: Record<string,string> = {manual:'دستی',website:'وب‌سایت',campaign:'کمپین',referral:'معرفی'}
-        return `لید جدید از منبع «${sources[source[1]] || source[1]}» ثبت شد.`
-    }
-    return item.content
 }
 const PAGE_SIZE = 15
 const fullName = (person: Person) => `${person.first_name} ${person.last_name}`.trim()
@@ -130,7 +120,7 @@ export default function InteractionsPage() {
         finally { setSaving(false) }
     }
     const exportCSV = () => {
-        const rows: unknown[][] = [['لید','شماره تماس','ثبت‌کننده','نوع تعامل','نتیجه و توضیحات','زمان ثبت','پیگیری بعدی'],...filtered.map(item => [fullName(item.lead),item.lead.phone_number,fullName(item.agent),types[item.interaction_type]?.label,interactionText(item),formatJalaliDateTime(item.createdAt),item.next_followup_date ? formatJalaliDateTime(item.next_followup_date) : 'تعیین نشده'])]
+        const rows: unknown[][] = [['لید','شماره تماس','ثبت‌کننده','نوع تعامل','نتیجه و توضیحات','زمان ثبت','پیگیری بعدی'],...filtered.map(item => [fullName(item.lead),item.lead.phone_number,fullName(item.agent),types[item.interaction_type]?.label,interactionText(item),formatJalaliDateTime(item.createdAt),item.next_followup_date ? (parseStoredDate(item.next_followup_date) ? formatJalaliDateTime(parseStoredDate(item.next_followup_date)!) : 'نیاز به اصلاح تاریخ') : 'تعیین نشده'])]
         const url = URL.createObjectURL(new Blob(['\ufeff'+rows.map(row => row.map(csvCell).join(',')).join('\r\n')], {type:'text/csv;charset=utf-8'}))
         const link = document.createElement('a'); link.href=url; link.download='amin-interactions.csv'; link.click(); URL.revokeObjectURL(url)
     }
@@ -160,7 +150,7 @@ export default function InteractionsPage() {
                 const next = parseStoredDate(item.next_followup_date)
                 const isPast = next && next.getTime() < Date.now()
                 return <article key={item.id} className="rounded-2xl border bg-card p-4 transition-colors duration-150 sm:p-5">
-                    <div className="flex flex-wrap items-start justify-between gap-3"><div className="flex min-w-0 items-center gap-3"><span className="rounded-xl bg-muted p-2.5"><Icon className="size-4" /></span><div><button className="text-right font-semibold hover:underline" onClick={()=>openLead(item.lead.id)}>{fullName(item.lead) || item.lead.phone_number}</button><p className="mt-1 text-xs text-muted-foreground"><span className="ml-1">لید</span><bdi>{item.lead.phone_number}</bdi></p></div></div><Badge variant="outline">{type.label}</Badge></div>
+                    <div className="flex flex-wrap items-start justify-between gap-3"><div className="flex min-w-0 items-center gap-3"><span className="rounded-xl bg-muted p-2.5"><Icon className="size-4" /></span><div><button className="text-right font-semibold hover:underline" onClick={()=>openLead(item.lead.id)}>{fullName(item.lead) || item.lead.phone_number}</button><p className="mt-1 text-xs text-muted-foreground"><span className="ml-1">لید</span><bdi>{item.lead.phone_number}</bdi></p></div></div><div className="flex items-center gap-2"><Badge variant="outline">{type.label}</Badge><NoteDeleteButton note={item} onDeleted={id=>setInteractions(rows=>rows.filter(row=>row.id!==id))} /></div></div>
                     <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 border-y py-3 text-xs text-muted-foreground"><span className="inline-flex items-center gap-1.5"><User className="size-3.5" />ثبت‌کننده: <strong className="font-medium text-foreground">{fullName(item.agent)}</strong></span><time className="inline-flex items-center gap-1.5" dateTime={item.createdAt}><Clock className="size-3.5" />{formatJalaliDateTime(item.createdAt)}</time></div>
                     <div className="py-4"><h3 className="mb-2 text-xs font-medium text-muted-foreground">{item.interaction_type==='CALL' ? 'نتیجهٔ تماس' : item.interaction_type==='NOTE' ? 'متن یادداشت' : 'شرح رویداد'}</h3><p className="whitespace-pre-wrap break-words text-sm leading-7">{interactionText(item)}</p></div>
                     <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-muted/40 p-3"><div className="flex items-start gap-2"><CalendarClock className="mt-0.5 size-4 shrink-0 text-muted-foreground" /><div><p className="text-xs text-muted-foreground">پیگیری بعدی</p><p className="mt-1 text-sm font-medium">{next ? formatJalaliDateTime(next) : item.next_followup_date ? 'تاریخ قدیمی نیاز به اصلاح دارد' : 'تعیین نشده'}</p>{isPast && <p className="mt-1 text-xs text-muted-foreground">این زمان گذشته است؛ سابقهٔ لید را بررسی کنید.</p>}</div></div><Button variant="ghost" size="sm" onClick={()=>openLead(item.lead.id)}>پروندهٔ لید<ArrowLeft className="size-3.5" /></Button></div>

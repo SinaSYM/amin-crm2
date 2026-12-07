@@ -1,4 +1,5 @@
 'use client'
+import { LeadInteractionComposer, LeadInteractionHistory } from '@/components/crm/lead-interaction-panel'
 
 import { PersianDateInput } from '@/components/ui/persian-date-input'
 
@@ -285,7 +286,7 @@ export default function LeadDetailPage({ leadId: leadIdProp }: { leadId?: string
       return
     }
 
-    const agentId = lead.assigned_to_id || agents[0]?.id || currentUser?.id
+    const agentId = currentUser?.id
     if (!agentId) {
       toast.error('کارشناس فروش تعیین نشده است')
       return
@@ -472,7 +473,7 @@ export default function LeadDetailPage({ leadId: leadIdProp }: { leadId?: string
         {/* Quick Action Buttons */}
         <div className="flex items-center gap-2 flex-wrap mr-13 sm:mr-0">
           <Button
-            onClick={() => setInteractionForm({ interaction_type: 'CALL', content: '', next_followup_date: '' })}
+            onClick={() => { setInteractionForm(form => ({...form, interaction_type: 'CALL'})); document.getElementById('lead-interaction-composer')?.scrollIntoView({behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center'}) }}
       className="bg-foreground text-background hover:bg-foreground/85 gap-2"
             size="sm"
           >
@@ -480,7 +481,7 @@ export default function LeadDetailPage({ leadId: leadIdProp }: { leadId?: string
             ثبت تماس
           </Button>
           <Button
-            onClick={() => setInteractionForm({ interaction_type: 'NOTE', content: '', next_followup_date: '' })}
+            onClick={() => { setInteractionForm(form => ({...form, interaction_type: 'NOTE'})); document.getElementById('lead-interaction-composer')?.scrollIntoView({behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center'}) }}
             variant="outline"
             className="gap-2"
             size="sm"
@@ -695,140 +696,8 @@ export default function LeadDetailPage({ leadId: leadIdProp }: { leadId?: string
             </div>
           </CardHeader>
           <CardContent className="space-y-6">
-            {/* Add New Interaction Form */}
-            <div className="p-4 rounded-xl border-2 border-dashed border-border dark:border-border bg-muted/60 dark:bg-muted/20 space-y-3">
-              <div className="flex items-center gap-2">
-                <Plus className="size-4 text-foreground" />
-                <p className="text-sm font-semibold text-foreground dark:text-foreground">ثبت تعامل جدید</p>
-              </div>
-              <div className="flex flex-col sm:flex-row gap-3">
-                <Select
-                  value={interactionForm.interaction_type}
-                  onValueChange={(val) => setInteractionForm({ ...interactionForm, interaction_type: val as 'CALL' | 'NOTE' })}
-                >
-                  <SelectTrigger className="w-full sm:w-36">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="CALL">
-                      <div className="flex items-center gap-2">
-                        <PhoneCall className="size-3.5 text-foreground" />
-                        تماس
-                      </div>
-                    </SelectItem>
-                    <SelectItem value="NOTE">
-                      <div className="flex items-center gap-2">
-                        <StickyNote className="size-3.5 text-amber-600" />
-                        یادداشت
-                      </div>
-                    </SelectItem>
-                  </SelectContent>
-                </Select>
-                <div className="flex-1">
-                  <Textarea
-                    placeholder="محتوای تعامل را وارد کنید..."
-                    value={interactionForm.content}
-                    onChange={(e) => setInteractionForm({ ...interactionForm, content: e.target.value })}
-                    className="min-h-[60px] resize-none"
-                  />
-                </div>
-              </div>
-              <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3">
-                <div className="flex items-center gap-2 flex-1">
-                  <CalendarDays className="size-4 text-muted-foreground" />
-                  <Label className="text-sm text-muted-foreground whitespace-nowrap">پیگیری بعدی:</Label>
-                  <PersianDateInput
-                    type="date"
-                    value={interactionForm.next_followup_date}
-                    onChange={(e) => setInteractionForm({ ...interactionForm, next_followup_date: sanitizePersianDateInput(e.target.value) ?? '' })}
-                    className="w-auto"
-                    dir="ltr"
-                  />
-                </div>
-                <Button
-                  onClick={handleAddInteraction}
-                  disabled={submittingInteraction || !interactionForm.content.trim()}
-         className="bg-foreground text-background hover:bg-foreground/85 gap-2"
-                  size="sm"
-                >
-                  {submittingInteraction ? (
-                    <RefreshCw className="size-4 animate-spin" />
-                  ) : (
-                    <Plus className="size-4" />
-                  )}
-                  ثبت تعامل
-                </Button>
-              </div>
-            </div>
-
-            {/* Timeline */}
-            {interactions.length === 0 ? (
-              <div className="text-center py-8">
-                <MessageSquare className="size-10 mx-auto text-muted-foreground/30 mb-2" />
-                <p className="text-sm text-muted-foreground">هنوز تعاملی ثبت نشده است</p>
-              </div>
-            ) : (
-              <div className="max-h-96 overflow-y-auto pr-2">
-                <div className="space-y-1 pr-2">
-                  <AnimatePresence mode="popLayout">
-                    {interactions.map((interaction, index) => {
-                      const typeConfig = interactionTypeConfig[interaction.interaction_type]
-                      const TypeIcon = typeConfig.icon
-                      return (
-                        <motion.div
-                          key={interaction.id}
-                          initial={{ opacity: 0, x: 20 }}
-                          animate={{ opacity: 1, x: 0 }}
-                          exit={{ opacity: 0, x: -20 }}
-                          transition={{ duration: 0.25, delay: index * 0.03 }}
-                          className="relative flex gap-4 pb-4"
-                        >
-                          {/* Timeline connector */}
-                          <div className="flex flex-col items-center">
-                            <div className={`size-9 rounded-full flex items-center justify-center shrink-0 ${typeConfig.bgClass} border-2 ${typeConfig.borderClass}`}>
-                              <TypeIcon className={`size-4 text-${typeConfig.color}-600`} />
-                            </div>
-                            {index < interactions.length - 1 && (
-                              <div className="w-0.5 flex-1 bg-gradient-to-b from-muted to-transparent mt-1" />
-                            )}
-                          </div>
-
-                          {/* Content */}
-                          <div className={`flex-1 rounded-lg border ${typeConfig.borderClass} ${typeConfig.bgClass} p-3 min-w-0`}>
-                            <div className="flex items-center justify-between gap-2 mb-1">
-                              <div className="flex items-center gap-2">
-                                <Badge variant="outline" className={`text-[10px] px-1.5 py-0 ${
-                                  interaction.interaction_type === 'CALL'
-                                    ? 'border-border text-foreground dark:text-foreground'
-                                    : interaction.interaction_type === 'NOTE'
-                                    ? 'border-amber-300 text-amber-700 dark:text-amber-400'
-                                    : 'border-slate-300 text-slate-600 dark:text-slate-400'
-                                }`}>
-                                  {typeConfig.label}
-                                </Badge>
-                                <span className="text-xs text-muted-foreground">
-                                  {interaction.agent.first_name} {interaction.agent.last_name}
-                                </span>
-                              </div>
-                              <span className="text-[10px] text-muted-foreground whitespace-nowrap">
-                                {getRelativeTime(interaction.createdAt)}
-                              </span>
-                            </div>
-                            <p className="text-sm leading-relaxed">{interaction.content}</p>
-                            {interaction.next_followup_date && (
-                              <div className="flex items-center gap-1.5 mt-2 text-xs text-foreground dark:text-foreground">
-                                <Clock className="size-3" />
-                                <span>پیگیری: {formatDate(interaction.next_followup_date)}</span>
-                              </div>
-                            )}
-                          </div>
-                        </motion.div>
-                      )
-                    })}
-                  </AnimatePresence>
-                </div>
-              </div>
-            )}
+            <LeadInteractionComposer value={interactionForm} onChange={setInteractionForm} onSave={handleAddInteraction} />
+            <LeadInteractionHistory items={interactions} onDeleted={id => setInteractions(rows => rows.filter(row => row.id !== id))} />
           </CardContent>
         </Card>
       </motion.div>

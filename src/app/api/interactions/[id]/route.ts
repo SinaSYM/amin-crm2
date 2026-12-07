@@ -2,6 +2,7 @@ import { invalidDateField, parseCalendarDate } from '@/lib/persian-date'
 import { db } from '@/lib/db'
 import { NextRequest, NextResponse } from 'next/server'
 import { getSession } from '@/lib/auth'
+import { logActivity } from '@/lib/activity-logger'
 
 export async function GET(
   request: NextRequest,
@@ -201,6 +202,7 @@ export async function DELETE(
     }
 
     await db.interaction.delete({ where: { id } })
+    await logActivity(request, 'DELETE_INTERACTION', `Deleted ${existing.interaction_type} interaction ${id} for lead ${existing.lead_id}`)
 
     return NextResponse.json({ message: 'Interaction deleted successfully' })
   } catch (error) {

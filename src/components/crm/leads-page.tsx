@@ -1,4 +1,5 @@
 'use client'
+import { LeadInteractionComposer, LeadInteractionHistory } from '@/components/crm/lead-interaction-panel'
 import { PersianDateInput } from '@/components/ui/persian-date-input'
 
 import { useState, useEffect, useCallback } from 'react'
@@ -550,7 +551,7 @@ export default function LeadsPage() {
     }
 
     try {
-      const agentId = selectedLead.assigned_to_id || agents[0]?.id
+      const agentId = currentUser?.id
       if (!agentId) {
         toast.error('کارشناس فروش تعیین نشده است')
         return
@@ -2294,115 +2295,12 @@ export default function LeadsPage() {
                   </Badge>
                 </h4>
 
-                {leadInteractions.length === 0 ? (
-                  <p className="text-sm text-muted-foreground text-center py-4">
-                    تعاملی ثبت نشده است
-                  </p>
-                ) : (
-                  <div className="max-h-60 overflow-y-auto pr-2">
-                    <div className="space-y-2">
-                      {leadInteractions.map((interaction) => (
-                        <div
-                          key={interaction.id}
-                          className="flex items-start gap-3 p-3 rounded-lg bg-muted/50 hover:bg-muted transition-colors"
-                        >
-                          <div className="mt-0.5">
-                            {interactionTypeIcons[interaction.interaction_type]}
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <div className="flex items-center gap-2 mb-1">
-                              <Badge variant="outline" className="text-xs">
-                                {interactionTypeLabels[interaction.interaction_type]}
-                              </Badge>
-                              <span className="text-xs text-muted-foreground">
-                                {interaction.agent.first_name} {interaction.agent.last_name}
-                              </span>
-                              <span className="text-xs text-muted-foreground">
-                                {formatDateTime(interaction.createdAt)}
-                              </span>
-                            </div>
-                            <p className="text-sm">{interaction.content}</p>
-                            {interaction.next_followup_date && (
-                              <p className="text-xs text-foreground mt-1">
-                                پیگیری: {formatDate(interaction.next_followup_date)}
-                              </p>
-                            )}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
+                <LeadInteractionHistory items={leadInteractions} onDeleted={id=>{setLeadInteractions(rows=>rows.filter(row=>row.id!==id));void fetchLeads()}} />
               </div>
 
               <Separator />
 
-              {/* Add Interaction Form */}
-              <div>
-                <h4 className="font-semibold mb-3">ثبت تعامل جدید</h4>
-                <div className="space-y-3">
-                  <div className="flex gap-3">
-                    <Select
-                      value={interactionForm.interaction_type}
-                      onValueChange={(val) =>
-                        setInteractionForm({ ...interactionForm, interaction_type: val as 'CALL' | 'NOTE' })
-                      }
-                    >
-                      <SelectTrigger className="w-32">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="NOTE">یادداشت</SelectItem>
-                        <SelectItem value="CALL">تماس</SelectItem>
-                      </SelectContent>
-                    </Select>
-                    <Popover>
-                      <PopoverTrigger asChild>
-                        <Button variant="outline" size="sm" className="gap-2">
-                          <Calendar className="size-4" />
-                          {interactionForm.next_followup_date
-                            ? formatDate(interactionForm.next_followup_date)
-                            : 'تاریخ پیگیری'}
-                        </Button>
-                      </PopoverTrigger>
-                      <PopoverContent className="w-auto p-0" align="start">
-                        <Calendar
-                          mode="single"
-                          selected={
-                            interactionForm.next_followup_date
-                              ? new Date(interactionForm.next_followup_date)
-                              : undefined
-                          }
-                          onSelect={(date) =>
-                            setInteractionForm({
-                              ...interactionForm,
-                              next_followup_date: date ? date.toISOString() : '',
-                            })
-                          }
-                          dir="rtl"
-                        />
-                      </PopoverContent>
-                    </Popover>
-                  </div>
-                  <Textarea
-                    value={interactionForm.content}
-                    onChange={(e) =>
-                      setInteractionForm({ ...interactionForm, content: e.target.value })
-                    }
-                    placeholder="محتوای تعامل..."
-                    rows={2}
-                  />
-                  <Button
-                    onClick={handleAddInteraction}
-                    size="sm"
-          className="bg-foreground text-background hover:bg-foreground/85 gap-2"
-                    disabled={!interactionForm.content.trim()}
-                  >
-                    <Plus className="size-4" />
-                    ثبت تعامل
-                  </Button>
-                </div>
-              </div>
+              <LeadInteractionComposer value={interactionForm} onChange={setInteractionForm} onSave={handleAddInteraction} />
             </div>
           )}
         </DialogContent>

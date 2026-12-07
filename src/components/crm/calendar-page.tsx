@@ -70,9 +70,9 @@ interface TaskEvent {
 
 // Interaction type config
 const interactionConfig: Record<string, { label: string; color: string; bgColor: string; borderColor: string; dotColor: string; icon: React.ElementType }> = {
-  CALL: { label: 'تماس', color: 'text-foreground dark:text-foreground', bgColor: 'bg-muted/60 dark:bg-muted/20', borderColor: 'border-border dark:border-border', dotColor: 'bg-muted/60', icon: Phone },
-  NOTE: { label: 'یادداشت', color: 'text-amber-700 dark:text-amber-300', bgColor: 'bg-amber-100 dark:bg-amber-900/40', borderColor: 'border-amber-300 dark:border-amber-700', dotColor: 'bg-amber-500', icon: FileText },
-  SYSTEM: { label: 'سیستم', color: 'text-slate-700 dark:text-slate-300', bgColor: 'bg-slate-100 dark:bg-slate-800/40', borderColor: 'border-slate-300 dark:border-slate-600', dotColor: 'bg-slate-500', icon: Settings2 },
+  CALL: { label: 'تماس', color: 'text-foreground dark:text-foreground', bgColor: 'bg-muted/60 dark:bg-muted/20', borderColor: 'border-border dark:border-border', dotColor: 'bg-[var(--amin-blue)]', icon: Phone },
+  NOTE: { label: 'یادداشت', color: 'text-amber-700 dark:text-amber-300', bgColor: 'bg-amber-100 dark:bg-amber-900/40', borderColor: 'border-amber-300 dark:border-amber-700', dotColor: 'bg-[var(--amin-gold)]', icon: FileText },
+  SYSTEM: { label: 'سیستم', color: 'text-slate-700 dark:text-slate-300', bgColor: 'bg-slate-100 dark:bg-slate-800/40', borderColor: 'border-slate-300 dark:border-slate-600', dotColor: 'bg-[var(--amin-muted)]', icon: Settings2 },
 }
 
 // Persian day names for Shamsi calendar (Saturday first)
@@ -711,20 +711,21 @@ export default function CalendarPage() {
 
                           {/* Event/Task dots */}
                           {(dayEvents.length > 0 || dayTasks.length > 0) && (
-                            <div className="mt-1 flex flex-wrap gap-0.5">
+                            <div className="mt-2 flex flex-wrap items-center gap-1.5">
                               {dayEvents.slice(0, 3).map((event, ei) => {
                                 const config = interactionConfig[event.interaction_type]
                                 return (
                                   <span
                                     key={ei}
-                                    className={`size-2 rounded-full ${config.dotColor}`}
+                                    className={`size-2.5 shrink-0 rounded-full ring-1 ring-foreground/15 ${config.dotColor}`}
                                     title={config.label}
                                   />
                                 )
                               })}
-                              {dayTasks.map((_, ti) => (
-                                <span key={`t${ti}`} className="size-2 rounded-full bg-muted/60" title="وظیفه" />
+                              {dayTasks.slice(0, 4).map((_, ti) => (
+                                <span key={`t${ti}`} className="size-2.5 shrink-0 rounded-full bg-[var(--amin-gold)] ring-1 ring-foreground/20" title="وظیفه" />
                               ))}
+                              <span className="text-[10px] font-semibold leading-none text-foreground">{toPersianNum(dayEvents.length + dayTasks.length)} مورد</span>
                             </div>
                           )}
                         </button>
@@ -733,14 +734,14 @@ export default function CalendarPage() {
                       {/* Day events + tasks popover */}
                       {(
                         <PopoverContent className="w-[min(94vw,420px)] max-h-[75vh] overflow-y-auto p-0" align="center" side="bottom">
-                          <div className="p-3 border-b bg-muted/30">
-                            <p className="font-semibold text-sm">
-                              {formatPersianDate(day.gregorian)}
-                            </p>
-                            <p className="text-xs text-muted-foreground mt-0.5">
-                              {toPersianNum(dayEvents.length + dayTasks.length)} مورد
-                              <Button size="sm" variant="outline" onClick={()=>openCreateDialog(day)}>وظیفه جدید برای این روز</Button>
-                            </p>
+                          <div className="space-y-3 border-b bg-muted/30 p-4">
+                            <div className="flex items-start justify-between gap-3">
+                              <p className="text-sm font-semibold leading-6">{formatPersianDate(day.gregorian)}</p>
+                              <Badge variant="secondary" className="shrink-0 text-xs">{toPersianNum(dayEvents.length + dayTasks.length)} مورد</Badge>
+                            </div>
+                            <Button size="sm" className="h-10 min-h-10 w-full gap-2 rounded-xl px-4 text-sm font-medium" onClick={()=>{setPopoverOpen(false);openCreateDialog(day)}}>
+                              <Plus className="size-4 shrink-0" />{day.isToday ? 'وظیفهٔ جدید برای امروز' : 'وظیفهٔ جدید برای این روز'}
+                            </Button>
                           </div>
                           <div className="max-h-64 overflow-y-auto pr-2">
                             <div className="p-2 space-y-1.5">
