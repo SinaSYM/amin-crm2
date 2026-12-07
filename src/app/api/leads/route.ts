@@ -1,3 +1,4 @@
+import { invalidDateField, parseCalendarDate } from '@/lib/persian-date'
 import { db } from '@/lib/db'
 import { NextRequest, NextResponse } from 'next/server'
 import { LeadStatus } from '@prisma/client'
@@ -124,6 +125,8 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json()
+    const badDate = invalidDateField(body, ['next_followup_date'])
+    if (badDate) return NextResponse.json({error: `تاریخ نامعتبر: ${badDate}`}, {status:400})
     const {
       phone_number,
       first_name,
@@ -229,7 +232,7 @@ export async function POST(request: NextRequest) {
 
     // Create follow-up interaction and reminder task if next_followup_date is provided
     if (next_followup_date) {
-      const followupDate = new Date(next_followup_date)
+      const followupDate = parseCalendarDate(next_followup_date)!
       await db.interaction.create({
         data: {
           lead_id: lead.id,

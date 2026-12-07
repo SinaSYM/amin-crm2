@@ -1,3 +1,4 @@
+import { invalidDateField, parseCalendarDate } from '@/lib/persian-date'
 import { db } from '@/lib/db'
 import { NextRequest, NextResponse } from 'next/server'
 import { getSession, isAuthorized } from '@/lib/auth'
@@ -83,6 +84,8 @@ export async function PUT(
 
     const { id } = await params
     const body = await request.json()
+    const badDate = invalidDateField(body, ['enrollment_date'])
+    if (badDate) return NextResponse.json({error: `تاریخ نامعتبر: ${badDate}`}, {status:400})
     const { payment_status, enrollment_date } = body
 
     // Check enrollment exists
@@ -108,7 +111,7 @@ export async function PUT(
       data: {
         ...(payment_status !== undefined && { payment_status }),
         ...(enrollment_date !== undefined && {
-          enrollment_date: new Date(enrollment_date),
+          enrollment_date: parseCalendarDate(enrollment_date)!,
         }),
       },
       include: {

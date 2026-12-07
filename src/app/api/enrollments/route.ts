@@ -1,3 +1,4 @@
+import { invalidDateField, parseCalendarDate } from '@/lib/persian-date'
 import { db } from '@/lib/db'
 import { NextRequest, NextResponse } from 'next/server'
 import { PaymentStatus, UserRole } from '@prisma/client'
@@ -90,6 +91,8 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json()
+    const badDate = invalidDateField(body, ['enrollment_date'])
+    if (badDate) return NextResponse.json({error: `تاریخ نامعتبر: ${badDate}`}, {status:400})
     const { student_id, course_id, payment_status, enrollment_date } = body
 
     if (!student_id || !course_id) {
@@ -135,7 +138,7 @@ export async function POST(request: NextRequest) {
         student_id,
         course_id,
         payment_status: payment_status || PaymentStatus.PAID,
-        enrollment_date: enrollment_date ? new Date(enrollment_date) : new Date(),
+        enrollment_date: enrollment_date ? parseCalendarDate(enrollment_date)! : new Date(),
       },
       include: {
         student: {

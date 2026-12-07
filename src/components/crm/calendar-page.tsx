@@ -9,7 +9,7 @@ import {
 } from 'lucide-react'
 import { toast } from 'sonner'
 
-import { sanitizePersianDateInput, parseStoredDate } from '@/lib/persian-date'
+import { sanitizePersianDateInput, parseStoredDate, gregorianToJalali, jalaliToGregorian } from '@/lib/persian-date'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
@@ -83,73 +83,11 @@ const persianMonthNames = [
   'مهر', 'آبان', 'آذر', 'دی', 'بهمن', 'اسفند'
 ]
 
-// Jalali calendar conversion functions
-function gregorianToJalali(gy: number, gm: number, gd: number): [number, number, number] {
-  const g_d_m = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334]
-  let jy: number
-  if (gy > 1600) {
-    jy = 979
-    gy -= 1600
-  } else {
-    jy = 0
-    gy -= 621
-  }
-  const gy2 = gm > 2 ? gy + 1 : gy
-  let days = 365 * gy + Math.floor((gy2 + 3) / 4) - Math.floor((gy2 + 99) / 100) + Math.floor((gy2 + 399) / 400) - 80 + gd + g_d_m[gm - 1]
-  jy += 33 * Math.floor(days / 12053)
-  days %= 12053
-  jy += 4 * Math.floor(days / 1461)
-  days %= 1461
-  if (days > 365) {
-    jy += Math.floor((days - 1) / 365)
-    days = (days - 1) % 365
-  }
-  const jm = days < 186 ? 1 + Math.floor(days / 31) : 7 + Math.floor((days - 186) / 30)
-  const jd = 1 + (days < 186 ? days % 31 : (days - 186) % 30)
-  return [jy, jm, jd]
-}
-
-function jalaliToGregorian(jy: number, jm: number, jd: number): [number, number, number] {
-  let gy: number
-  if (jy > 979) {
-    gy = 1600
-    jy -= 979
-  } else {
-    gy = 621
-  }
-  let days = 365 * jy + Math.floor(jy / 33) * 8 + Math.floor(((jy % 33) + 3) / 4) + 78 + jd + (jm < 7 ? (jm - 1) * 31 : (jm - 7) * 30 + 186)
-  gy += 400 * Math.floor(days / 146097)
-  days %= 146097
-  if (days > 36524) {
-    gy += 100 * Math.floor(--days / 36524)
-    days %= 36524
-    if (days >= 365) days++
-  }
-  gy += 4 * Math.floor(days / 1461)
-  days %= 1461
-  if (days > 365) {
-    gy += Math.floor((days - 1) / 365)
-    days = (days - 1) % 365
-  }
-  let gd = days + 1
-  const sal_a = [0, 31, (gy % 4 === 0 && gy % 100 !== 0) || gy % 400 === 0 ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
-  let gm: number
-  for (gm = 0; gm < 13 && gd > sal_a[gm]; gm++) {
-    gd -= sal_a[gm]
-  }
-  return [gy, gm, gd]
-}
-
-function isJalaliLeap(jy: number): boolean {
-  const breaks = [1, 5, 9, 13, 17, 22, 26, 30]
-  const cycle = jy % 33
-  return breaks.includes(cycle)
-}
-
-function getJalaliMonthDays(jy: number, jm: number): number {
-  if (jm <= 6) return 31
-  if (jm <= 11) return 30
-  return isJalaliLeap(jy) ? 30 : 29
+function getJalaliMonthDays(year: number, month: number): number {
+  if (month <= 6) return 31
+  if (month < 12) return 30
+  const converted = jalaliToGregorian(year, 12, 30)
+  return gregorianToJalali(...converted).join() === [year,12,30].join() ? 30 : 29
 }
 
 // Get the day of week (0=Saturday in our scheme) for the 1st of a Jalali month
@@ -192,6 +130,7 @@ export default function CalendarPage() {
   const [popoverOpen, setPopoverOpen] = useState(false)
   const [createDialogOpen, setCreateDialogOpen] = useState(false)
   const [createDialogDate, setCreateDialogDate] = useState<Date | null>(null)
+  const [editingTaskId, setEditingTaskId] = useState<string | null>(null)
   const [savingTask, setSavingTask] = useState(false)
 
   // Task form state
@@ -447,7 +386,7 @@ export default function CalendarPage() {
   const upcomingTasks = useMemo(() => {
     const now = new Date(); now.setHours(0, 0, 0, 0)
     return tasks
-      .filter(t => t.status === 'PENDING' && new Date(t.due_date) >= now)
+      .filter(t => t.status === 'PENDING' && !!parseStoredDate(t.due_date) && parseStoredDate(t.due_date)! >= now)
       .sort((a, b) => new Date(a.due_date).getTime() - new Date(b.due_date).getTime())
       .slice(0, 10)
   }, [tasks])
@@ -455,11 +394,27 @@ export default function CalendarPage() {
   // Open create task dialog
   const openCreateDialog = (day: { jy: number; jm: number; jd: number; gregorian: Date }) => {
     const [gy, gm, gd] = jalaliToGregorian(day.jy, day.jm, day.jd)
+    setEditingTaskId(null)
     setCreateDialogDate(new Date(gy, gm - 1, gd))
     setTaskTitle(''); setTaskDesc(''); setTaskHour('09'); setTaskMinute('00')
     setTaskReminder('none'); setTaskLeadId('none')
     setCreateDialogOpen(true)
   }
+
+  const openEditTask = (task: TaskEvent) => {
+    const date = parseStoredDate(task.due_date)
+    setEditingTaskId(task.id)
+    setCreateDialogDate(date)
+    setTaskTitle(task.title)
+    setTaskDesc(task.description || '')
+    setTaskHour(date ? String(date.getHours()).padStart(2,'0') : '09')
+    setTaskMinute(date ? String(date.getMinutes()).padStart(2,'0') : '00')
+    setTaskReminder(task.reminder_time == null ? 'none' : String(task.reminder_time))
+    setTaskLeadId(task.lead?.id || 'none')
+    setCreateDialogOpen(true)
+  }
+
+  const invalidTasks = tasks.filter(task => !parseStoredDate(task.due_date))
 
   const handleCreateTask = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -475,9 +430,9 @@ export default function CalendarPage() {
         due_date: dueDate.toISOString(),
         reminder_time: reminderMap[taskReminder] ?? null,
       }
-      if (taskLeadId && taskLeadId !== 'none') body.lead_id = taskLeadId
-      const res = await fetch('/api/tasks', {
-        method: 'POST',
+      if (!editingTaskId && taskLeadId && taskLeadId !== 'none') body.lead_id = taskLeadId
+      const res = await fetch(editingTaskId ? `/api/tasks/${editingTaskId}` : '/api/tasks', {
+        method: editingTaskId ? 'PUT' : 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
       })
@@ -485,7 +440,7 @@ export default function CalendarPage() {
         const errorBody = await res.json().catch(() => ({}))
         throw new Error(errorBody.error || 'خطا در ایجاد وظیفه')
       }
-      toast.success('وظیفه ایجاد شد')
+      toast.success(editingTaskId ? 'وظیفه ویرایش شد' : 'وظیفه ایجاد شد')
       setCreateDialogOpen(false)
       await fetchData()
     } catch (e: unknown) {
@@ -834,7 +789,7 @@ export default function CalendarPage() {
                                         <Pencil className="size-3" />
                                       </button>
                                     )}
-                                    <button onClick={() => toggleTaskStatus(task)} className="text-foreground hover:text-foreground">
+                                    <button type="button" aria-label="ویرایش وظیفه" onClick={() => openEditTask(task)} className="p-1"><Pencil className="size-4" /></button><button onClick={() => toggleTaskStatus(task)} className="text-foreground hover:text-foreground">
                                       <CheckCircle2 className="size-4" />
                                     </button>
                                     <button onClick={() => setDeleteTaskId(task.id)} className="text-red-500 hover:text-red-700">
@@ -882,7 +837,7 @@ export default function CalendarPage() {
                     const now = new Date()
                     now.setHours(0, 0, 0, 0)
                     const diffMs = followupDate.getTime() - now.getTime()
-                    const diffDays = Math.ceil(diffMs / (1000 * 60 * 60 * 24))
+                    const diffDays = Math.round((new Date(followupDate).setHours(0,0,0,0) - now.getTime()) / 86400000)
                     let timeLabel = ''
                     let timeColor = 'text-muted-foreground'
                     if (diffDays <= 0) {
@@ -943,6 +898,7 @@ export default function CalendarPage() {
         </Card>
       </div>
 
+      {invalidTasks.length > 0 && <Card><CardHeader><CardTitle className="text-sm">وظایف با تاریخ قدیمی نامعتبر</CardTitle></CardHeader><CardContent><p className="mb-3 text-sm text-muted-foreground">تاریخ این موارد قبلاً نادرست ثبت شده است. تاریخ صحیح را انتخاب و ذخیره کنید.</p>{invalidTasks.map(task => <div key={task.id} className="flex items-center justify-between gap-3 border-b py-3"><span>{task.title}</span><Button variant="outline" onClick={() => openEditTask(task)}>اصلاح تاریخ</Button></div>)}</CardContent></Card>}
       {/* Upcoming Tasks sidebar */}
       {upcomingTasks.length > 0 && (
         <Card>
@@ -961,7 +917,7 @@ export default function CalendarPage() {
                   <p className="text-sm font-medium truncate">{task.title}</p>
                   <p className="text-xs text-muted-foreground">{new Date(task.due_date).toLocaleString('fa-IR')}</p>
                 </div>
-                <button onClick={() => toggleTaskStatus(task)} className="text-foreground hover:text-foreground flex-shrink-0">
+                <button type="button" aria-label="ویرایش وظیفه" onClick={() => openEditTask(task)} className="p-1"><Pencil className="size-4" /></button><button onClick={() => toggleTaskStatus(task)} className="text-foreground hover:text-foreground flex-shrink-0">
                   <CheckCircle2 className="size-4" />
                 </button>
                 <button onClick={() => setDeleteTaskId(task.id)} className="text-red-500 hover:text-red-700 flex-shrink-0">
@@ -982,7 +938,7 @@ export default function CalendarPage() {
                 <span className="flex size-9 items-center justify-center rounded-xl bg-muted text-foreground">
                   <Plus className="size-5" />
                 </span>
-                ایجاد وظیفه جدید
+                {editingTaskId ? 'ویرایش وظیفه' : 'ایجاد وظیفه جدید'}
               </DialogTitle>
               <DialogDescription className="pr-11">
                 {createDialogDate && `برای ${formatPersianDate(createDialogDate)}`}
@@ -990,6 +946,8 @@ export default function CalendarPage() {
             </DialogHeader>
             <div className="space-y-4">
               <div className="space-y-2">
+                <Label htmlFor="task-date">تاریخ شمسی وظیفه *</Label>
+                <PersianDateInput id="task-date" type="date" value={createDialogDate ? localDateKey(createDialogDate) : ''} onChange={event => setCreateDialogDate(parseStoredDate(event.target.value))} />
                 <Label htmlFor="task-title">عنوان وظیفه <span className="text-destructive">*</span></Label>
                 <Input id="task-title" autoFocus value={taskTitle} onChange={(e) => setTaskTitle(e.target.value)} placeholder="مثلاً: تماس با مشتری" maxLength={160} required className="h-11 bg-card" />
               </div>
@@ -1044,7 +1002,7 @@ export default function CalendarPage() {
                 </div>
                 <div className="space-y-2">
                   <Label>لید مرتبط <span className="text-muted-foreground">(اختیاری)</span></Label>
-                  <Select value={taskLeadId} onValueChange={setTaskLeadId}>
+                  <Select disabled={!!editingTaskId} value={taskLeadId} onValueChange={setTaskLeadId}>
                     <SelectTrigger className="h-11 w-full bg-card"><SelectValue placeholder="انتخاب لید" /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="none">بدون لید</SelectItem>
@@ -1057,8 +1015,8 @@ export default function CalendarPage() {
               </div>
             </div>
             <DialogFooter className="gap-2 border-t border-border pt-4 sm:flex-row-reverse">
-              <Button type="submit" disabled={savingTask || !taskTitle.trim()} className="min-w-32">
-                {savingTask ? 'در حال ذخیره...' : 'ایجاد وظیفه'}
+              <Button type="submit" disabled={savingTask || !taskTitle.trim() || !createDialogDate} className="min-w-32">
+                {savingTask ? 'در حال ذخیره...' : editingTaskId ? 'ذخیره تغییرات' : 'ایجاد وظیفه'}
               </Button>
               <Button type="button" variant="outline" onClick={() => setCreateDialogOpen(false)} disabled={savingTask}>انصراف</Button>
             </DialogFooter>

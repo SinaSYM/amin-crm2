@@ -27,6 +27,14 @@ export async function GET(request: NextRequest) {
       where.course_id = { in: courseIds }
     }
 
+    // Students may only inspect classes belonging to their own enrollments.
+    if (session.userRole === 'STUDENT') {
+      if (studentId && studentId !== session.userId) {
+        return NextResponse.json({error:'Forbidden'}, {status:403})
+      }
+      where.course = { enrollments: { some: {student_id: session.userId} } }
+    }
+
     // Filter by course department if manager
     const isManager = session.userRole === 'DEPT_MANAGER' || session.userRole === 'SALES_MANAGER'
     if (isManager) {

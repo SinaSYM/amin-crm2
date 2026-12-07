@@ -1,3 +1,4 @@
+import { invalidDateField, parseCalendarDate } from '@/lib/persian-date'
 import { db } from '@/lib/db'
 import { NextRequest, NextResponse } from 'next/server'
 import { getSession } from '@/lib/auth'
@@ -89,6 +90,8 @@ export async function PUT(
 
     const { id } = await params
     const body = await request.json()
+    const badDate = invalidDateField(body, ['next_followup_date'])
+    if (badDate) return NextResponse.json({error: `تاریخ نامعتبر: ${badDate}`}, {status:400})
     const { interaction_type, content, next_followup_date } = body
 
     // Check interaction exists
@@ -125,7 +128,7 @@ export async function PUT(
         ...(interaction_type !== undefined && { interaction_type }),
         ...(content !== undefined && { content }),
         ...(next_followup_date !== undefined && {
-          next_followup_date: next_followup_date ? new Date(next_followup_date) : null,
+          next_followup_date: next_followup_date ? parseCalendarDate(next_followup_date)! : null,
         }),
       },
       include: {

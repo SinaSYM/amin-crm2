@@ -1,3 +1,4 @@
+import { parseCalendarDate } from '@/lib/persian-date'
 import { db } from '@/lib/db'
 import { NextRequest, NextResponse } from 'next/server'
 import { getSession } from '@/lib/auth'
@@ -49,8 +50,8 @@ async function parseUpdateData(body: Record<string, unknown>): Promise<{ data: R
   if (title !== undefined) data.title = title
   if (description !== undefined) data.description = description
   if (due_date !== undefined) {
-    const dueDate = new Date(String(due_date))
-    if (Number.isNaN(dueDate.getTime())) return { data: {}, error: 'due_date is not a valid date' }
+    const dueDate = parseCalendarDate(due_date)
+    if (!dueDate) return { data: {}, error: 'due_date is not a valid date' }
     data.due_date = dueDate
   }
   if (reminder_time !== undefined) {

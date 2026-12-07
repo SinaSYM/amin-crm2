@@ -1,20 +1,3 @@
-/**
- * Persian-locale date-input sanitizer.
- *
- * Problem it solves: an `<input type="date">` / `datetime-local` inside a
- * `dir="rtl"` Persian UI lets the browser render its picker in the user's
- * locale. On many devices (and all Persian-locale browsers) the picker is
- * Jalali/Shamsi, so a user typing «1405/06/23» produces the raw value
- * "1405-06-23" — a Gregorian string — which is stored as-is and later
- * renders as absurd dates (e.g. «۷۸۴/۴/۲»). Same for "4222-02-02"
- * (year typed into the wrong segment).
- *
- * Strategy: treat the raw value as Jalali when the parsed Gregorian year is
- * implausible relative to today (±2 years default), then convert the Jalali
- * triple to Gregorian. Values that are already plausible Gregorian pass
- * through unchanged, so desktop Gregorian pickers keep working.
- */
-
 /** Gregorian -> Jalali. Returns [jy, jm, jd]. */
 export function gregorianToJalali(gy: number, gm: number, gd: number): [number, number, number] {
   const g_d_m = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334]
@@ -73,56 +56,68 @@ export function jalaliToGregorian(jy: number, jm: number, jd: number): [number, 
   return [gy, gm, gd]
 }
 
-/**
- * Sanitize a raw date/datetime-local input value.
- * Returns null for empty/invalid input.
- *
- * @param raw        value from the input (e.g. "1405-06-23" or "1405-06-23T11:00")
- * @param now        reference "today" (defaults to new Date())
- * @param yearWindow allowed Gregorian-year distance from now before we assume Jalali
- */
-export function sanitizePersianDateInput(
-  raw: string | null | undefined,
-  now: Date = new Date(),
-  yearWindow = 2,
-): string | null {
+/** Normalize a Jalali or Gregorian input and preserve its explicit time zone. */
+export function sanitizePersianDateInput(raw: string | null | undefined): string | null {
   if (!raw) return null
-  const value = String(raw).trim()
-  if (!value) return null
-
-  const m = value.match(/^(\d{3,4})-(\d{1,2})-(\d{1,2})(?:[T ](\d{1,2}):(\d{2}))?/)
-  if (!m) {
-    // Not the expected ISO shape; let the caller/API handle or reject it.
-    return value
+  const value = String(raw).trim().replace(/[۰-۹]/g, digit => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(digit))).replace(/[٠-٩]/g, digit => String('٠١٢٣٤٥٦٧٨٩'.indexOf(digit)))
+  const match = value.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})(?:[T ](\d{2}):(\d{2})(?::(\d{2})(\.\d{1,3})?)?(Z|[+-]\d{2}:\d{2})?)?$/)
+  if (!match) return null
+  let [year, month, day] = match.slice(1,4).map(Number)
+  if (month < 1 || month > 12 || day < 1 || day > 31) return null
+  if (year >= 1200 && year <= 1600) {
+    const converted = jalaliToGregorian(year, month, day)
+    if (gregorianToJalali(...converted).join() !== [year,month,day].join()) return null
+    ;[year,month,day] = converted
+  } else if (year < 1900 || year > 2200) return null
+  const date = new Date(Date.UTC(year,month-1,day))
+  if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month-1 || date.getUTCDate() !== day) return null
+  const pad = (n: number) => String(n).padStart(2,'0')
+  const dayPart = `${year}-${pad(month)}-${pad(day)}`
+  if (!match[4]) return dayPart
+  const [hour,minute,second] = [Number(match[4]),Number(match[5]),Number(match[6] || 0)]
+  if (hour > 23 || minute > 59 || second > 59) return null
+  let zone = match[8]
+  if (zone && zone !== 'Z' && (Number(zone.slice(1,3)) > 14 || Number(zone.slice(4)) > 59)) return null
+  if (!zone) {
+    const offset = -new Date(year,month-1,day,hour,minute,second).getTimezoneOffset()
+    zone = `${offset >= 0 ? '+' : '-'}${pad(Math.floor(Math.abs(offset)/60))}:${pad(Math.abs(offset)%60)}`
   }
+  return `${dayPart}T${pad(hour)}:${pad(minute)}:${pad(second)}${match[7] || ''}${zone}`
+}
 
-  const y = Number(m[1])
-  const mo = Number(m[2])
-  const d = Number(m[3])
-  const hh = m[4] ? Number(m[4]) : 0
-  const mi = m[5] ? Number(m[5]) : 0
+/** Parse validated API dates; date-only values represent a calendar day. */
+export function parseCalendarDate(value: unknown): Date | null {
+  if (typeof value !== 'string') return null
+  // Legacy API clients without a zone use the institute's Tehran time.
+  const zoned = /[T ]\d{2}:\d{2}/.test(value) && !/(Z|[+-]\d{2}:\d{2})$/.test(value) ? `${value}+03:30` : value
+  const normalized = sanitizePersianDateInput(zoned)
+  if (!normalized) return null
+  const result = new Date(normalized)
+  return Number.isNaN(result.getTime()) ? null : result
+}
 
-  if (mo < 1 || mo > 12 || d < 1 || d > 31 || hh > 23 || mi > 59) return value
+/** Reject malformed dates before an API performs any writes. */
+export function invalidDateField(body: Record<string, unknown>, fields: string[]): string | undefined {
+  return fields.find(field => {
+    if (body[field] === undefined) return false
+    if (body[field] === null || body[field] === '') return ['due_date','date','enrollment_date'].includes(field)
+    return !parseCalendarDate(body[field])
+  })
+}
 
-  const currentGregorianYear = now.getFullYear()
-
-  // Already a plausible Gregorian year -> pass through untouched.
-  if (y < 1200 || y > 1600) {
-    if (m[4] && !/(Z|[+-]\d{2}:?\d{2})$/.test(value)) {
-      const offset = -new Date(value).getTimezoneOffset()
-      const sign = offset >= 0 ? '+' : '-'
-      return `${value}${sign}${String(Math.floor(Math.abs(offset)/60)).padStart(2,'0')}:${String(Math.abs(offset)%60).padStart(2,'0')}`
-    }
-    return value
+export function addJalaliMonths(date: Date, count: number): Date {
+  const [year,month,day] = gregorianToJalali(date.getFullYear(),date.getMonth()+1,date.getDate())
+  const absolute = year*12+month-1+count
+  const targetYear = Math.floor(absolute/12)
+  const targetMonth = (absolute%12+12)%12+1
+  let targetDay = day
+  let converted = jalaliToGregorian(targetYear,targetMonth,targetDay)
+  while (gregorianToJalali(...converted).join() !== [targetYear,targetMonth,targetDay].join()) {
+    converted = jalaliToGregorian(targetYear,targetMonth,--targetDay)
   }
-
-  // Implausible Gregorian year: the user almost certainly entered a Jalali
-  // date (e.g. 1405 or 4222 from typing into the year segment). Convert.
-  const [gy, gm, gd] = jalaliToGregorian(y, mo, d)
-  const pad = (n: number) => String(n).padStart(2, '0')
-  const datePart = `${gy}-${pad(gm)}-${pad(gd)}`
-  const timePart = m[4] ? `T${pad(hh)}:${pad(mi)}` : ''
-  return timePart ? sanitizePersianDateInput(datePart + timePart, now, yearWindow) : datePart
+  const result = new Date(date)
+  result.setFullYear(converted[0],converted[1]-1,converted[2])
+  return result
 }
 
 /** Format a date in Persian (Jalali) calendar with Persian numerals. */
@@ -162,6 +157,7 @@ export function parseStoredDate(value: string | null | undefined): Date | null {
   if (!value) return null
   const sanitized = sanitizePersianDateInput(value)
   if (!sanitized) return null
-  const d = new Date(sanitized)
+  const dateOnly = /^(\d{4})-(\d{2})-(\d{2})$/.exec(sanitized)
+  const d = dateOnly ? new Date(Number(dateOnly[1]),Number(dateOnly[2])-1,Number(dateOnly[3])) : new Date(sanitized)
   return Number.isNaN(d.getTime()) ? null : d
 }

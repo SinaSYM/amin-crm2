@@ -1,3 +1,4 @@
+import { invalidDateField, parseCalendarDate } from '@/lib/persian-date'
 import { db } from '@/lib/db'
 import { NextRequest, NextResponse } from 'next/server'
 import { InteractionType } from '@prisma/client'
@@ -98,6 +99,8 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json()
+    const badDate = invalidDateField(body, ['next_followup_date'])
+    if (badDate) return NextResponse.json({error: `تاریخ نامعتبر: ${badDate}`}, {status:400})
     const { lead_id, agent_id, interaction_type, content, next_followup_date } = body
 
     if (!lead_id || !agent_id || !content) {
@@ -148,7 +151,7 @@ export async function POST(request: NextRequest) {
         agent_id,
         interaction_type: interaction_type || InteractionType.NOTE,
         content,
-        next_followup_date: next_followup_date ? new Date(next_followup_date) : null,
+        next_followup_date: next_followup_date ? parseCalendarDate(next_followup_date)! : null,
       },
       include: {
         lead: {

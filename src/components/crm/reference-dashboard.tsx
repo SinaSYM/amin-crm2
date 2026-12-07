@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Area, AreaChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { CalendarDays, Download, PieChart as PieIcon, Target, Users, CheckCircle2, TrendingUp, Wallet, Filter } from 'lucide-react'
-import { gregorianToJalali, jalaliToGregorian } from '@/lib/persian-date'
+import { gregorianToJalali, jalaliToGregorian, parseStoredDate } from '@/lib/persian-date'
 import { useCRMStore } from '@/lib/store'
 
 type Data = {
@@ -25,7 +25,20 @@ export default function ReferenceDashboard({ legacy }: { legacy: ReactNode }) {
     const [data, setData] = useState<Data | null>(null)
     const [error, setError] = useState(false)
     const [tasks,setTasks] = useState<{id:string;title:string;due_date:string;status:string}[]>([])
-    useEffect(()=>{fetch('/api/tasks').then(r=>r.ok?r.json():[]).then(rows=>setTasks((Array.isArray(rows)?rows:rows.tasks || []).filter((t:{status:string;due_date:string})=>t.status==='PENDING' && new Date(t.due_date)>=new Date(new Date().setHours(0,0,0,0))))).catch(()=>setError(true))},[])
+    const [invalidTaskCount, setInvalidTaskCount] = useState(0)
+    useEffect(() => {
+        const controller = new AbortController()
+        fetch('/api/tasks', {signal: controller.signal})
+            .then(response => { if (!response.ok) throw new Error('Tasks unavailable'); return response.json() })
+            .then(rows => {
+                const all: {id:string;title:string;due_date:string;status:string}[] = Array.isArray(rows) ? rows : rows.tasks || []
+                setInvalidTaskCount(all.filter(task => !parseStoredDate(task.due_date)).length)
+                const today = new Date(); today.setHours(0,0,0,0)
+                setTasks(all.filter(task => task.status === 'PENDING' && !!parseStoredDate(task.due_date) && parseStoredDate(task.due_date)! >= today))
+            })
+            .catch(error => { if (error.name !== 'AbortError') setError(true) })
+        return () => controller.abort()
+    }, [])
     const [loading, setLoading] = useState(true)
     const [showLegacy, setShowLegacy] = useState(false)
     const range = useMemo(() => {
@@ -75,6 +88,7 @@ export default function ReferenceDashboard({ legacy }: { legacy: ReactNode }) {
     }
     return <div className="v4-dashboard" dir="rtl">
         <section className="v4-welcome v4-row"><div><div className="v4-muted">{new Date().toLocaleDateString('fa-IR', { dateStyle: 'full' })}</div><h1>سلام، {currentUser?.first_name} {currentUser?.last_name}<span style={{ color: 'var(--amin-accent)' }}>.</span></h1><p className="v4-muted">نمای کلی عملکرد فروش و فرصت‌های پیش رو.</p></div><div className="v4-tools"><button className="v4-pill" onClick={() => setPeriod(period === 'week' ? 'month' : period === 'month' ? 'year' : 'week')}><CalendarDays size={18}/>{period === 'week' ? 'هفته جاری' : period === 'month' ? 'ماه جاری' : 'سال جاری'}</button><button className="v4-pill" onClick={exportReport}><Download size={18}/> دریافت گزارش</button></div></section>
+        {invalidTaskCount > 0 && <p role="status" className="text-sm text-muted-foreground">{fa(invalidTaskCount)} وظیفه دارای تاریخ قدیمی نامعتبر است. <button className="underline" onClick={() => setActiveView('calendar')}>اصلاح در تقویم</button></p>}
         {error && <p role="alert">دریافت اطلاعات ناموفق بود. لطفاً صفحه را بازخوانی کنید.</p>}
         <div className="v4-metrics">{metrics.map(({ title, value, sub, icon: Icon, color }) => <article className="v4-card v4-metric" key={title}><div className="v4-row"><strong>{title}</strong><span className={`v4-icon v4-${color}`}><Icon size={19}/></span></div><div className="v4-number">{loading ? '…' : value}</div><span className="v4-muted">{sub}</span></article>)}</div>
         <section className="v4-analytics"><article className="v4-card"><div className="v4-row v4-chart-head"><div><h2>روند جذب و تبدیل لید</h2><p className="v4-muted">مقایسه ورودی و ثبت‌نام در بازه انتخابی</p></div><div className="v4-segment">{(['week', 'month', 'year'] as Period[]).map((p, i) => <button key={p} className={p === period ? 'active' : ''} onClick={() => setPeriod(p)}>{['هفته', 'ماه', 'سال'][i]}</button>)}</div></div><div className="v4-trend" dir="ltr"><ResponsiveContainer width="100%" height="100%"><AreaChart data={trend} margin={{ top: 20, right: 12, left: -20, bottom: 0 }}><defs><linearGradient id="v4blue" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="var(--amin-blue)" stopOpacity={0.22}/><stop offset="100%" stopColor="var(--amin-blue)" stopOpacity={0}/></linearGradient><linearGradient id="v4green" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="var(--amin-green)" stopOpacity={0.2}/><stop offset="100%" stopColor="var(--amin-green)" stopOpacity={0}/></linearGradient></defs><CartesianGrid vertical={false}/><XAxis dataKey="label" tickLine={false} axisLine={false}/><YAxis allowDecimals={false} tickLine={false} axisLine={false}/><Tooltip/><Area name="لید دریافتی" type="monotone" dataKey="leads" stroke="var(--amin-blue)" strokeWidth={3} fill="url(#v4blue)"/><Area name="ثبت‌نام" type="monotone" dataKey="sales" stroke="var(--amin-green)" strokeWidth={3} fill="url(#v4green)"/></AreaChart></ResponsiveContainer></div><div className="v4-legend"><span><i style={{ background: colors[0] }}/> لید دریافتی</span><span><i style={{ background: colors[3] }}/> ثبت‌نام</span></div></article>

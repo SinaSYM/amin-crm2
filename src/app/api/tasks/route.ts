@@ -1,3 +1,4 @@
+import { invalidDateField, parseCalendarDate } from '@/lib/persian-date'
 import { db } from '@/lib/db'
 import { NextRequest, NextResponse } from 'next/server'
 import { getSession } from '@/lib/auth'
@@ -80,6 +81,8 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json()
+    const badDate = invalidDateField(body, ['due_date'])
+    if (badDate) return NextResponse.json({error: `تاریخ نامعتبر: ${badDate}`}, {status:400})
     const { agent_id, lead_id, title, description, due_date, reminder_time } = body
 
     if (!title || !due_date) {
@@ -111,8 +114,8 @@ export async function POST(request: NextRequest) {
       reminderTime = Math.round(parsed)
     }
 
-    const dueDate = new Date(due_date)
-    if (Number.isNaN(dueDate.getTime())) {
+    const dueDate = parseCalendarDate(due_date)!
+    if (!dueDate) {
       return NextResponse.json({ error: 'due_date is not a valid date' }, { status: 400 })
     }
 

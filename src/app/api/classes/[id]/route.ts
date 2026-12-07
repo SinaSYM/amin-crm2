@@ -1,3 +1,4 @@
+import { invalidDateField, parseCalendarDate } from '@/lib/persian-date'
 import { db } from '@/lib/db'
 import { NextRequest, NextResponse } from 'next/server'
 import { getSession, isAuthorized } from '@/lib/auth'
@@ -65,6 +66,8 @@ export async function PUT(
 
     const { id } = await params
     const body = await request.json()
+    const badDate = invalidDateField(body, ['date'])
+    if (badDate) return NextResponse.json({error: `تاریخ نامعتبر: ${badDate}`}, {status:400})
     const { course_id, title, date, link, archive_url } = body
 
     const existing = await db.classSession.findUnique({
@@ -109,7 +112,7 @@ export async function PUT(
       data: {
         ...(course_id !== undefined && { course_id }),
         ...(title !== undefined && { title }),
-        ...(date !== undefined && { date: new Date(date) }),
+        ...(date !== undefined && { date: parseCalendarDate(date)! }),
         ...(link !== undefined && { link: link || null }),
         ...(archive_url !== undefined && { archive_url: archive_url || null }),
       },

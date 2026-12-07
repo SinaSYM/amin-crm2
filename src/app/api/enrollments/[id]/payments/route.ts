@@ -1,3 +1,4 @@
+import { addJalaliMonths } from '@/lib/persian-date'
 import { db } from '@/lib/db'
 import { NextRequest, NextResponse } from 'next/server'
 import { PaymentType, PaymentItemStatus, UserRole } from '@prisma/client'
@@ -173,8 +174,7 @@ export async function POST(
     const now = new Date()
 
     for (let i = 0; i < installments; i++) {
-      const dueDate = new Date(now)
-      dueDate.setMonth(dueDate.getMonth() + (i + 1))
+      const dueDate = addJalaliMonths(now, i + 1)
 
       // For the last installment, adjust the amount to match the total course price
       const isLast = i === installments - 1

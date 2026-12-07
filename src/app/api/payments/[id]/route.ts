@@ -1,3 +1,4 @@
+import { invalidDateField, parseCalendarDate } from '@/lib/persian-date'
 import { db } from '@/lib/db'
 import { NextRequest, NextResponse } from 'next/server'
 import { PaymentItemStatus, UserRole } from '@prisma/client'
@@ -87,6 +88,8 @@ export async function PUT(
 
     const { id } = await params
     const body = await request.json()
+    const badDate = invalidDateField(body, ['due_date', 'paid_date'])
+    if (badDate) return NextResponse.json({error: `تاریخ نامعتبر: ${badDate}`}, {status:400})
     const { amount, status, due_date, paid_date, description } = body
 
     // Check payment exists
@@ -132,8 +135,8 @@ export async function PUT(
         updateData.paid_date = new Date()
       }
     }
-    if (due_date !== undefined) updateData.due_date = new Date(due_date)
-    if (paid_date !== undefined) updateData.paid_date = new Date(paid_date)
+    if (due_date !== undefined) updateData.due_date = parseCalendarDate(due_date)!
+    if (paid_date !== undefined) updateData.paid_date = parseCalendarDate(paid_date)!
     if (description !== undefined) updateData.description = description
 
     const payment = await db.payment.update({

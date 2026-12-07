@@ -1,3 +1,4 @@
+import { invalidDateField, parseCalendarDate } from '@/lib/persian-date'
 import { db } from '@/lib/db'
 import { NextRequest, NextResponse } from 'next/server'
 import { getSession } from '@/lib/auth'
@@ -86,6 +87,8 @@ export async function PUT(
 
     const { id } = await params
     const body = await request.json()
+    const badDate = invalidDateField(body, ['next_followup_date'])
+    if (badDate) return NextResponse.json({error: `تاریخ نامعتبر: ${badDate}`}, {status:400})
     const {
       phone_number,
       first_name,
@@ -172,7 +175,7 @@ export async function PUT(
 
     // Update follow-up if next_followup_date is provided
     if (next_followup_date) {
-      const followupDate = new Date(next_followup_date)
+      const followupDate = parseCalendarDate(next_followup_date)!
 
       // Delete only the auto-created follow-up reminder task for this lead
       // (never wipe other pending tasks the agent created manually).
