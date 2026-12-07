@@ -597,7 +597,7 @@ export default function EnrollmentsPage() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <div className="flex items-center justify-center w-11 h-11 rounded-xl bg-gradient-to-br from-neutral-500 to-neutral-800 text-white shadow-md shadow-neutral-400/30 dark:shadow-neutral-400/30">
+          <div className="flex size-11 items-center justify-center rounded-full bg-[#f1eaf5] text-[#9678aa] dark:bg-[#44364f] dark:text-[#c7a6df]">
             <GraduationCap className="size-5" />
           </div>
           <div>

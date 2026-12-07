@@ -131,13 +131,12 @@ function SectionHeader({ icon: Icon, title, index }: { icon: React.ElementType; 
       variants={sectionVariants}
       initial="hidden"
       animate="visible"
-      className="flex items-center gap-3 mb-4"
+      className="v4-settings-section-heading flex items-center gap-3 mb-4"
     >
-      <div className="flex items-center justify-center size-9 rounded-xl bg-gradient-to-br from-neutral-500 to-neutral-800 shadow-md shadow-neutral-400/30">
-        <Icon className="size-4.5 text-white" />
+      <div className="v4-icon v4-blue">
+        <Icon className="size-4.5" />
       </div>
       <h2 className="text-lg font-bold text-foreground">{title}</h2>
-      <div className="flex-1 h-px bg-gradient-to-l from-neutral-500 to-transparent dark:from-neutral-500 dark:to-transparent" />
     </motion.div>
   )
 }
@@ -150,10 +149,9 @@ function SettingsCard({ children, index }: { children: React.ReactNode; index: n
       variants={sectionVariants}
       initial="hidden"
       animate="visible"
-      className="bg-card rounded-2xl border border-border/60 shadow-sm overflow-hidden"
+      className="v4-settings-card"
     >
-      <div className="h-1 bg-gradient-to-l from-neutral-500 via-neutral-400 to-neutral-800" />
-      <div className="p-6">{children}</div>
+      {children}
     </motion.div>
   )
 }
@@ -432,16 +430,16 @@ export default function SettingsPage() {
   const isManagement = currentUser.role === 'ADMIN' || currentUser.role === 'SALES_MANAGER'
 
   return (
-    <div dir="rtl" className="max-w-3xl mx-auto space-y-6 pb-8">
+    <div dir="rtl" className="v4-settings-page mx-auto pb-8">
       {/* Page Title */}
       <motion.div
         initial={{ opacity: 0, y: -10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.3 }}
-        className="flex items-center gap-3 mb-8"
+        className="v4-page-heading flex items-center gap-3"
       >
-        <div className="flex items-center justify-center size-12 rounded-2xl bg-gradient-to-br from-neutral-500 to-neutral-800 shadow-lg shadow-neutral-400/30">
-          <User className="size-6 text-white" />
+        <div className="v4-icon v4-blue">
+          <User className="size-5" />
         </div>
         <div>
           <h1 className="text-2xl font-bold text-foreground">تنظیمات</h1>
@@ -456,8 +454,8 @@ export default function SettingsPage() {
         <div className="flex flex-col sm:flex-row items-start gap-6">
           {/* Avatar */}
           <div className="flex flex-col items-center gap-2">
-            <div className="size-20 rounded-full bg-gradient-to-br from-neutral-500 to-neutral-800 flex items-center justify-center shadow-lg shadow-neutral-400/30 ring-4 ring-foreground/30 dark:ring-foreground/30">
-              <span className="text-2xl font-bold text-white">{initials || 'م'}</span>
+            <div className="v4-settings-avatar">
+              <span className="text-2xl font-bold">{initials || 'م'}</span>
             </div>
             <Badge className={roleColors[currentUser.role] || roleColors.ADMIN}>
               {roleLabels[currentUser.role] || currentUser.role}

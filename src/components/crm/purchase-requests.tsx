@@ -39,7 +39,7 @@ interface PurchaseRequest {
 
 const statusConfig: Record<string, { label: string; color: string; icon: React.ElementType }> = {
   PENDING: { label: 'در انتظار بررسی', color: 'bg-amber-100 text-amber-700 border-amber-200', icon: Clock },
-  APPROVED: { label: 'تایید شده', color: 'bg-muted/60 text-foreground border-border', icon: CheckCircle2 },
+  APPROVED: { label: 'تایید شده', color: 'v4-status-green', icon: CheckCircle2 },
   REJECTED: { label: 'رد شده', color: 'bg-red-100 text-red-700 border-red-200', icon: XCircle },
 }
 
@@ -120,11 +120,11 @@ export default function PurchaseRequestsPage() {
   const totalAmount = filtered.reduce((sum, r) => sum + (r.amount * r.quantity), 0)
 
   return (
-    <div dir="rtl" className="space-y-6">
+    <div dir="rtl" className="v4-section-page">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="v4-page-heading flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <div className="flex items-center justify-center w-11 h-11 rounded-xl bg-gradient-to-br from-neutral-500 to-neutral-800 text-white shadow-md">
+          <div className="flex size-11 items-center justify-center rounded-full bg-[#f8eedc] text-[#ab793d] dark:bg-[#493e2b] dark:text-[#e4bd83]">
             <ShoppingCart className="size-5" />
           </div>
           <div>
@@ -139,22 +139,22 @@ export default function PurchaseRequestsPage() {
       </div>
 
       {/* Stats */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+      <div className="v4-summary-grid">
         {[
-          { label: 'همه', count: requests.length, color: 'bg-muted/60 text-foreground border-border' },
-          { label: 'در انتظار', count: requests.filter(r => r.status === 'PENDING').length, color: 'bg-amber-50 text-amber-700 border-amber-200' },
-          { label: 'تایید شده', count: requests.filter(r => r.status === 'APPROVED').length, color: 'bg-muted/60 text-foreground border-border' },
-          { label: 'رد شده', count: requests.filter(r => r.status === 'REJECTED').length, color: 'bg-red-50 text-red-700 border-red-200' },
+          { label: 'همه درخواست‌ها', count: requests.length, color: 'blue', icon: ShoppingCart },
+          { label: 'در انتظار', count: requests.filter(r => r.status === 'PENDING').length, color: 'gold', icon: Clock },
+          { label: 'تایید شده', count: requests.filter(r => r.status === 'APPROVED').length, color: 'green', icon: CheckCircle2 },
+          { label: 'رد شده', count: requests.filter(r => r.status === 'REJECTED').length, color: 'red', icon: XCircle },
         ].map(s => (
-          <div key={s.label} className={`p-3 rounded-xl border ${s.color} text-center`}>
-            <p className="text-2xl font-bold">{s.count.toLocaleString('fa-IR')}</p>
-            <p className="text-xs mt-0.5">{s.label}</p>
+          <div key={s.label} className="v4-summary-card">
+            <div className="v4-row"><span className="v4-summary-label">{s.label}</span><span className={`v4-icon v4-${s.color}`}><s.icon size={19} /></span></div>
+            <p className="v4-summary-value">{s.count.toLocaleString('fa-IR')}</p>
           </div>
         ))}
       </div>
 
       {/* Filters */}
-      <div className="flex flex-wrap gap-3">
+      <div className="v4-filter-bar flex flex-wrap gap-3">
         <div className="relative">
           <Search className="absolute right-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
           <Input placeholder="جستجو..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="pr-10 w-52" />
@@ -182,7 +182,7 @@ export default function PurchaseRequestsPage() {
       {loading ? (
         <div className="space-y-3">{Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-20 rounded-xl" />)}</div>
       ) : filtered.length === 0 ? (
-        <div className="flex flex-col items-center py-20 text-muted-foreground">
+        <div className="v4-empty-card flex flex-col items-center py-20 text-muted-foreground">
           <ShoppingCart className="size-14 opacity-30 mb-4" />
           <p className="text-lg font-medium">درخواستی یافت نشد</p>
         </div>
@@ -198,12 +198,12 @@ export default function PurchaseRequestsPage() {
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: i * 0.04 }}
-                  className="bg-card border rounded-xl p-4 shadow-sm hover:shadow-md transition-shadow"
+                  className="v4-list-item"
                 >
                   <div className="flex items-center justify-between gap-3">
                     <div className="flex items-center gap-3 flex-1 min-w-0">
-                      <div className="size-10 rounded-lg bg-muted/60 dark:bg-muted/20 flex items-center justify-center flex-shrink-0">
-                        <ShoppingCart className="size-5 text-foreground" />
+                      <div className="v4-icon v4-gold">
+                        <ShoppingCart className="size-5" />
                       </div>
                       <div className="flex-1 min-w-0">
                         <p className="font-semibold truncate">{req.item_name}</p>
@@ -240,12 +240,12 @@ export default function PurchaseRequestsPage() {
             <DialogDescription>جزئیات سفارش مورد نیاز را وارد کنید</DialogDescription>
           </DialogHeader>
           <div className="space-y-4 py-2">
-            <div className="space-y-1.5"><Label>نام کالا / خدمت *</Label><Input value={formItem} onChange={(e) => setFormItem(e.target.value)} placeholder="مثلاً: پروژکتور اجاره‌ای" /></div>
+            <div className="space-y-1.5"><Label htmlFor="purchase-item">نام کالا / خدمت *</Label><Input id="purchase-item" value={formItem} onChange={(e) => setFormItem(e.target.value)} placeholder="مثلاً: پروژکتور اجاره‌ای" /></div>
             <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1.5"><Label>قیمت واحد (تومان) *</Label><Input type="number" value={formAmount} onChange={(e) => setFormAmount(e.target.value)} placeholder="0" dir="ltr" /></div>
-              <div className="space-y-1.5"><Label>تعداد</Label><Input type="number" value={formQty} onChange={(e) => setFormQty(e.target.value)} min="1" dir="ltr" /></div>
+              <div className="space-y-1.5"><Label htmlFor="purchase-amount">قیمت واحد (تومان) *</Label><Input id="purchase-amount" type="number" value={formAmount} onChange={(e) => setFormAmount(e.target.value)} placeholder="0" dir="ltr" /></div>
+              <div className="space-y-1.5"><Label htmlFor="purchase-quantity">تعداد</Label><Input id="purchase-quantity" type="number" value={formQty} onChange={(e) => setFormQty(e.target.value)} min="1" dir="ltr" /></div>
             </div>
-            <div className="space-y-1.5"><Label>توضیحات</Label><textarea value={formDesc} onChange={(e) => setFormDesc(e.target.value)} rows={3} placeholder="توضیحات بیشتر..." className="w-full rounded-lg border border-border bg-background p-3 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-foreground/30" /></div>
+            <div className="space-y-1.5"><Label htmlFor="purchase-description">توضیحات</Label><textarea id="purchase-description" value={formDesc} onChange={(e) => setFormDesc(e.target.value)} rows={3} placeholder="توضیحات بیشتر..." className="w-full rounded-lg border border-border bg-background p-3 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-foreground/30" /></div>
           </div>
           <DialogFooter className="gap-2">
             <Button variant="outline" onClick={() => setDialogOpen(false)} disabled={saving}><X className="size-4 ml-1" />انصراف</Button>

@@ -270,9 +270,9 @@ export default function StudentPortal() {
   return (
     <div className="space-y-6" dir="rtl">
       {/* Welcome Banner */}
-      <div className="rounded-2xl bg-gradient-to-l from-neutral-500 to-neutral-800 p-6 text-white shadow-xl relative overflow-hidden">
+      <div className="relative overflow-hidden rounded-[22px] border border-border bg-card p-6 text-foreground shadow-[0_2px_6px_#28241906]">
         {/* Decorative backdrop shimmer */}
-        <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent animate-shimmer" style={{ backgroundSize: '200% 100%' }} />
+        <div className="absolute inset-y-0 right-0 w-1 bg-[#b85b3d] dark:bg-[#eea487]" />
         
         <div className="relative z-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
           <div className="space-y-2">
@@ -285,7 +285,7 @@ export default function StudentPortal() {
             </p>
           </div>
           {nextClass && (
-            <div className="bg-white/10 backdrop-blur-md rounded-xl p-4 border border-white/20 flex flex-col gap-1.5 min-w-[220px]">
+            <div className="flex min-w-[220px] flex-col gap-1.5 rounded-xl border border-border bg-secondary p-4">
               <span className="text-[10px] uppercase font-bold text-foreground flex items-center gap-1">
                 <Clock className="size-3" /> کلاس آنلاین بعدی
               </span>

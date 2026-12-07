@@ -124,14 +124,6 @@ interface AnalyticsData {
 
 // ─── Chart Configs ───────────────────────────────────────────────────────────
 
-const funnelChartConfig: ChartConfig = {
-  count: { label: 'تعداد', color: 'var(--chart-1)' },
-  NEW: { label: 'جدید', color: 'var(--chart-4)' },
-  CONTACTED: { label: 'تماس گرفته شده', color: 'var(--chart-5)' },
-  IN_PROGRESS: { label: 'در حال پیگیری', color: 'var(--chart-1)' },
-  CONVERTED: { label: 'تبدیل شده', color: 'var(--chart-2)' },
-}
-
 const sourceChartConfig: ChartConfig = {
   rate: { label: 'نرخ تبدیل (%)', color: 'var(--chart-1)' },
   website: { label: 'وبسایت', color: 'var(--chart-5)' },
@@ -295,10 +287,10 @@ export default function AnalyticsPage() {
     : []
 
   const funnelColors: Record<string, string> = {
-    NEW: 'var(--chart-4)',
-    CONTACTED: 'var(--chart-5)',
-    IN_PROGRESS: 'var(--chart-1)',
-    CONVERTED: 'var(--chart-2)',
+    NEW: 'var(--amin-blue)',
+    CONTACTED: 'var(--amin-gold)',
+    IN_PROGRESS: 'var(--amin-purple)',
+    CONVERTED: 'var(--amin-green)',
   }
 
   const sourceData = data
@@ -387,13 +379,13 @@ export default function AnalyticsPage() {
 
   return (
     <motion.div
-      className="space-y-6"
+      className="v4-report-page space-y-6"
       variants={containerVariants}
       initial="hidden"
       animate="visible"
     >
       {/* ── Page Header ──────────────────────────────────────────────────── */}
-      <motion.div variants={itemVariants}>
+      <motion.div variants={itemVariants} className="v4-report-heading">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-3">
             <div className="flex items-center justify-center h-10 w-10 rounded-xl bg-muted/60 dark:bg-muted/20">
@@ -434,10 +426,8 @@ export default function AnalyticsPage() {
           {statCards.map((card, index) => (
             <Card
               key={index}
-              className="group relative overflow-hidden transition-all duration-300 hover:shadow-lg hover:-translate-y-0.5 border-0 card-hover-lift"
+              className="v4-report-metric group relative overflow-hidden border border-border transition-all duration-300 hover:-translate-y-0.5 hover:border-input"
             >
-              <div className={`absolute inset-0 ${card.lightBg} opacity-50`} />
-              <div className={`absolute top-0 right-0 left-0 h-1.5 bg-gradient-to-l ${card.gradient} gradient-border-animated`} />
               <CardContent className="relative p-5">
                 <div className="flex items-center justify-between">
                   <div className="space-y-2">
@@ -448,8 +438,8 @@ export default function AnalyticsPage() {
                       <p className="text-2xl font-bold tabular-nums count-animate">{card.value}</p>
                     )}
                   </div>
-                  <div className={`${card.iconBg} p-3 rounded-xl transition-transform duration-300 group-hover:scale-110`}>
-                    <card.icon className={`h-6 w-6 ${card.iconColor}`} />
+                  <div className={`v4-icon v4-${['green', 'purple', 'gold', 'blue'][index]}`}>
+                    <card.icon className="h-5 w-5" />
                   </div>
                 </div>
               </CardContent>
@@ -461,7 +451,6 @@ export default function AnalyticsPage() {
       {/* ── Lead Funnel ──────────────────────────────────────────────────── */}
       <motion.div variants={slideFromRight}>
         <Card className="border-0 shadow-sm relative overflow-hidden">
-          <div className="absolute top-0 right-0 left-0 h-1 bg-gradient-to-l from-amber-400 via-neutral-400 to-neutral-800 gradient-border-animated" />
           <CardHeader className="pb-2">
             <CardTitle className="text-lg flex items-center gap-2">
               <Activity className="h-5 w-5 text-foreground" />
@@ -486,20 +475,13 @@ export default function AnalyticsPage() {
                 <p>داده‌ای برای نمایش قیف لیدها وجود ندارد</p>
               </div>
             ) : (
-              <ChartContainer config={funnelChartConfig} className="h-64 w-full">
-                <BarChart data={funnelData} layout="vertical" margin={{ top: 5, right: 30, left: 20, bottom: 5 }}>
-                  <CartesianGrid strokeDasharray="3 3" horizontal={false} />
-                  <XAxis type="number" allowDecimals={false} tickFormatter={(v: number) => v.toLocaleString('fa-IR')} tick={{ fontSize: 11 }} />
-                  <YAxis type="category" dataKey="stage" width={120} tick={{ fontSize: 12 }} />
-                  <ChartTooltip content={<ChartTooltipContent />} />
-                  <ChartLegend content={<ChartLegendContent />} />
-                  <Bar dataKey="count" radius={[0, 6, 6, 0]} maxBarSize={40}>
-                    {funnelData.map((entry, index) => (
-                      <Cell key={`funnel-${index}`} fill={funnelColors[entry.status]} />
-                    ))}
-                  </Bar>
-                </BarChart>
-              </ChartContainer>
+              <div className="v4-funnel-report" aria-label="توزیع وضعیت لیدها">
+                <div className="v4-funnel" aria-hidden="true">{funnelData.map((entry) => <span key={entry.status} style={{ flex: entry.count, background: funnelColors[entry.status] }} />)}</div>
+                {funnelData.map((entry) => <div className="v4-source v4-row" key={entry.status}>
+                  <span><i style={{ background: funnelColors[entry.status] }} />{entry.stage}</span>
+                  <strong>{formatPersianNumber(entry.count)} <span className="v4-muted">· {formatPersianNumber(data?.leadFunnel.total ? Math.round(entry.count / data.leadFunnel.total * 100) : 0)}٪</span></strong>
+                </div>)}
+              </div>
             )}
           </CardContent>
         </Card>
@@ -510,7 +492,6 @@ export default function AnalyticsPage() {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* Agent Performance Table */}
           <Card className="border-0 shadow-sm relative overflow-hidden">
-            <div className="absolute top-0 right-0 left-0 h-1 bg-gradient-to-l from-neutral-500 to-neutral-800 gradient-border-animated" />
             <CardHeader className="pb-2">
               <CardTitle className="text-lg flex items-center gap-2">
                 <Users className="h-5 w-5 text-foreground" />
@@ -575,7 +556,6 @@ export default function AnalyticsPage() {
 
           {/* Source Effectiveness */}
           <Card className="border-0 shadow-sm relative overflow-hidden">
-            <div className="absolute top-0 right-0 left-0 h-1 bg-gradient-to-l from-neutral-500 to-amber-400 gradient-border-animated" />
             <CardHeader className="pb-2">
               <CardTitle className="text-lg flex items-center gap-2">
                 <ArrowUpRight className="h-5 w-5 text-foreground" />

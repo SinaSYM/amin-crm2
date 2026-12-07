@@ -717,7 +717,7 @@ export default function LeadDetailPage({ leadId: leadIdProp }: { leadId?: string
           transition={{ duration: 0.3, delay: 0.3 }}
         >
           {lead.source === 'diagnostic_bot' ? (
-            <Card className="border-0 shadow-md bg-gradient-to-br from-neutral-500 via-background to-neutral-800 dark:from-neutral-500 dark:to-neutral-800 border-r-4 border-r-foreground">
+            <Card className="border border-border bg-card border-r-4 border-r-[#9678aa] dark:border-r-[#c7a6df]">
               <CardHeader className="pb-3">
                 <CardTitle className="text-base font-semibold text-foreground dark:text-foreground flex items-center gap-2">
                   <Sparkles className="size-5 text-foreground dark:text-foreground" />

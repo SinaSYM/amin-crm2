@@ -108,10 +108,10 @@ function whatsappHref(phone: string, name?: string): string {
 
 // Status config
 const statusConfig: Record<LeadStatus, { label: string; className: string }> = {
-  NEW: { label: 'جدید', className: 'bg-muted/60 text-foreground border-border hover:bg-muted/50' },
-  CONTACTED: { label: 'تماس گرفته شده', className: 'bg-muted/60 text-foreground border-border hover:bg-muted/50' },
-  IN_PROGRESS: { label: 'در حال پیگیری', className: 'bg-yellow-100 text-yellow-800 border-yellow-200 hover:bg-yellow-100' },
-  CONVERTED: { label: 'تبدیل شده', className: 'bg-muted/60 text-foreground border-border hover:bg-muted/50' },
+  NEW: { label: 'جدید', className: 'v4-status-blue' },
+  CONTACTED: { label: 'تماس گرفته شده', className: 'v4-status-gold' },
+  IN_PROGRESS: { label: 'در حال پیگیری', className: 'v4-status-purple' },
+  CONVERTED: { label: 'تبدیل شده', className: 'v4-status-green' },
 }
 
 const sourceLabels: Record<string, string> = {
@@ -838,28 +838,28 @@ export default function LeadsPage() {
                 <>
                   {newCount > 0 && (
                     <div
-                      className="bg-muted/60 dark:bg-muted/20 transition-all duration-500"
+                      className="v4-bar-blue transition-all duration-500"
                       style={{ width: `${(newCount / total) * 100}%` }}
                       title={`جدید: ${newCount}`}
                     />
                   )}
                   {contactedCount > 0 && (
                     <div
-                      className="bg-amber-400 dark:bg-amber-500 transition-all duration-500"
+                      className="v4-bar-gold transition-all duration-500"
                       style={{ width: `${(contactedCount / total) * 100}%` }}
                       title={`تماس شده: ${contactedCount}`}
                     />
                   )}
                   {inProgressCount > 0 && (
                     <div
-                      className="bg-yellow-400 dark:bg-yellow-500 transition-all duration-500"
+                      className="v4-bar-purple transition-all duration-500"
                       style={{ width: `${(inProgressCount / total) * 100}%` }}
                       title={`در حال پیگیری: ${inProgressCount}`}
                     />
                   )}
                   {convertedCount > 0 && (
                     <div
-                      className="bg-muted/60 dark:bg-muted/20 transition-all duration-500"
+                      className="v4-bar-green transition-all duration-500"
                       style={{ width: `${(convertedCount / total) * 100}%` }}
                       title={`تبدیل شده: ${convertedCount}`}
                     />
@@ -872,10 +872,10 @@ export default function LeadsPage() {
             {(() => {
               const total = leads.length || 1
               const segments = [
-                { status: 'NEW', label: 'جدید', count: leads.filter((l) => l.status === 'NEW').length, color: 'bg-muted/60 dark:bg-muted/20', textColor: 'text-foreground dark:text-foreground' },
-                { status: 'CONTACTED', label: 'تماس شده', count: leads.filter((l) => l.status === 'CONTACTED').length, color: 'bg-amber-400 dark:bg-amber-500', textColor: 'text-amber-700 dark:text-amber-300' },
-                { status: 'IN_PROGRESS', label: 'در حال پیگیری', count: leads.filter((l) => l.status === 'IN_PROGRESS').length, color: 'bg-yellow-400 dark:bg-yellow-500', textColor: 'text-yellow-700 dark:text-yellow-300' },
-                { status: 'CONVERTED', label: 'تبدیل شده', count: leads.filter((l) => l.status === 'CONVERTED').length, color: 'bg-muted/60 dark:bg-muted/20', textColor: 'text-foreground dark:text-foreground' },
+                { status: 'NEW', label: 'جدید', count: leads.filter((l) => l.status === 'NEW').length, color: 'v4-bar-blue', textColor: 'v4-text-blue' },
+                { status: 'CONTACTED', label: 'تماس شده', count: leads.filter((l) => l.status === 'CONTACTED').length, color: 'v4-bar-gold', textColor: 'v4-text-gold' },
+                { status: 'IN_PROGRESS', label: 'در حال پیگیری', count: leads.filter((l) => l.status === 'IN_PROGRESS').length, color: 'v4-bar-purple', textColor: 'v4-text-purple' },
+                { status: 'CONVERTED', label: 'تبدیل شده', count: leads.filter((l) => l.status === 'CONVERTED').length, color: 'v4-bar-green', textColor: 'v4-text-green' },
               ]
               return segments.map((seg) => (
                 <div key={seg.status} className="flex items-center gap-1.5">

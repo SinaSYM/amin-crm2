@@ -101,10 +101,10 @@ export default function FinancialDashboard() {
   const pendingChecks = payments.filter(p => p.payment_type === 'CHECK' && p.check_status === 'PENDING').length
 
   return (
-    <div dir="rtl" className="space-y-6">
+    <div dir="rtl" className="v4-section-page">
       {/* Header */}
-      <div className="flex items-center gap-3">
-        <div className="flex items-center justify-center w-11 h-11 rounded-xl bg-gradient-to-br from-neutral-500 to-neutral-800 text-white shadow-md">
+      <div className="v4-page-heading flex items-center gap-3">
+        <div className="flex size-11 items-center justify-center rounded-full bg-[#e7f2eb] text-[#52856c] dark:bg-[#30443a] dark:text-[#9bcbb0]">
           <Landmark className="size-5" />
         </div>
         <div>
@@ -114,23 +114,22 @@ export default function FinancialDashboard() {
       </div>
 
       {/* Summary Cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+      <div className="v4-summary-grid">
         {[
-          { label: 'کل پرداخت‌ها', value: payments.length.toLocaleString('fa-IR'), color: 'from-neutral-500 to-neutral-800', icon: CreditCard },
-          { label: 'درآمد تایید شده', value: `${totalIncome.toLocaleString('fa-IR')} ت`, color: 'from-neutral-500 to-neutral-800', icon: CheckCircle2 },
-          { label: 'چک‌های در جریان', value: pendingChecks.toLocaleString('fa-IR'), color: 'from-amber-500 to-neutral-800', icon: Clock },
-          { label: 'چک‌های برگشتی', value: payments.filter(p => p.check_status === 'BOUNCED').length.toLocaleString('fa-IR'), color: 'from-red-500 to-rose-500', icon: XCircle },
+          { label: 'کل پرداخت‌ها', value: payments.length.toLocaleString('fa-IR'), color: 'blue', icon: CreditCard },
+          { label: 'درآمد تایید شده', value: `${totalIncome.toLocaleString('fa-IR')} ت`, color: 'green', icon: CheckCircle2 },
+          { label: 'چک‌های در جریان', value: pendingChecks.toLocaleString('fa-IR'), color: 'gold', icon: Clock },
+          { label: 'چک‌های برگشتی', value: payments.filter(p => p.check_status === 'BOUNCED').length.toLocaleString('fa-IR'), color: 'red', icon: XCircle },
         ].map((card) => (
-          <div key={card.label} className={`p-4 rounded-2xl bg-gradient-to-br ${card.color} text-white shadow-sm`}>
-            <card.icon className="size-5 mb-2 opacity-90" />
-            <p className="text-xl font-bold">{card.value}</p>
-            <p className="text-xs opacity-80 mt-0.5">{card.label}</p>
+          <div key={card.label} className="v4-summary-card">
+            <div className="v4-row"><span className="v4-summary-label">{card.label}</span><span className={`v4-icon v4-${card.color}`}><card.icon size={19} /></span></div>
+            <p className="v4-summary-value">{card.value}</p>
           </div>
         ))}
       </div>
 
       {/* Filters */}
-      <div className="flex flex-wrap gap-3">
+      <div className="v4-filter-bar flex flex-wrap gap-3">
         <div className="relative">
           <Search className="absolute right-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
           <Input placeholder="جستجو دانش‌پذیر یا شماره چک..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="pr-10 w-60" />
@@ -164,7 +163,7 @@ export default function FinancialDashboard() {
       {loading ? (
         <div className="space-y-3">{Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-20 rounded-xl" />)}</div>
       ) : filtered.length === 0 ? (
-        <div className="flex flex-col items-center py-20 text-muted-foreground">
+        <div className="v4-empty-card flex flex-col items-center py-20 text-muted-foreground">
           <Landmark className="size-14 opacity-30 mb-4" />
           <p className="text-lg font-medium">پرداختی یافت نشد</p>
         </div>
@@ -183,12 +182,12 @@ export default function FinancialDashboard() {
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: i * 0.04 }}
-                  className="bg-card border rounded-xl p-4 shadow-sm hover:shadow-md transition-shadow"
+                  className="v4-list-item"
                 >
                   <div className="flex flex-wrap items-center gap-4">
                     <div className="flex items-center gap-3 flex-1 min-w-0">
-                      <div className="size-10 rounded-lg bg-muted/60 dark:bg-muted/20 flex items-center justify-center flex-shrink-0">
-                        <CreditCard className="size-5 text-foreground" />
+                      <div className="v4-icon v4-blue">
+                        <CreditCard className="size-5" />
                       </div>
                       <div className="min-w-0">
                         <p className="font-semibold">

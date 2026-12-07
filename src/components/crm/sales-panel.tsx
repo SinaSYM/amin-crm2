@@ -622,7 +622,7 @@ export default function SalesPanel() {
         <CardContent>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             {/* Leads converted this month */}
-            <div className="p-4 rounded-xl bg-gradient-to-br from-neutral-500 to-neutral-800 dark:from-neutral-500 dark:to-neutral-800 border border-border dark:border-border">
+            <div className="rounded-[18px] border border-border bg-[#e7f2eb] p-4 dark:bg-[#30443a]">
               <div className="flex items-center justify-between mb-2">
                 <div className="flex items-center gap-2">
                   <div className="flex items-center justify-center size-8 rounded-lg bg-muted/60 dark:bg-muted/20">
@@ -649,7 +649,7 @@ export default function SalesPanel() {
             </div>
 
             {/* Total calls made */}
-            <div className="p-4 rounded-xl bg-gradient-to-br from-neutral-500 to-neutral-800 dark:from-neutral-500 dark:to-neutral-800 border border-border dark:border-border">
+            <div className="rounded-[18px] border border-border bg-[#edf0f9] p-4 dark:bg-[#353e54]">
               <div className="flex items-center justify-between mb-2">
                 <div className="flex items-center gap-2">
                   <div className="flex items-center justify-center size-8 rounded-lg bg-muted/60 dark:bg-muted/20">

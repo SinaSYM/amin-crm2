@@ -49,6 +49,7 @@ import { useCRMStore } from '@/lib/store'
 import { sanitizePersianDateInput } from '@/lib/persian-date'
 import { motion } from 'framer-motion'
 import StudentPortal from './student-portal'
+import ReferenceDashboard from './reference-dashboard'
 
 interface DashboardData {
   totalLeads: number
@@ -265,7 +266,7 @@ export default function Dashboard() {
     return <StudentPortal />
   }
 
-  return <AdminDashboard />
+  return <ReferenceDashboard legacy={<AdminDashboard />} />
 }
 
 function AdminDashboard() {
@@ -363,9 +364,9 @@ function AdminDashboard() {
       subtitle: 'مجموع لیدهای ثبت شده',
       value: data?.totalLeads ?? 0,
       icon: Users,
-      gradientClass: 'bg-foreground',
-      iconBg: 'bg-muted',
-      iconColor: 'text-foreground',
+      gradientClass: 'bg-[#9678aa]',
+      iconBg: 'bg-[#f1eaf5] dark:bg-[#44364f]',
+      iconColor: 'text-[#9678aa] dark:text-[#c7a6df]',
     },
     {
       title: 'نرخ تماس',
@@ -373,27 +374,27 @@ function AdminDashboard() {
       value: contactRate,
       suffix: '%',
       icon: PhoneCall,
-      gradientClass: 'bg-foreground/70',
-      iconBg: 'bg-muted',
-      iconColor: 'text-foreground',
+      gradientClass: 'bg-[#9678aa]',
+      iconBg: 'bg-[#f1eaf5] dark:bg-[#44364f]',
+      iconColor: 'text-[#9678aa] dark:text-[#c7a6df]',
     },
     {
       title: 'در حال پیگیری',
       subtitle: 'لیدهای فعال',
       value: data?.inProgressLeads ?? 0,
       icon: PhoneCall,
-      gradientClass: 'bg-foreground/70',
-      iconBg: 'bg-muted',
-      iconColor: 'text-foreground',
+      gradientClass: 'bg-[#ab793d]',
+      iconBg: 'bg-[#f8eedc] dark:bg-[#493e2b]',
+      iconColor: 'text-[#ab793d] dark:text-[#e4bd83]',
     },
     {
       title: 'تبدیل شده',
       subtitle: 'لیدهای موفق',
       value: data?.convertedLeads ?? 0,
       icon: TrendingUp,
-      gradientClass: 'bg-foreground/70',
-      iconBg: 'bg-muted',
-      iconColor: 'text-foreground',
+      gradientClass: 'bg-[#52856c]',
+      iconBg: 'bg-[#e7f2eb] dark:bg-[#30443a]',
+      iconColor: 'text-[#52856c] dark:text-[#9bcbb0]',
     },
     {
       title: 'نرخ تبدیل',
@@ -401,9 +402,9 @@ function AdminDashboard() {
       value: data?.conversionRate ?? '0',
       suffix: '%',
       icon: Target,
-      gradientClass: 'bg-muted/60',
-      iconBg: 'bg-muted',
-      iconColor: 'text-foreground',
+      gradientClass: 'bg-[#b85b3d]',
+      iconBg: 'bg-[#faeae6] dark:bg-[#4b3331]',
+      iconColor: 'text-[#b85b3d] dark:text-[#eea487]',
     },
     {
       title: 'نرخ ریزش',
@@ -411,9 +412,9 @@ function AdminDashboard() {
       value: churnRate,
       suffix: '%',
       icon: AlertTriangle,
-      gradientClass: 'bg-foreground/50',
-      iconBg: 'bg-muted',
-      iconColor: 'text-red-600 dark:text-red-400',
+      gradientClass: 'bg-[#b95852]',
+      iconBg: 'bg-[#faeae6] dark:bg-[#4b3331]',
+      iconColor: 'text-[#b95852] dark:text-[#f0a29b]',
     },
     {
       title: 'درآمد کل',
@@ -421,18 +422,18 @@ function AdminDashboard() {
       value: data?.totalRevenue ?? 0,
       isPrice: true,
       icon: Wallet,
-      gradientClass: 'bg-muted/60',
-      iconBg: 'bg-muted',
-      iconColor: 'text-foreground',
+      gradientClass: 'bg-[#667ca7]',
+      iconBg: 'bg-[#edf0f9] dark:bg-[#353e54]',
+      iconColor: 'text-[#667ca7] dark:text-[#aabce9]',
     },
     {
       title: 'ثبت‌نام‌ها',
       subtitle: 'کل ثبت‌نام‌ها',
       value: data?.totalEnrollments ?? 0,
       icon: GraduationCap,
-      gradientClass: 'bg-foreground/70',
-      iconBg: 'bg-muted',
-      iconColor: 'text-foreground',
+      gradientClass: 'bg-[#9678aa]',
+      iconBg: 'bg-[#f1eaf5] dark:bg-[#44364f]',
+      iconColor: 'text-[#9678aa] dark:text-[#c7a6df]',
     },
   ]
 
@@ -504,21 +505,18 @@ const overdueFollowups = useMemo(() => {
   }
 
   return (
-    <div className="space-y-6">
+      <div data-amin-dashboard className="space-y-6">
       {/* Welcome Header */}
-      <div className="rounded-2xl border border-border/70 bg-card p-5 sm:p-6">
+      <div className="py-4 sm:py-7">
         <div className="flex items-start justify-between gap-4">
           <div>
-            <h2 className="text-2xl font-bold text-foreground flex items-center gap-2">
-              {getGreeting.greeting}{userName ? `، ${userName}` : ''}
-              <Sparkles className="h-5 w-5 text-muted-foreground" />
-            </h2>
-            <p className="text-sm text-foreground dark:text-foreground mt-1 font-medium">
-              {getGreeting.message}
-            </p>
             {currentDate && (
-              <p className="text-sm text-muted-foreground mt-1">{currentDate}</p>
+              <p className="mb-1 text-xs text-muted-foreground">{currentDate}</p>
             )}
+            <h2 className="text-[clamp(27px,3vw,38px)] font-extrabold leading-[1.55] text-foreground">
+              سلام{userName ? `، ${userName}` : ''}<span className="text-[#b85b3d] dark:text-[#eea487]">.</span>
+            </h2>
+            <p className="text-sm text-muted-foreground">نمای کلی عملکرد فروش و فرصت‌های پیش رو.</p>
             {pendingTasksToday > 0 && !loading && (
               <div className="flex items-center gap-1.5 mt-2">
                 <Zap className="size-3.5 text-amber-500" />
@@ -528,9 +526,6 @@ const overdueFollowups = useMemo(() => {
               </div>
             )}
           </div>
-          <div className="hidden size-11 shrink-0 items-center justify-center rounded-xl bg-muted text-foreground sm:flex">
-            <getGreeting.icon className="size-5" />
-          </div>
         </div>
       </div>
 
@@ -539,29 +534,29 @@ const overdueFollowups = useMemo(() => {
         initial={{ opacity: 0, y: -10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.3 }}
-        className="flex items-start gap-3 flex-wrap rounded-xl border border-border/60 bg-card p-3 sm:items-center sm:px-4"
+        className="flex flex-wrap items-start gap-3 rounded-[22px] border border-border bg-card p-3 sm:items-center sm:px-4"
       >
         <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
           <Filter className="size-4 text-foreground" />
           فیلتر تاریخ
         </div>
-        <div className="flex items-center gap-2 flex-1 min-w-0">
-          <div className="relative">
+        <div className="flex flex-wrap items-center gap-2 flex-1 min-w-0">
+          <div className="relative w-[calc(50%-12px)] min-w-[115px] max-w-[160px] sm:w-auto">
             <input
               type="date"
               value={filterStartDate}
               onChange={(e) => setFilterStartDate(sanitizePersianDateInput(e.target.value) ?? '')}
-              className="h-9 rounded-lg border border-input bg-background px-3 text-xs focus:outline-none focus:ring-2 focus:ring-foreground/30 focus:border-border"
+              className="h-10 w-full rounded-xl border border-input bg-background px-2 text-xs focus:outline-none focus:ring-2 focus:ring-ring/30 focus:border-ring sm:px-3"
               dir="ltr"
             />
           </div>
           <span className="text-xs text-muted-foreground">تا</span>
-          <div className="relative">
+          <div className="relative w-[calc(50%-12px)] min-w-[115px] max-w-[160px] sm:w-auto">
             <input
               type="date"
               value={filterEndDate}
               onChange={(e) => setFilterEndDate(sanitizePersianDateInput(e.target.value) ?? '')}
-              className="h-9 rounded-lg border border-input bg-background px-3 text-xs focus:outline-none focus:ring-2 focus:ring-foreground/30 focus:border-border"
+              className="h-10 w-full rounded-xl border border-input bg-background px-2 text-xs focus:outline-none focus:ring-2 focus:ring-ring/30 focus:border-ring sm:px-3"
               dir="ltr"
             />
           </div>
@@ -595,7 +590,7 @@ const overdueFollowups = useMemo(() => {
       </motion.div>
 
       {/* Quick Actions */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+      <div className="hidden grid-cols-2 gap-3 md:grid-cols-4">
         <button
           onClick={() => {
             setPendingLeadCreate(true)
@@ -745,22 +740,21 @@ const overdueFollowups = useMemo(() => {
       </div>
 
       {/* Stat Cards Row */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        {statCards.map((card, index) => {
+      <div data-amin-metrics className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
+        {statCards.filter((card) => ['کل لیدها', 'در حال پیگیری', 'نرخ تبدیل', 'درآمد کل'].includes(card.title)).map((card, index) => {
           return (
             <Card
               key={index}
-              className="group relative overflow-hidden border border-border/70 bg-card shadow-none transition-colors duration-150 hover:bg-muted/20"
+              className="group relative overflow-hidden border border-border bg-card transition-all duration-200 hover:-translate-y-0.5 hover:border-input"
             >
-              <div className={`absolute top-0 right-0 left-0 h-[3px] ${card.gradientClass}`} />
-              <CardContent className="relative p-4">
+              <CardContent className="relative p-4 sm:p-5">
                 <div className="flex items-start justify-between">
                   <div className="space-y-1.5 min-w-0 flex-1">
-                    <p className="text-xs font-medium text-muted-foreground truncate">{card.title}</p>
+                    <p className="text-xs font-semibold text-muted-foreground truncate">{card.title}</p>
                     {loading ? (
                       <Skeleton className="h-7 w-16" />
                     ) : (
-                      <p className="text-2xl font-bold tabular-nums leading-tight animate-count-up">
+                      <p className="text-3xl font-extrabold tabular-nums leading-tight animate-count-up">
                         {card.isPrice
                           ? formatPrice(card.value as number)
                           : card.suffix
@@ -770,7 +764,7 @@ const overdueFollowups = useMemo(() => {
                     )}
                     <p className="text-[10px] text-muted-foreground/70 truncate">{card.subtitle}</p>
                   </div>
-                  <div className={`${card.iconBg} p-2.5 rounded-xl shrink-0`}>
+                  <div className={`${card.iconBg} p-2.5 rounded-full shrink-0`}>
                     <card.icon className={`h-5 w-5 ${card.iconColor}`} />
                   </div>
                 </div>
@@ -787,7 +781,7 @@ const overdueFollowups = useMemo(() => {
       </div>
 
       {/* Charts Row */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div data-amin-charts className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Pie Chart - Lead Status Distribution */}
         <Card className="border-0 shadow-sm">
           <CardHeader className="pb-2">

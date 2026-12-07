@@ -585,7 +585,7 @@ export default function UsersPage() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <div className="flex items-center justify-center w-11 h-11 rounded-xl bg-gradient-to-br from-neutral-500 to-neutral-800 text-white shadow-md shadow-neutral-400/30 dark:shadow-neutral-400/30">
+          <div className="flex size-11 items-center justify-center rounded-full bg-[#edf0f9] text-[#667ca7] dark:bg-[#353e54] dark:text-[#aabce9]">
             <Users className="size-5" />
           </div>
           <div>

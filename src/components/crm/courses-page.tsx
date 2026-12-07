@@ -234,7 +234,7 @@ export default function CoursesPage() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <div className="flex items-center justify-center w-11 h-11 rounded-xl bg-gradient-to-br from-neutral-500 to-neutral-800 text-white shadow-md shadow-neutral-400/30 dark:shadow-neutral-400/30">
+          <div className="flex size-11 items-center justify-center rounded-full bg-[#edf0f9] text-[#667ca7] dark:bg-[#353e54] dark:text-[#aabce9]">
             <BookOpen className="size-5" />
           </div>
           <div>
@@ -397,26 +397,23 @@ export default function CoursesPage() {
                   exit={{ opacity: 0, scale: 0.95 }}
                   transition={{ duration: 0.2 }}
                 >
-                  <Card className="relative overflow-hidden transition-all duration-300 hover:shadow-xl hover:shadow-neutral-400/30 dark:hover:shadow-neutral-400/30 hover:-translate-y-1 hover:scale-[1.02] group">
-                    {/* Gradient header band */}
+                  <Card className="group relative overflow-hidden border border-border transition-all duration-200 hover:-translate-y-0.5 hover:border-input">
                     <div
-                      className={`relative h-20 overflow-hidden ${
+                      className={`relative h-20 overflow-hidden border-b border-border ${
                         course.is_active
-                          ? 'bg-gradient-to-l from-neutral-500 via-neutral-400 to-neutral-800'
-                          : 'bg-gradient-to-l from-red-400 via-red-300 to-neutral-800'
+                          ? 'bg-[#edf0f9] dark:bg-[#353e54]'
+                          : 'bg-[#faeae6] dark:bg-[#4b3331]'
                       }`}
                     >
-                      {/* Decorative book icon (partially transparent) */}
-                      <BookOpen className="absolute left-3 top-1/2 -translate-y-1/2 size-16 text-white/15" />
-                      {/* Status badge on gradient */}
+                      <BookOpen className="absolute left-3 top-1/2 -translate-y-1/2 size-14 text-[#667ca7]/30 dark:text-[#aabce9]/30" />
                       <div className="absolute top-3 right-3">
                         {course.is_active ? (
-                          <Badge className="bg-white/20 text-white border-white/30 backdrop-blur-sm gap-1 text-xs hover:bg-white/30">
+                          <Badge className="gap-1 border border-border bg-card text-[#52856c] dark:text-[#9bcbb0] text-xs">
                             <CheckCircle2 className="size-3" />
                             فعال
                           </Badge>
                         ) : (
-                          <Badge className="bg-white/20 text-white border-white/30 backdrop-blur-sm gap-1 text-xs hover:bg-white/30">
+                          <Badge className="gap-1 border border-border bg-card text-destructive text-xs">
                             <XCircle className="size-3" />
                             غیرفعال
                           </Badge>
@@ -425,7 +422,7 @@ export default function CoursesPage() {
                       {/* Lead interest indicator */}
                       {leadCount > 0 && (
                         <div className="absolute bottom-3 left-3">
-                          <Badge className="bg-white/20 text-white border-white/30 backdrop-blur-sm gap-1 text-xs hover:bg-white/30">
+                          <Badge className="gap-1 border border-border bg-card text-foreground text-xs">
                             <TrendingUp className="size-3" />
                             {leadCount.toLocaleString('fa-IR')} لید
                           </Badge>
@@ -483,7 +480,7 @@ export default function CoursesPage() {
                     </CardHeader>
                     <CardContent className="space-y-3 pt-0">
                       {/* Prominent Price */}
-                      <div className="flex items-baseline justify-between rounded-lg bg-gradient-to-l from-neutral-500 to-neutral-800 dark:from-neutral-500 dark:to-neutral-800 p-3 border border-border dark:border-border">
+                      <div className="flex items-baseline justify-between rounded-xl bg-secondary p-3 border border-border">
                         <span className="text-sm text-muted-foreground">قیمت</span>
                         <div className="flex items-baseline gap-1.5">
                           <span className="text-xl font-bold text-foreground dark:text-foreground">
@@ -564,13 +561,13 @@ export default function CoursesPage() {
                   exit={{ opacity: 0, x: -20 }}
                   transition={{ duration: 0.2 }}
                 >
-                  <Card className="relative overflow-hidden transition-all duration-300 hover:shadow-lg hover:shadow-neutral-400/30 dark:hover:shadow-neutral-400/30 group">
+                  <Card className="group relative overflow-hidden border border-border transition-colors duration-200 hover:border-input">
                     {/* Left status stripe */}
                     <div
                       className={`absolute right-0 top-0 bottom-0 w-1 ${
                         course.is_active
-                          ? 'bg-gradient-to-b from-neutral-500 to-neutral-800'
-                          : 'bg-gradient-to-b from-red-400 to-neutral-800'
+                          ? 'bg-[#667ca7]'
+                          : 'bg-[#b95852]'
                       }`}
                     />
                     <CardContent className="flex items-center gap-5 p-4 pr-5">
@@ -578,8 +575,8 @@ export default function CoursesPage() {
                       <div
                         className={`flex items-center justify-center size-12 rounded-xl shrink-0 ${
                           course.is_active
-                            ? 'bg-gradient-to-br from-neutral-500 to-neutral-800 text-white shadow-md shadow-neutral-400/30 dark:shadow-neutral-400/30'
-                            : 'bg-gradient-to-br from-red-400 to-neutral-800 text-white shadow-md shadow-red-200 dark:shadow-red-950/30'
+                            ? 'bg-[#edf0f9] text-[#667ca7] dark:bg-[#353e54] dark:text-[#aabce9]'
+                            : 'bg-[#faeae6] text-[#b95852] dark:bg-[#4b3331] dark:text-[#f0a29b]'
                         }`}
                       >
                         <BookOpen className="size-5" />

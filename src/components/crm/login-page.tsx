@@ -241,76 +241,36 @@ export default function LoginPage({ initialResetToken }: { initialResetToken?: s
   return (
     <div className="min-h-screen auth-canvas flex items-center justify-center p-4 relative" dir="rtl">
       {!loginSuccess ? (
-        <div className={`w-full ${loginMode ? 'max-w-5xl' : 'max-w-4xl'}`}>
-          <Card className="border border-border/80 bg-card shadow-[0_24px_80px_-32px_rgba(0,0,0,0.28)] rounded-[1.75rem] overflow-hidden">
-            <div className={loginMode ? 'grid md:grid-cols-2' : ''}>
+        <div className={`w-full ${loginMode ? 'max-w-[460px]' : 'max-w-4xl'}`}>
+          <Card className="border border-border bg-card rounded-[24px] overflow-hidden shadow-[0_12px_40px_#28241914]">
+            <div>
               <section className={loginMode
-                ? 'relative isolate overflow-hidden bg-foreground text-background px-6 py-7 sm:px-10 sm:py-9 md:min-h-[620px] md:px-12 md:py-11 flex flex-col justify-between'
+                ? 'relative isolate overflow-hidden border-b border-border bg-sidebar px-6 py-6 sm:px-8 sm:py-7'
                 : 'pt-10 pb-2 px-8 text-center'}>
-                {loginMode && (
-                  <>
-                    <div aria-hidden="true" className="absolute -left-24 -top-28 -z-10 size-80 rounded-full border border-background/10" />
-                    <div aria-hidden="true" className="absolute -left-12 -top-16 -z-10 size-56 rounded-full border border-background/10" />
-                    <div aria-hidden="true" className="absolute inset-x-0 bottom-0 -z-10 h-44 bg-gradient-to-t from-background/[0.06] to-transparent" />
-                  </>
-                )}
                 <div className={loginMode ? 'flex items-center gap-3' : 'flex flex-col items-center'}>
-                  <div className={`inline-flex items-center justify-center size-12 rounded-2xl ${loginMode ? 'bg-background/10 border border-background/15 text-background' : 'bg-foreground text-background size-14'} ${loginMode ? '' : 'mb-4'} shrink-0`}>
-                    <GraduationCap className={loginMode ? 'size-6' : 'size-8'} />
+                  <div className={`inline-flex items-center justify-center size-12 rounded-full ${loginMode ? 'bg-[#292722] font-serif text-[25px] font-bold text-[#edcf88]' : 'bg-primary text-primary-foreground size-14'} ${loginMode ? '' : 'mb-4'} shrink-0`}>
+                    {loginMode ? 'A' : <GraduationCap className="size-8" />}
                   </div>
                   <div className={loginMode ? '' : 'text-center'}>
-                    <h1 className={`font-bold tracking-tight ${loginMode ? 'text-base sm:text-lg text-background' : 'text-xl text-foreground mb-1'}`}>
+                    <h1 className={`font-bold tracking-tight ${loginMode ? 'text-sm sm:text-base text-foreground' : 'text-xl text-foreground mb-1'}`}>
                       مؤسسه آموزش عالی آزاد امین
                     </h1>
-                    <p className={`mt-1 ${loginMode ? 'text-[11px] sm:text-xs text-background/65' : 'text-muted-foreground text-xs'}`}>
+                    <p className="mt-1 text-[11px] text-muted-foreground sm:text-xs">
                       سامانه مدیریت ارتباط با مشتری
                     </p>
                   </div>
                 </div>
 
-                {loginMode && (
-                  <div className="mt-9 md:mt-0">
-                    <div className="inline-flex items-center gap-2 rounded-full border border-background/15 bg-background/[0.06] px-3 py-1.5 text-[10px] sm:text-xs text-background/75">
-                      <span className="size-1.5 rounded-full bg-background/80" />
-                      فضای کاری یکپارچهٔ امین
-                    </div>
-                    <h2 className="mt-6 max-w-md text-3xl sm:text-4xl lg:text-[2.7rem] leading-[1.5] font-bold tracking-tight">
-                      ارتباطی روشن؛<br />
-                      پیگیری‌ای دقیق‌تر.
-                    </h2>
-                    <p className="mt-4 max-w-sm text-sm leading-7 text-background/65">
-                      ارتباط با مخاطبان، مدیریت پیگیری‌ها و همراهی تیم را در یک فضای منظم دنبال کنید.
-                    </p>
-
-                    <div className="mt-8 grid grid-cols-1 sm:grid-cols-3 md:grid-cols-1 gap-2.5">
-                      {[
-                        'مدیریت ارتباط با مخاطبان',
-                        'پیگیری منظم فعالیت‌های تیم',
-                        'گزارش‌های روشن و یکپارچه',
-                      ].map((item) => (
-                        <div key={item} className="flex items-center gap-2.5 rounded-xl border border-background/10 bg-background/[0.045] px-3 py-2.5 text-[11px] sm:text-xs text-background/80">
-                          <CheckCircle2 className="size-4 shrink-0 text-background/60" />
-                          {item}
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                {loginMode && (
-                  <p className="hidden md:block mt-8 text-[10px] text-background/45">
-                    سامانهٔ داخلی مؤسسه آموزش عالی آزاد امین
-                  </p>
-                )}
               </section>
 
-              <CardContent className={loginMode ? 'p-6 sm:p-10 md:p-12 flex flex-col justify-center' : 'p-6 sm:p-8'}>
+              <CardContent className={loginMode ? 'p-6 sm:p-8' : 'p-6 sm:p-8'}>
               {/* ═══ Login Mode ═══ */}
               {mode === 'login' && !regSuccess && (
                 <>
-                  <div className="text-center mb-6">
-                    <h2 className="text-lg font-bold text-foreground">ورود به سیستم</h2>
-                    <p className="text-xs text-muted-foreground mt-1">
+                  <div className="mb-6">
+                    <div className="mb-3 h-1 w-9 rounded-full bg-[#b85b3d] dark:bg-[#eea487]" />
+                    <h2 className="text-xl font-bold text-foreground">ورود به سیستم</h2>
+                    <p className="text-sm text-muted-foreground mt-1">
                       ایمیل یا شماره موبایل و رمز عبور خود را وارد کنید
                     </p>
                   </div>
@@ -329,7 +289,7 @@ export default function LoginPage({ initialResetToken }: { initialResetToken?: s
                           onChange={(e) => setLoginIdentifier(e.target.value)}
                           placeholder="name@example.com یا 09121234567"
                           dir="ltr"
-                          className="pr-9 h-10 text-xs"
+                          className="pr-9 h-11 text-sm"
                           autoComplete="username"
                           required
                         />
@@ -349,7 +309,7 @@ export default function LoginPage({ initialResetToken }: { initialResetToken?: s
                           onChange={(e) => setLoginPassword(e.target.value)}
                           placeholder="رمز عبور"
                           dir="ltr"
-                          className="pr-9 h-10 text-xs"
+                          className="pr-9 h-11 text-sm"
                           autoComplete="current-password"
                           required
                         />
@@ -359,7 +319,7 @@ export default function LoginPage({ initialResetToken }: { initialResetToken?: s
                     <Button
                       type="submit"
                       disabled={loginLoading}
-           className="w-full bg-primary hover:bg-primary/90 gap-2 h-11 shadow-none font-medium text-sm mt-2"
+                      className="mt-2 h-11 w-full gap-2 bg-primary text-sm font-semibold shadow-none hover:bg-primary/90"
                     >
                       {loginLoading ? <Loader2 className="size-4 animate-spin" /> : <LogIn className="size-4" />}
                       ورود به پنل کاربری
@@ -376,7 +336,7 @@ export default function LoginPage({ initialResetToken }: { initialResetToken?: s
                     <button
                       type="button"
                       onClick={() => { setMode('register'); setRegSuccess(false) }}
-                      className="mt-4 w-full flex items-center justify-center gap-2 text-xs font-semibold text-primary hover:text-primary dark:text-primary bg-primary/5 hover:bg-primary/10 px-4 py-3 rounded-xl border border-primary/20 transition-colors"
+                      className="mt-4 w-full flex items-center justify-center gap-2 rounded-full border border-border bg-secondary px-4 py-3 text-xs font-semibold text-foreground transition-colors hover:bg-accent"
                     >
                       <UserPlus className="size-4" />
                       ثبت‌نام کاربر جدید

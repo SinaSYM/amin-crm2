@@ -57,14 +57,15 @@ export default function MobileBottomNav() {
 
   return (
     <nav
+      data-amin-v4="mobile-nav"
       dir="rtl"
       className="fixed bottom-0 left-0 right-0 z-40 lg:hidden"
       aria-label="ناوبری موبایل"
     >
       {/* Top hairline */}
       <div className="h-px bg-border" />
-      <div className="shadow-[0_-2px_12px_rgba(15,15,15,0.04)] dark:shadow-[0_-2px_12px_rgba(0,0,0,0.35)]">
-        <div className="flex items-center justify-around glass-panel rounded-t-2xl px-2 pb-[env(safe-area-inset-bottom,8px)] pt-1.5">
+      <div className="bg-card shadow-[0_-2px_12px_rgba(38,37,33,0.06)]">
+        <div className="flex items-center justify-around px-1 pb-[env(safe-area-inset-bottom,8px)] pt-1.5">
           {visibleItems.map((item) => {
             const isActive = item.key === activeNavKey
             const Icon = item.icon
@@ -72,19 +73,20 @@ export default function MobileBottomNav() {
             return (
               <button
                 key={item.key}
+                data-amin-v4="mobile-item"
                 onClick={() => handleClick(item)}
-                className="flex flex-col items-center justify-center gap-1 min-w-[56px] py-1.5 px-2 rounded-lg transition-colors relative"
+                className="flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl px-1 py-2 transition-colors relative"
                 aria-label={item.label}
                 aria-current={isActive ? 'page' : undefined}
               >
                 {/* Active pill background */}
                 {isActive && (
-                  <span className="absolute inset-x-1 top-0 bottom-0 rounded-lg bg-accent -z-10" />
+                  <span className="absolute inset-x-1 top-0 bottom-0 rounded-xl bg-sidebar -z-10" />
                 )}
                 <Icon
                   className={`size-5 transition-colors ${
                     isActive
-                      ? 'text-foreground'
+                      ? 'text-[#b85b3d] dark:text-[#eea487]'
                       : 'text-muted-foreground'
                   }`}
                 />

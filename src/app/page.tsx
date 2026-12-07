@@ -28,6 +28,7 @@ import {
   Landmark,
   History,
   HelpCircle,
+  Plus,
 } from 'lucide-react'
 import { useTheme } from 'next-themes'
 
@@ -231,7 +232,7 @@ export default function Home() {
 }
 
 function HomeInner() {
-  const { activeView, setActiveView, sidebarOpen, setSidebarOpen, isAuthenticated, currentUser, logout } = useCRMStore()
+  const { activeView, setActiveView, sidebarOpen, setSidebarOpen, isAuthenticated, currentUser, logout, setPendingLeadCreate } = useCRMStore()
   const { theme, setTheme } = useTheme()
   const searchParams = useSearchParams()
   const resetToken = searchParams.get('resetToken') || undefined
@@ -384,7 +385,7 @@ function HomeInner() {
   const currentNav = allNavItems.find((item) => item.key === activeView)
 
   return (
-    <div className="min-h-screen bg-background flex" dir="rtl">
+    <div data-amin-v4="app" className="crm-app min-h-screen bg-background flex" dir="rtl">
       {/* Sidebar Overlay for Mobile */}
       {sidebarOpen && (
         <div
@@ -395,20 +396,19 @@ function HomeInner() {
 
       {/* Sidebar */}
       <aside
-        className={`fixed top-0 right-0 z-50 h-screen w-64 glass-panel border-l border-sidebar-border transition-transform duration-200 lg:sticky lg:top-0 lg:z-30 transform-gpu ${
+        data-amin-v4="sidebar"
+        className={`crm-sidebar fixed top-0 right-0 z-50 h-screen w-[min(82vw,260px)] border-l border-sidebar-border bg-sidebar transition-transform duration-200 lg:sticky lg:top-0 lg:z-30 lg:w-[244px] transform-gpu ${
           sidebarOpen ? 'translate-x-0' : 'translate-x-full lg:translate-x-0'
         }`}
       >
         <div className="flex flex-col h-full overflow-hidden">
           {/* Sidebar Header */}
-          <div className="px-4 pt-4 pb-2 flex items-center justify-between">
+          <div className="px-4 pt-5 pb-5 flex items-center justify-between">
             <div className="flex items-center gap-2.5 min-w-0">
-              <div className="bg-foreground p-1.5 rounded-md shrink-0">
-                <GraduationCap className="size-4 text-background" />
-              </div>
+              <div data-amin-v4="brand-mark" className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[#292722] font-serif text-[23px] font-bold text-[#edcf88]">A</div>
               <div className="min-w-0">
-                <h1 className="text-sm font-semibold text-foreground truncate">آموزش عالی آزاد امین</h1>
-                <p className="text-[10px] text-muted-foreground truncate">سامانه مدیریت ارتباط با مشتری</p>
+                <h1 className="text-xl font-extrabold text-foreground truncate">امین</h1>
+                <p className="text-[10px] font-bold tracking-[0.16em] text-muted-foreground">AMIN CRM</p>
               </div>
             </div>
             <Button
@@ -423,6 +423,9 @@ function HomeInner() {
 
           {/* Navigation with Sections */}
           <div className="flex-1 min-h-0 overflow-y-auto overscroll-y-contain px-3 py-2" style={{ WebkitOverflowScrolling: 'touch' }}>
+            <button onClick={() => { setPendingLeadCreate(true); setActiveView('leads'); setSidebarOpen(false) }} className="crm-nav-item mb-1 flex w-full items-center gap-3 rounded-full px-3 py-2.5 text-sm font-bold text-foreground hover:bg-accent">
+              <Plus className="size-[19px]" /> ثبت لید جدید
+            </button>
             <nav className="space-y-5">
               {filteredSections.map((section) => (
                 <div key={section.title}>
@@ -436,18 +439,20 @@ function HomeInner() {
                         <button
                           key={item.key}
                           aria-label={item.label}
+                          aria-current={isActive ? 'page' : undefined}
+                          data-amin-v4="nav-item"
                           data-testid={`nav-${item.key}`}
                           onClick={() => {
                             setActiveView(item.key)
                             if (window.innerWidth < 1024) setSidebarOpen(false)
                           }}
-                          className={`notion-hover w-full flex items-center gap-2.5 px-2.5 py-[7px] rounded-md text-sm transition-colors ${
+                          className={`crm-nav-item notion-hover w-full flex items-center gap-2.5 px-3 py-2 rounded-full text-sm transition-colors ${
                             isActive
                               ? 'bg-accent text-foreground font-semibold'
                               : 'text-muted-foreground hover:text-foreground font-medium'
                           }`}
                         >
-                          <item.icon className={`size-4 shrink-0 ${isActive ? 'text-foreground' : 'text-muted-foreground/80'}`} />
+                          <item.icon className={`size-4 shrink-0 ${isActive ? 'text-[#b85b3d] dark:text-[#eea487]' : 'text-muted-foreground/80'}`} />
                           <span className="truncate">{item.label}</span>
                         </button>
                       )
@@ -459,9 +464,9 @@ function HomeInner() {
           </div>
 
           {/* Sidebar Footer */}
-          <div className="p-3 border-t border-sidebar-border">
+          <div data-amin-v4="sidebar-footer" className="p-3 border-t border-sidebar-border">
             <div className="flex items-center gap-2.5 p-2 rounded-md notion-hover">
-              <div className="size-8 rounded-full bg-foreground flex items-center justify-center shrink-0">
+              <div data-amin-v4="profile-avatar" className="size-8 rounded-full bg-foreground flex items-center justify-center shrink-0">
                 <span className="text-xs font-bold text-background">
                   {currentUser?.first_name?.[0] || 'م'}
                 </span>
@@ -498,9 +503,8 @@ function HomeInner() {
 
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-h-screen min-w-0">
-        {/* Top Header — floating HYPERGLASS pill */}
-        <div className="sticky top-3 z-20 px-3 sm:px-5 pt-1">
-        <header className="glass-panel rounded-full">
+        <div data-amin-v4="toolbar-container" className="sticky top-0 z-20 bg-background px-3 pt-3 sm:px-5 lg:px-8">
+        <header data-amin-v4="header" className="crm-topbar bg-background">
           <div className="flex items-center justify-between h-13 px-3 sm:px-5">
             {/* Right side: Menu (mobile) + Breadcrumbs */}
             <div className="flex items-center gap-2 min-w-0">
@@ -599,16 +603,20 @@ function HomeInner() {
                   <Moon className="size-4 text-muted-foreground" />
                 )}
               </Button>
+              <Button className="hidden h-[42px] gap-2 sm:inline-flex" onClick={() => { setPendingLeadCreate(true); setActiveView('leads') }}>
+                <Plus className="size-4" /> لید جدید
+              </Button>
             </div>
           </div>
         </header>
         </div>
 
         {/* Page Content */}
-        <main className="flex-1 p-4 sm:p-6 lg:p-8">
-          <div className="mx-auto w-full max-w-[1440px]">
+        <main data-amin-v4="main" className="flex-1 min-w-0 px-3 pb-6 pt-5 sm:px-5 sm:pt-6 lg:px-8 lg:pt-7">
+          <div className="mx-auto w-full max-w-[1700px]">
             <motion.div
               key={activeView + refreshKey}
+              data-crm-view={activeView}
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.22, ease: 'easeOut' }}

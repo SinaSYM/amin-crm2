@@ -17,13 +17,14 @@ export async function GET(request: NextRequest) {
         const { searchParams } = request.nextUrl
     const startDateStr = searchParams.get('startDate')
     const endDateStr = searchParams.get('endDate')
+    const endExclusive = endDateStr ? new Date(new Date(endDateStr).getTime() + 86400000) : undefined
 
     // Build date filter
     const dateFilter: Record<string, unknown> = {}
     if (startDateStr || endDateStr) {
       dateFilter.createdAt = {
         ...(startDateStr && { gte: new Date(startDateStr) }),
-        ...(endDateStr && { lte: new Date(endDateStr) }),
+        ...(endExclusive && { lt: endExclusive }),
       }
     }
 
@@ -32,7 +33,7 @@ export async function GET(request: NextRequest) {
     if (startDateStr || endDateStr) {
       enrollmentDateFilter.enrollment_date = {
         ...(startDateStr && { gte: new Date(startDateStr) }),
-        ...(endDateStr && { lte: new Date(endDateStr) }),
+        ...(endExclusive && { lt: endExclusive }),
       }
     }
 
@@ -41,7 +42,7 @@ export async function GET(request: NextRequest) {
     if (startDateStr || endDateStr) {
       followupDateFilter.next_followup_date = {
         ...(startDateStr && { gte: new Date(startDateStr) }),
-        ...(endDateStr && { lte: new Date(endDateStr) }),
+        ...(endExclusive && { lt: endExclusive }),
       }
     }
 
@@ -137,7 +138,11 @@ export async function GET(request: NextRequest) {
     // Leads by source
     const leadsRaw = await db.lead.findMany({
       where: { ...dateFilter, ...leadWhere },
-      select: { source: true },
+      select: { source: true, createdAt: true },
+    })
+    const enrollmentDates = await db.enrollment.findMany({
+      where: { ...(hasDateFilter ? enrollmentDateFilter : {}), ...enrollmentWhere },
+      select: { enrollment_date: true },
     })
     const leadsBySource: Record<string, number> = {}
     for (const lead of leadsRaw) {
@@ -170,7 +175,7 @@ export async function GET(request: NextRequest) {
     if (hasDateFilter) {
       upcomingFollowupsWhere.next_followup_date = {
         gte: new Date(startDateStr || new Date()),
-        ...(endDateStr && { lte: new Date(endDateStr) }),
+        ...(endExclusive && { lt: endExclusive }),
       }
     }
 
@@ -309,6 +314,10 @@ export async function GET(request: NextRequest) {
       conversionRate,
       totalRevenue,
       leadsBySource,
+      trendDates: {
+        leads: leadsRaw.map((lead) => lead.createdAt),
+        enrollments: enrollmentDates.map((enrollment) => enrollment.enrollment_date),
+      },
       recentLeads,
       upcomingFollowups,
       leadStatusDistribution,

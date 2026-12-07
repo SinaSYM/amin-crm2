@@ -139,7 +139,7 @@ export default function TeacherCoordination() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <div className="flex items-center justify-center w-11 h-11 rounded-xl bg-gradient-to-br from-neutral-500 to-neutral-800 text-white shadow-md">
+          <div className="flex size-11 items-center justify-center rounded-full bg-[#edf0f9] text-[#667ca7] dark:bg-[#353e54] dark:text-[#aabce9]">
             <GraduationCap className="size-5" />
           </div>
           <div>

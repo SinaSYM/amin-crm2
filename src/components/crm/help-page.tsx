@@ -202,7 +202,7 @@ export default function HelpPage() {
   const [openId, setOpenId] = useState<string | null>('dashboard')
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div className="v4-help-page mx-auto max-w-3xl">
       {/* Page header — Notion doc style */}
       <div className="mb-8">
         <div className="flex items-center gap-2 text-sm text-muted-foreground mb-1">
@@ -217,7 +217,7 @@ export default function HelpPage() {
       </div>
 
       {/* Accordion list */}
-      <div className="rounded-xl border border-border overflow-hidden bg-card">
+      <div className="v4-help-list">
         {helpSections.map((section, idx) => {
           const isOpen = openId === section.view
           const Icon = section.icon
@@ -228,8 +228,8 @@ export default function HelpPage() {
                 className="notion-hover w-full flex items-center gap-3 px-4 py-3 text-start"
                 aria-expanded={isOpen}
               >
-                <div className="flex items-center justify-center size-7 rounded-md bg-secondary shrink-0">
-                  <Icon className="size-4 text-muted-foreground" />
+                <div className="v4-icon v4-blue">
+                  <Icon className="size-4" />
                 </div>
                 <span className="flex-1 text-sm font-medium text-foreground">{section.title}</span>
                 <ChevronDown
@@ -252,7 +252,7 @@ export default function HelpPage() {
                   )}
                   <button
                     onClick={() => setActiveView(section.view)}
-                    className="notion-hover mt-3 inline-flex items-center gap-1.5 rounded-md border border-border px-2.5 py-1.5 text-xs font-medium text-primary hover:text-primary"
+                    className="v4-pill mt-3 text-xs"
                   >
                     رفتن به بخش «{section.title}»
                   </button>
