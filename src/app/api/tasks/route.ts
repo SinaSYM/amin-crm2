@@ -47,6 +47,7 @@ export async function GET(request: NextRequest) {
       where,
       orderBy: { due_date: 'asc' },
       include: {
+        agent: { select: { id: true, first_name: true, last_name: true, department: true } },
         lead: {
           select: {
             id: true,

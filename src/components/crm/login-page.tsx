@@ -21,6 +21,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Card, CardContent } from '@/components/ui/card'
 import { Label } from '@/components/ui/label'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 
 import { useCRMStore } from '@/lib/store'
 
@@ -385,7 +386,16 @@ export default function LoginPage({ initialResetToken }: { initialResetToken?: s
                       </div>
 
                       <div className="space-y-1.5">
-                        <Label htmlFor="signup-department">دپارتمان *</Label><select id="signup-department" required value={regDepartment} onChange={e=>setRegDepartment(e.target.value)} className="w-full rounded-xl border border-border bg-background p-3 text-sm">{Object.entries({MANAGEMENT:'مدیریت',REAL_ESTATE:'املاک',LAW:'حقوق',FINANCE:'مالی',EDUCATION:'آموزش',MENTOR:'منتور',AI:'هوش مصنوعی',GENERAL_MANAGEMENT:'مدیریت کل'}).map(([v,l])=><option key={v} value={v}>{l}</option>)}</select><Label className="text-xs text-muted-foreground">ایمیل (ایمیل یا موبایل الزامی است)</Label>
+                        <Label htmlFor="signup-department">دپارتمان *</Label>
+                        <Select value={regDepartment} onValueChange={setRegDepartment} dir="rtl">
+                          <SelectTrigger id="signup-department" className="w-full"><SelectValue placeholder="انتخاب دپارتمان" /></SelectTrigger>
+                          <SelectContent>
+                            {Object.entries({MANAGEMENT:'مدیریت',REAL_ESTATE:'املاک',LAW:'حقوق',FINANCE:'مالی',EDUCATION:'آموزش',MENTOR:'منتور',AI:'هوش مصنوعی',GENERAL_MANAGEMENT:'مدیریت کل'}).map(([value,label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div className="space-y-1.5">
+                        <Label className="text-xs text-muted-foreground">ایمیل (ایمیل یا موبایل الزامی است)</Label>
                         <div className="relative">
                           <Mail className="absolute right-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
                           <Input

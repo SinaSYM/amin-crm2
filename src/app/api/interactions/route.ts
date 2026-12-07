@@ -3,6 +3,7 @@ import { db } from '@/lib/db'
 import { NextRequest, NextResponse } from 'next/server'
 import { InteractionType } from '@prisma/client'
 import { getSession } from '@/lib/auth'
+import { logActivity } from '@/lib/activity-logger'
 
 export async function GET(request: NextRequest) {
   try {
@@ -101,7 +102,9 @@ export async function POST(request: NextRequest) {
     const body = await request.json()
     const badDate = invalidDateField(body, ['next_followup_date'])
     if (badDate) return NextResponse.json({error: `تاریخ نامعتبر: ${badDate}`}, {status:400})
-    const { lead_id, agent_id, interaction_type, content, next_followup_date } = body
+    const { lead_id, interaction_type, content, next_followup_date } = body
+    // The author is always the authenticated actor, never the first user in a client list.
+    const agent_id = session.userId
 
     if (!lead_id || !agent_id || !content) {
       return NextResponse.json(
@@ -113,6 +116,10 @@ export async function POST(request: NextRequest) {
     // Sales agents can only create interactions for themselves
     if (session.userRole === 'SALES_AGENT' && agent_id !== session.userId) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    }
+
+    if (typeof content !== 'string' || !content.trim() || !['CALL','NOTE'].includes(interaction_type || 'NOTE')) {
+      return NextResponse.json({error:'نوع و متن تعامل را بررسی کنید'}, {status:400})
     }
 
     // Check lead exists
@@ -150,7 +157,7 @@ export async function POST(request: NextRequest) {
         lead_id,
         agent_id,
         interaction_type: interaction_type || InteractionType.NOTE,
-        content,
+        content: content.trim(),
         next_followup_date: next_followup_date ? parseCalendarDate(next_followup_date)! : null,
       },
       include: {
@@ -169,13 +176,14 @@ export async function POST(request: NextRequest) {
     })
 
     // Auto-update lead status to CONTACTED if it was NEW
-    if (lead.status === 'NEW') {
+    if (lead.status === 'NEW' && interaction_type === 'CALL') {
       await db.lead.update({
         where: { id: lead_id },
         data: { status: 'CONTACTED' },
       })
     }
 
+    await logActivity(request, 'CREATE_INTERACTION', `Created ${interaction.interaction_type} interaction for lead ${lead_id}`)
     return NextResponse.json(interaction, { status: 201 })
   } catch (error) {
     console.error('Interactions POST error:', error)

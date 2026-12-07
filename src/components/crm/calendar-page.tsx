@@ -2,7 +2,7 @@
 
 import { PersianDateInput } from '@/components/ui/persian-date-input'
 
-import { useState, useEffect, useCallback, useMemo } from 'react'
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   ChevronLeft, ChevronRight, Phone, FileText, Settings2, CalendarDays, Clock, User, Plus, CheckCircle2, Trash2, Bell, Pencil
@@ -57,6 +57,7 @@ interface FollowupEvent {
 }
 
 interface TaskEvent {
+  agent?: AgentInfo | null
   id: string
   title: string
   description?: string | null
@@ -123,8 +124,12 @@ function toPersianNum(n: number): string {
 // Main component
 export default function CalendarPage() {
   const [loading, setLoading] = useState(true)
+  const loadedOnce = useRef(false)
   const [events, setEvents] = useState<FollowupEvent[]>([])
   const [tasks, setTasks] = useState<TaskEvent[]>([])
+  const [ownerFilter, setOwnerFilter] = useState('all')
+  const taskOwners = useMemo(() => Array.from(new Map(tasks.filter(task => task.agent).map(task => [task.agent!.id, task.agent!])).values()), [tasks])
+  const visibleTasks = useMemo(() => tasks.filter(task => ownerFilter === 'all' || task.agent?.id === ownerFilter), [tasks,ownerFilter])
   const [leads, setLeads] = useState<LeadOption[]>([])
   const [selectedDay, setSelectedDay] = useState<[number, number, number] | null>(null)
   const [popoverOpen, setPopoverOpen] = useState(false)
@@ -249,7 +254,7 @@ export default function CalendarPage() {
 
   // Fetch follow-up events AND tasks
   const fetchData = useCallback(async () => {
-    setLoading(true)
+    if (!loadedOnce.current) setLoading(true)
     try {
       const [interRes, taskRes, leadRes] = await Promise.all([
         fetch('/api/interactions?has_followup=true'),
@@ -271,6 +276,7 @@ export default function CalendarPage() {
     } catch {
       toast.error('خطا در دریافت اطلاعات')
     } finally {
+      loadedOnce.current = true
       setLoading(false)
     }
   }, [])
@@ -362,7 +368,7 @@ export default function CalendarPage() {
   // Group tasks by date (same repair + local-key handling as events).
   const tasksByDate = useMemo(() => {
     const map = new Map<string, TaskEvent[]>()
-    tasks.forEach((task) => {
+    visibleTasks.forEach((task) => {
       const parsed = parseStoredDate(task.due_date)
       if (!parsed) return
       const dateStr = localDateKey(parsed)
@@ -370,7 +376,7 @@ export default function CalendarPage() {
       map.get(dateStr)!.push(task)
     })
     return map
-  }, [tasks, localDateKey])
+  }, [visibleTasks, localDateKey])
 
   // Get events for a specific day
   const getEventsForDay = useCallback((gregorian: Date) => {
@@ -385,11 +391,11 @@ export default function CalendarPage() {
   // Upcoming tasks
   const upcomingTasks = useMemo(() => {
     const now = new Date(); now.setHours(0, 0, 0, 0)
-    return tasks
+    return visibleTasks
       .filter(t => t.status === 'PENDING' && !!parseStoredDate(t.due_date) && parseStoredDate(t.due_date)! >= now)
       .sort((a, b) => new Date(a.due_date).getTime() - new Date(b.due_date).getTime())
       .slice(0, 10)
-  }, [tasks])
+  }, [visibleTasks])
 
   // Open create task dialog
   const openCreateDialog = (day: { jy: number; jm: number; jd: number; gregorian: Date }) => {
@@ -414,7 +420,7 @@ export default function CalendarPage() {
     setCreateDialogOpen(true)
   }
 
-  const invalidTasks = tasks.filter(task => !parseStoredDate(task.due_date))
+  const invalidTasks = visibleTasks.filter(task => !parseStoredDate(task.due_date))
 
   const handleCreateTask = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -541,6 +547,7 @@ export default function CalendarPage() {
   if (loading) {
     return (
       <div className="space-y-6" dir="rtl">
+
         <div className="flex items-center justify-between">
           <Skeleton className="h-8 w-48" />
           <div className="flex gap-2">
@@ -564,6 +571,7 @@ export default function CalendarPage() {
 
   return (
     <div className="space-y-6" dir="rtl">
+      {taskOwners.length > 1 && <div className="flex flex-wrap items-center gap-3 rounded-xl border bg-card p-3"><Label htmlFor="calendar-owner">وظایف کدام همکار؟</Label><Select value={ownerFilter} onValueChange={setOwnerFilter} dir="rtl"><SelectTrigger id="calendar-owner" className="w-full sm:w-64"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">همه همکاران</SelectItem>{taskOwners.map(owner => <SelectItem key={owner.id} value={owner.id}>{owner.first_name} {owner.last_name}</SelectItem>)}</SelectContent></Select><p className="text-xs text-muted-foreground">فیلتر مسئول فقط روی وظایف اعمال می‌شود.</p></div>}
       {/* Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
@@ -797,6 +805,7 @@ export default function CalendarPage() {
                                     </button>
                                   </div>
                                   <p className="text-xs text-muted-foreground">{new Date(task.due_date).toLocaleTimeString('fa-IR', {hour: '2-digit', minute: '2-digit'})}</p>{task.lead && <p>{task.lead.first_name} {task.lead.last_name}</p>}
+                                  <p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground"><User className="size-3" />مسئول: {task.agent ? `${task.agent.first_name} ${task.agent.last_name}` : 'نامشخص'}</p>
                                   {task.description && <p className="text-[11px] text-muted-foreground mt-1">{task.description}</p>}
                                 </div>
                               ))}
@@ -898,7 +907,7 @@ export default function CalendarPage() {
         </Card>
       </div>
 
-      {invalidTasks.length > 0 && <Card><CardHeader><CardTitle className="text-sm">وظایف با تاریخ قدیمی نامعتبر</CardTitle></CardHeader><CardContent><p className="mb-3 text-sm text-muted-foreground">تاریخ این موارد قبلاً نادرست ثبت شده است. تاریخ صحیح را انتخاب و ذخیره کنید.</p>{invalidTasks.map(task => <div key={task.id} className="flex items-center justify-between gap-3 border-b py-3"><span>{task.title}</span><Button variant="outline" onClick={() => openEditTask(task)}>اصلاح تاریخ</Button></div>)}</CardContent></Card>}
+      {invalidTasks.length > 0 && <Card><CardHeader><CardTitle className="text-sm">وظایف با تاریخ قدیمی نامعتبر</CardTitle></CardHeader><CardContent><p className="mb-3 text-sm text-muted-foreground">تاریخ این موارد قبلاً نادرست ثبت شده است. تاریخ صحیح را انتخاب و ذخیره کنید.</p>{invalidTasks.map(task => <div key={task.id} className="flex items-center justify-between gap-3 border-b py-3"><div><span>{task.title}</span><p className="mt-1 text-xs text-muted-foreground">مسئول: {task.agent ? `${task.agent.first_name} ${task.agent.last_name}` : 'نامشخص'}</p></div><Button variant="outline" onClick={() => openEditTask(task)}>اصلاح تاریخ</Button></div>)}</CardContent></Card>}
       {/* Upcoming Tasks sidebar */}
       {upcomingTasks.length > 0 && (
         <Card>
@@ -914,7 +923,7 @@ export default function CalendarPage() {
               <div key={task.id} className="flex items-center gap-2 p-2 rounded-lg border border-border bg-muted/60 dark:bg-muted/20">
                 <Bell className="size-4 text-foreground flex-shrink-0" />
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium truncate">{task.title}</p>
+                  <p className="text-sm font-medium break-words">{task.title}</p><p className="mt-1 text-xs text-muted-foreground">مسئول: {task.agent ? `${task.agent.first_name} ${task.agent.last_name}` : 'نامشخص'}</p>
                   <p className="text-xs text-muted-foreground">{new Date(task.due_date).toLocaleString('fa-IR')}</p>
                 </div>
                 <button type="button" aria-label="ویرایش وظیفه" onClick={() => openEditTask(task)} className="p-1"><Pencil className="size-4" /></button><button onClick={() => toggleTaskStatus(task)} className="text-foreground hover:text-foreground flex-shrink-0">
