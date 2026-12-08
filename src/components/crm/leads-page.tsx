@@ -1399,7 +1399,7 @@ export default function LeadsPage() {
             className="space-y-5 py-1"
           >
             <VoiceLeadInput onApply={(value) => setFormData(previous => ({ ...previous, first_name: value.first_name || previous.first_name, last_name: value.last_name || previous.last_name, phone_number: value.phone_number || previous.phone_number, notes: previous.notes ? `${previous.notes}\n${value.notes}` : value.notes }))} />
-                          {/* ── Section: Contact info ── */}>
+                          {/* ── Section: Contact info ── */}
             <fieldset className="space-y-3">
               <legend className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">اطلاعات تماس</legend>
               <div className="grid grid-cols-2 gap-3">
