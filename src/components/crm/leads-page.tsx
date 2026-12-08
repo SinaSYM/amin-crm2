@@ -1,4 +1,5 @@
 'use client'
+import { VoiceLeadInput } from '@/components/crm/voice-lead-input'
 import { LeadInteractionComposer, LeadInteractionHistory } from '@/components/crm/lead-interaction-panel'
 import { PersianDateInput } from '@/components/ui/persian-date-input'
 
@@ -1397,7 +1398,8 @@ export default function LeadsPage() {
             onSubmit={(e) => { e.preventDefault(); handleSubmitLead(false) }}
             className="space-y-5 py-1"
           >
-            {/* ── Section: Contact info ── */}
+            <VoiceLeadInput onApply={(value) => setFormData(previous => ({ ...previous, first_name: value.first_name || previous.first_name, last_name: value.last_name || previous.last_name, phone_number: value.phone_number || previous.phone_number, notes: previous.notes ? `${previous.notes}\n${value.notes}` : value.notes }))} />
+                          {/* ── Section: Contact info ── */}>
             <fieldset className="space-y-3">
               <legend className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">اطلاعات تماس</legend>
               <div className="grid grid-cols-2 gap-3">
