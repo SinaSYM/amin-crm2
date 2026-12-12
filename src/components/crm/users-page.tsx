@@ -44,6 +44,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { toast } from 'sonner'
+import { CRM_ROLE_LABELS, SALES_DEPARTMENT_LABELS, type SIGNUP_ROLES } from '@/lib/crm-roles'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useCRMStore } from '@/lib/store'
 import EmptyState from '@/components/crm/empty-state'
@@ -77,6 +78,8 @@ interface User {
   first_name: string
   last_name: string
   phone_number: string
+  desired_role?: (typeof SIGNUP_ROLES)[number]
+  project_manager_id?: string | null
   role: 'ADMIN' | 'SALES_MANAGER' | 'SALES_AGENT' | 'STUDENT' | 'EDUCATION_OFFICER' | 'FINANCIAL_OFFICER' | 'MENTOR' | 'DEPT_MANAGER' | 'PENDING'
   is_active: boolean
   department?: string | null
@@ -91,8 +94,8 @@ interface User {
 }
 
 const roleLabels: Record<string, string> = {
-  ADMIN: 'ادمین',
-  SALES_MANAGER: 'مدیر فروش',
+  ADMIN: 'مدیر کل',
+  SALES_MANAGER: 'مدیر پروژه',
   SALES_AGENT: 'کارشناس فروش',
   STUDENT: 'دانش‌پذیر',
   EDUCATION_OFFICER: 'مسئول آموزش',
@@ -212,6 +215,7 @@ export default function UsersPage() {
   const [formLastName, setFormLastName] = useState('')
   const [formPhone, setFormPhone] = useState('')
   const [formRole, setFormRole] = useState<string>('SALES_AGENT')
+  const [formSupervisor, setFormSupervisor] = useState('none')
   const [formDepartment, setFormDepartment] = useState<string>('')
   const [formIsActive, setFormIsActive] = useState(true)
 
@@ -233,6 +237,7 @@ export default function UsersPage() {
           role: 'PENDING',
           is_active: false,
           department: item.desired_department,
+          desired_role: item.desired_role,
           createdAt: item.createdAt,
           updatedAt: item.createdAt,
         })))
@@ -292,7 +297,7 @@ export default function UsersPage() {
       const res = await fetch('/api/auth/signup-approve', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ signup_id: signupId, action }),
+        body: JSON.stringify({ signup_id: signupId, action, role: action === 'APPROVE' ? users.find(user => user.id === signupId)?.desired_role : undefined }),
       })
       if (!res.ok) {
         const err = await res.json()
@@ -362,8 +367,9 @@ export default function UsersPage() {
     setFormFirstName('')
     setFormLastName('')
     setFormPhone('')
-    setFormRole('SALES_AGENT')
+    setFormRole(currentUser?.role === 'ADMIN' ? 'SALES_AGENT' : 'STUDENT')
     setFormDepartment('')
+    setFormSupervisor('none')
     setFormIsActive(true)
     setDialogOpen(true)
   }
@@ -375,6 +381,7 @@ export default function UsersPage() {
     setFormPhone(user.phone_number)
     setFormRole(user.role)
     setFormDepartment(user.department || '')
+    setFormSupervisor(user.project_manager_id || 'none')
     setFormIsActive(user.is_active)
     setDialogOpen(true)
   }
@@ -440,7 +447,10 @@ export default function UsersPage() {
         role: formRole,
         is_active: formIsActive,
       }
-      if (formDepartment) payload.department = formDepartment
+      if (currentUser?.role === 'ADMIN') {
+        payload.department = formDepartment || null
+        payload.project_manager_id = formRole === 'SALES_AGENT' && formSupervisor !== 'none' ? formSupervisor : null
+      }
 
       if (editingUser) {
         const res = await fetch(`/api/users/${editingUser.id}`, {
@@ -623,17 +633,22 @@ export default function UsersPage() {
             <Fragment>
               <TabsTrigger value="ADMIN" className="gap-1.5 data-[state=active]:bg-muted/60 data-[state=active]:text-foreground data-[state=active]:shadow-sm">
                 <Shield className="size-3" />
-                مدیران
+                مدیران کل
                 <Badge variant="secondary" className="text-[10px] px-1.5 py-0 ml-1">
                   {allUsers.filter((u) => u.role === 'ADMIN').length}
                 </Badge>
               </TabsTrigger>
               <TabsTrigger value="SALES_MANAGER" className="gap-1.5 data-[state=active]:bg-muted/60 data-[state=active]:text-foreground data-[state=active]:shadow-sm">
                 <BarChart3 className="size-3" />
-                مدیران فروش
+                مدیران پروژه
                 <Badge variant="secondary" className="text-[10px] px-1.5 py-0 ml-1">
                   {allUsers.filter((u) => u.role === 'SALES_MANAGER').length}
                 </Badge>
+              </TabsTrigger>
+              <TabsTrigger value="DEPT_MANAGER" className="gap-1.5">
+                <Building2 className="size-3" />
+                مدیران دپارتمان
+                <Badge variant="secondary">{allUsers.filter(user => user.role === "DEPT_MANAGER").length}</Badge>
               </TabsTrigger>
             </Fragment>
           )}
@@ -801,6 +816,7 @@ export default function UsersPage() {
                             </div>
                           </TableCell>
                           <TableCell>
+                            {user.role === 'PENDING' && user.desired_role && <span className="text-xs text-muted-foreground">{CRM_ROLE_LABELS[user.desired_role]}</span>}
                             {user.role === 'PENDING' ? (
                               <div className="flex items-center gap-1.5">
                                 <Button
@@ -964,15 +980,15 @@ export default function UsersPage() {
             </div>
             <div className="space-y-2">
               <Label className="text-sm font-medium">نقش</Label>
-              <Select value={formRole} onValueChange={setFormRole}>
+              <Select value={formRole} disabled={currentUser?.role !== 'ADMIN'} onValueChange={(value) => { setFormRole(value); setFormSupervisor('none') }}>
                 <SelectTrigger className="w-full">
                   <SelectValue placeholder="انتخاب نقش" />
                 </SelectTrigger>
                 <SelectContent>
                   {currentUser?.role === 'ADMIN' && (
                     <Fragment>
-                      <SelectItem value="ADMIN">ادمین</SelectItem>
-                      <SelectItem value="SALES_MANAGER">مدیر فروش</SelectItem>
+                      <SelectItem value="ADMIN">مدیر کل</SelectItem>
+                      <SelectItem value="SALES_MANAGER">مدیر پروژه</SelectItem>
                       <SelectItem value="EDUCATION_OFFICER">مسئول آموزش</SelectItem>
                       <SelectItem value="FINANCIAL_OFFICER">امور مالی</SelectItem>
                       <SelectItem value="MENTOR">منتور</SelectItem>
@@ -985,18 +1001,15 @@ export default function UsersPage() {
               </Select>
             </div>
             <div className="space-y-2">
-              <Label className="text-sm font-medium">دپارتمان (اختیاری)</Label>
-              <Select value={formDepartment || 'none'} onValueChange={(v) => setFormDepartment(v === 'none' ? '' : v)}>
+              <Label className="text-sm font-medium">دپارتمان {['SALES_MANAGER', 'DEPT_MANAGER', 'SALES_AGENT'].includes(formRole) ? '(الزامی)' : '(اختیاری)'}</Label>
+              <Select value={formDepartment || 'none'} disabled={currentUser?.role !== 'ADMIN'} onValueChange={(v) => { setFormDepartment(v === 'none' ? '' : v); setFormSupervisor('none') }}>
                 <SelectTrigger className="w-full">
                   <SelectValue placeholder="انتخاب دپارتمان" />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="none">بدون دپارتمان</SelectItem>
-                  <SelectItem value="MANAGEMENT">مدیریت</SelectItem>
-                  <SelectItem value="REAL_ESTATE">مشاور املاک</SelectItem>
-                  <SelectItem value="FINANCE">مالی</SelectItem>
-                  <SelectItem value="LAW">حقوق</SelectItem>
-                  <SelectItem value="PROJECT_MANAGEMENT">مدیریت پروژه</SelectItem><SelectItem value="EDUCATION">آموزش</SelectItem><SelectItem value="MENTOR">منتور</SelectItem><SelectItem value="AI">هوش مصنوعی</SelectItem><SelectItem value="GENERAL_MANAGEMENT">مدیریت کل</SelectItem>
+                  {Object.entries(SALES_DEPARTMENT_LABELS).map(([key, name]) => <SelectItem key={key} value={key}>{name}</SelectItem>)}
+                  {(formRole !== "SALES_AGENT" || !!editingUser?.department && !SALES_DEPARTMENT_LABELS[editingUser.department]) && <Fragment><SelectItem value="PROJECT_MANAGEMENT">مدیریت پروژه</SelectItem><SelectItem value="EDUCATION">آموزش</SelectItem><SelectItem value="MENTOR">منتور</SelectItem><SelectItem value="AI">هوش مصنوعی</SelectItem><SelectItem value="GENERAL_MANAGEMENT">مدیریت کل</SelectItem></Fragment>}
                 </SelectContent>
               </Select>
             </div>
@@ -1017,6 +1030,20 @@ export default function UsersPage() {
             </div>
           </div>
 
+          {currentUser?.role === "ADMIN" && formRole === "SALES_AGENT" && formDepartment && (
+            <div className="space-y-2">
+              <Label htmlFor="project-supervisor">مدیر پروژه</Label>
+              <Select value={formSupervisor} onValueChange={setFormSupervisor} dir="rtl">
+                <SelectTrigger id="project-supervisor"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">بدون مدیر پروژه</SelectItem>
+                  {allUsers.filter(user => user.role === "SALES_MANAGER" && user.department === formDepartment).map(user => (
+                    <SelectItem key={user.id} value={user.id}>{user.first_name} {user.last_name}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
           <DialogFooter className="gap-2">
             <Button
               variant="outline"

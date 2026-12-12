@@ -1,3 +1,5 @@
+import { leadScope, projectTeam } from '@/lib/crm-scope'
+import { getScopedStudentIds } from '@/lib/crm-students'
 import { db } from '@/lib/db'
 import { NextRequest, NextResponse } from 'next/server'
 import { LeadStatus, PaymentStatus, InteractionType } from '@prisma/client'
@@ -18,6 +20,7 @@ export async function GET(request: NextRequest) {
       UserRole.EDUCATION_OFFICER,
       UserRole.FINANCIAL_OFFICER,
       UserRole.MENTOR,
+      UserRole.SALES_AGENT,
     ])) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
@@ -46,30 +49,21 @@ export async function GET(request: NextRequest) {
     ) {
       // Org-wide officer roles: sees everything (same as ADMIN across the rest of the app)
     } else if (session.userRole === 'DEPT_MANAGER' || session.userRole === 'SALES_MANAGER') {
-      leadWhere.OR = [
-        { department: userProfile!.department! },
-        { assigned_to: { department: userProfile!.department! } }
-      ]
-      interactionWhere.lead = {
-        OR: [
-          { department: userProfile!.department! },
-          { assigned_to: { department: userProfile!.department! } }
-        ]
-      }
+      const scope = leadScope(session.user)
+      Object.assign(leadWhere, scope)
+      interactionWhere.lead = scope
       enrollmentWhere.course = { department: userProfile!.department! }
       agentWhere.department = userProfile!.department
+      if (session.userRole === 'SALES_MANAGER') {
+        Object.assign(agentWhere, projectTeam(session.user))
+        enrollmentWhere.student_id = { in: await getScopedStudentIds(session.user) }
+      }
       courseWhere.department = userProfile!.department
     } else {
       // SALES_AGENT sees only their own assigned leads
       leadWhere.assigned_to_id = session.userId
       interactionWhere.lead = { assigned_to_id: session.userId }
-      enrollmentWhere.student = {
-        assignedLeads: {
-          some: {
-            assigned_to_id: session.userId
-          }
-        }
-      }
+      enrollmentWhere.student_id = { in: await getScopedStudentIds(session.user) }
       agentWhere.id = session.userId
       if (userProfile?.department) {
         courseWhere.department = userProfile.department
@@ -95,7 +89,7 @@ export async function GET(request: NextRequest) {
 
     // Agent performance
     const agents = await db.user.findMany({
-      where: { ...agentWhere, role: { in: ['SALES_AGENT', 'SALES_MANAGER'] } },
+      where: { role: { in: ['SALES_AGENT', 'SALES_MANAGER'] }, ...agentWhere },
       select: {
         id: true,
         first_name: true,
@@ -203,7 +197,7 @@ export async function GET(request: NextRequest) {
       select: { source: true, status: true },
     })
 
-    const sourceEffectiveness: Record<string, { total: number; converted: number; rate: string }> = {}
+    const sourceEffectiveness: Record<string, { total: number; converted: number; rate: string }> = Object.create(null)
     for (const lead of leadsBySource) {
       if (!sourceEffectiveness[lead.source]) {
         sourceEffectiveness[lead.source] = { total: 0, converted: 0, rate: '0' }

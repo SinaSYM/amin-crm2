@@ -1,3 +1,4 @@
+import { leadScope, projectTeam } from '@/lib/crm-scope'
 import { db } from '@/lib/db'
 import { NextRequest, NextResponse } from 'next/server'
 import { getSession, isAuthorized } from '@/lib/auth'
@@ -30,14 +31,14 @@ export async function POST(
     }
 
     // Check lead exists
-    const lead = await db.lead.findUnique({ where: { id } })
+    const lead = await db.lead.findFirst({ where: { id, ...leadScope(session.user) } })
     if (!lead) {
       return NextResponse.json({ error: 'Lead not found' }, { status: 404 })
     }
 
     // Check agent exists and is active
-    const agent = await db.user.findUnique({
-      where: { id: assigned_to_id },
+    const agent = await db.user.findFirst({
+      where: { id: assigned_to_id, ...(session.userRole === 'SALES_MANAGER' ? projectTeam(session.user) : {}) },
     })
     if (!agent) {
       return NextResponse.json({ error: 'Agent not found' }, { status: 404 })

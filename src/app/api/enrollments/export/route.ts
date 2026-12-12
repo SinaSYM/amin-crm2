@@ -1,3 +1,4 @@
+import { getScopedStudentIds } from '@/lib/crm-students'
 import { db } from '@/lib/db'
 import { NextRequest, NextResponse } from 'next/server'
 import { getSession, isAuthorized } from '@/lib/auth'
@@ -32,6 +33,8 @@ export async function GET(request: NextRequest) {
       }
       where.course = { department: userProfile.department }
     }
+
+    if (session.userRole === 'SALES_MANAGER') where.student_id = { in: await getScopedStudentIds(session.user) }
 
     const enrollments = await db.enrollment.findMany({
       where,

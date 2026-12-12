@@ -1,3 +1,4 @@
+import { leadScope } from '@/lib/crm-scope'
 import { db } from '@/lib/db'
 import { NextRequest, NextResponse } from 'next/server'
 import { getSession, isAuthorized } from '@/lib/auth'
@@ -27,7 +28,7 @@ export async function GET(request: NextRequest) {
       if (!userProfile?.department) {
         return NextResponse.json({ error: 'کاربر مدیر به دپارتمان معتبری تخصیص داده نشده است' }, { status: 403 })
       }
-      where.lead = { department: userProfile.department }
+      where.lead = leadScope(session.user)
     }
 
     const interactions = await db.interaction.findMany({

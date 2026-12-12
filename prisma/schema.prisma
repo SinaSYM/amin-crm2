@@ -77,6 +77,11 @@ model User {
   commissions    Commission[]  @relation("UserCommissions")
   purchases      PurchaseRequest[] @relation("UserPurchases")
 
+  project_manager_id String?
+  projectManager User? @relation("ProjectTeam", fields: [project_manager_id], references: [id], onDelete: SetNull)
+  projectTeam User[] @relation("ProjectTeam")
+
+  @@index([project_manager_id])
   @@index([department])
 }
 
@@ -124,6 +129,7 @@ model SignupRequest {
   last_name          String
   phone_number       String
   desired_department String?
+  desired_role UserRole @default(SALES_AGENT)
   passwordHash       String
   status             String   @default("PENDING") // PENDING, APPROVED, REJECTED
   reviewed_by_id     String?

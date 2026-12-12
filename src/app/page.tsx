@@ -472,8 +472,8 @@ function HomeInner() {
                 </p>
                 <p className="text-[10px] text-muted-foreground">
                   {{
-                    ADMIN: 'ادمین',
-                    SALES_MANAGER: 'مدیر فروش',
+                    ADMIN: 'مدیر کل',
+                    SALES_MANAGER: 'مدیر پروژه',
                     SALES_AGENT: 'کارشناس فروش',
                     STUDENT: 'دانش‌پذیر',
                     EDUCATION_OFFICER: 'مسئول آموزش',

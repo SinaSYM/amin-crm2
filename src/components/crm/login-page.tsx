@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import { CRM_ROLE_LABELS, SALES_DEPARTMENT_LABELS, SIGNUP_ROLES } from '@/lib/crm-roles'
 import {
   GraduationCap,
   Mail,
@@ -41,6 +42,7 @@ export default function LoginPage({ initialResetToken }: { initialResetToken?: s
   const [regLastName, setRegLastName] = useState('')
   const [regEmail, setRegEmail] = useState('')
   const [regPhone, setRegPhone] = useState('')
+  const [regRole, setRegRole] = useState<(typeof SIGNUP_ROLES)[number]>('SALES_AGENT')
   const [regDepartment, setRegDepartment] = useState('MANAGEMENT')
   const [regPassword, setRegPassword] = useState('')
   const [regPasswordConfirm, setRegPasswordConfirm] = useState('')
@@ -118,8 +120,9 @@ export default function LoginPage({ initialResetToken }: { initialResetToken?: s
         first_name: regFirstName.trim(),
         last_name: regLastName.trim(),
         password: regPassword,
-        desired_department: regDepartment,
+        desired_role: regRole,
       }
+      if (regRole !== 'ADMIN') body.desired_department = regDepartment
       if (regEmail.trim()) body.email = regEmail.trim().toLowerCase()
       if (regPhone.trim()) body.phone_number = regPhone.trim()
 
@@ -386,14 +389,21 @@ export default function LoginPage({ initialResetToken }: { initialResetToken?: s
                       </div>
 
                       <div className="space-y-1.5">
+                        <Label htmlFor="signup-role">نقش درخواستی</Label>
+                        <Select value={regRole} onValueChange={(value: (typeof SIGNUP_ROLES)[number]) => { setRegRole(value); setRegDepartment("MANAGEMENT") }} dir="rtl">
+                          <SelectTrigger id="signup-role" className="w-full"><SelectValue /></SelectTrigger>
+                          <SelectContent>{SIGNUP_ROLES.map(role => <SelectItem key={role} value={role}>{CRM_ROLE_LABELS[role]}</SelectItem>)}</SelectContent>
+                        </Select>
+                      </div>
+                      {regRole !== "ADMIN" && <div className="space-y-1.5">
                         <Label htmlFor="signup-department">دپارتمان *</Label>
                         <Select value={regDepartment} onValueChange={setRegDepartment} dir="rtl">
                           <SelectTrigger id="signup-department" className="w-full"><SelectValue placeholder="انتخاب دپارتمان" /></SelectTrigger>
                           <SelectContent>
-                            {Object.entries({MANAGEMENT:'مدیریت',REAL_ESTATE:'املاک',LAW:'حقوق',FINANCE:'مالی',EDUCATION:'آموزش',MENTOR:'منتور',AI:'هوش مصنوعی',GENERAL_MANAGEMENT:'مدیریت کل'}).map(([value,label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}
+                            {Object.entries(SALES_DEPARTMENT_LABELS).map(([value,label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}
                           </SelectContent>
                         </Select>
-                      </div>
+                      </div>}
                       <div className="space-y-1.5">
                         <Label className="text-xs text-muted-foreground">ایمیل (ایمیل یا موبایل الزامی است)</Label>
                         <div className="relative">

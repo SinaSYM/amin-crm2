@@ -1,4 +1,5 @@
 import { parseCalendarDate } from '@/lib/persian-date'
+import { leadScope, projectTeam } from '@/lib/crm-scope'
 import { db } from '@/lib/db'
 import { NextRequest, NextResponse } from 'next/server'
 import { getSession } from '@/lib/auth'
@@ -33,7 +34,10 @@ async function resolveAuthorizedTask(request: NextRequest, id: string) {
     if (!userProfile?.department) {
       return { error: NextResponse.json({ error: 'Manager department is required' }, { status: 403 }) }
     }
-    const taskAgent = await db.user.findUnique({ where: { id: existingTask.agent_id }, select: { department: true } })
+    const taskAgent = await db.user.findFirst({ where: { id: existingTask.agent_id, ...(session.userRole === 'SALES_MANAGER' && existingTask.agent_id !== session.userId ? projectTeam(session.user) : {}) }, select: { department: true } })
+    if (existingTask.lead_id && !await db.lead.findFirst({ where: { id: existingTask.lead_id, ...leadScope(session.user) }, select: { id: true } })) {
+      return { error: NextResponse.json({ error: 'Forbidden' }, { status: 403 }) }
+    }
     if (taskAgent?.department !== userProfile.department) {
       return { error: NextResponse.json({ error: 'Forbidden' }, { status: 403 }) }
     }

@@ -60,7 +60,7 @@ export async function PUT(
     }
 
     // Only Admin, Education Officer, and Managers can modify class sessions
-    if (!isAuthorized(session, [UserRole.ADMIN, UserRole.EDUCATION_OFFICER, UserRole.DEPT_MANAGER, UserRole.SALES_MANAGER])) {
+    if (!isAuthorized(session, [UserRole.ADMIN, UserRole.EDUCATION_OFFICER, UserRole.DEPT_MANAGER])) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
@@ -145,7 +145,7 @@ export async function DELETE(
     }
 
     // Only Admin, Education Officer, and Managers can delete class sessions
-    if (!isAuthorized(session, [UserRole.ADMIN, UserRole.EDUCATION_OFFICER, UserRole.DEPT_MANAGER, UserRole.SALES_MANAGER])) {
+    if (!isAuthorized(session, [UserRole.ADMIN, UserRole.EDUCATION_OFFICER, UserRole.DEPT_MANAGER])) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 

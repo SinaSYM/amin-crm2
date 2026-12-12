@@ -1,4 +1,5 @@
 import { invalidDateField, parseCalendarDate } from '@/lib/persian-date'
+import { leadScope, projectTeam } from '@/lib/crm-scope'
 import { db } from '@/lib/db'
 import { NextRequest, NextResponse } from 'next/server'
 import { getSession } from '@/lib/auth'
@@ -35,7 +36,10 @@ export async function GET(request: NextRequest) {
         if (!userProfile?.department) {
           return NextResponse.json({ error: 'Manager department is required' }, { status: 403 })
         }
-        where.agent = { department: userProfile.department }
+        where.agent = session.userRole === 'SALES_MANAGER'
+          ? { OR: [{ id: session.userId }, projectTeam(session.user)] }
+          : { department: userProfile.department }
+        where.OR = [{ lead_id: null }, { lead: leadScope(session.user) }]
       }
     }
 
@@ -121,13 +125,13 @@ export async function POST(request: NextRequest) {
     }
 
     if (lead_id) {
-      const leadExists = await db.lead.findUnique({ where: { id: lead_id }, select: { id: true } })
+      const leadExists = await db.lead.findFirst({ where: { id: lead_id, ...leadScope(session.user) }, select: { id: true } })
       if (!leadExists) {
         return NextResponse.json({ error: 'لید انتخاب‌شده یافت نشد' }, { status: 400 })
       }
     }
 
-    const agentExists = await db.user.findUnique({ where: { id: resolvedAgentId }, select: { id: true } })
+    const agentExists = await db.user.findFirst({ where: { id: resolvedAgentId, ...(session.userRole === 'SALES_MANAGER' && resolvedAgentId !== session.userId ? projectTeam(session.user) : {}), ...(session.userRole === 'DEPT_MANAGER' && { department: session.user.department ?? { in: [] } }) }, select: { id: true } })
     if (!agentExists) {
       return NextResponse.json({ error: 'کاربر مسئول وظیفه یافت نشد' }, { status: 400 })
     }

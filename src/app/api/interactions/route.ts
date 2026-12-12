@@ -1,4 +1,5 @@
 import { invalidDateField, parseCalendarDate } from '@/lib/persian-date'
+import { leadScope, projectTeam } from '@/lib/crm-scope'
 import { db } from '@/lib/db'
 import { NextRequest, NextResponse } from 'next/server'
 import { InteractionType } from '@prisma/client'
@@ -43,12 +44,7 @@ export async function GET(request: NextRequest) {
         if (!userProfile?.department) {
           return NextResponse.json({ error: 'Manager department is required' }, { status: 403 })
         }
-        where.lead = {
-            OR: [
-              { department: userProfile.department },
-              { assigned_to: { department: userProfile.department } },
-            ],
-        }
+        where.lead = leadScope(session.user)
       }
     }
 
@@ -123,7 +119,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Check lead exists
-    const lead = await db.lead.findUnique({ where: { id: lead_id }, include: { assigned_to: true } })
+    const lead = await db.lead.findFirst({ where: { id: lead_id, ...leadScope(session.user) }, include: { assigned_to: true } })
     if (!lead) {
       return NextResponse.json({ error: 'Lead not found' }, { status: 404 })
     }
@@ -147,7 +143,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Check agent exists
-    const agent = await db.user.findUnique({ where: { id: agent_id } })
+    const agent = await db.user.findFirst({ where: { id: agent_id, ...(session.userRole === 'SALES_MANAGER' && agent_id !== session.userId ? projectTeam(session.user) : {}) } })
     if (!agent) {
       return NextResponse.json({ error: 'Agent not found' }, { status: 404 })
     }

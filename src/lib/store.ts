@@ -59,7 +59,7 @@ export const useCRMStore = create<CRMStore>()(
 // Role-based navigation filtering — 'help' is available to every role.
 export const roleNavConfig: Record<string, ActiveView[]> = {
   STUDENT: ['dashboard', 'courses', 'enrollments', 'settings', 'help'],
-  SALES_AGENT: ['dashboard', 'sales-panel', 'leads', 'kanban', 'calendar', 'interactions', 'lead-detail', 'settings', 'purchase-requests', 'help'],
+  SALES_AGENT: ['analytics', 'dashboard', 'sales-panel', 'leads', 'kanban', 'calendar', 'interactions', 'lead-detail', 'settings', 'purchase-requests', 'help'],
   SALES_MANAGER: ['dashboard', 'leads', 'kanban', 'calendar', 'sales-panel', 'users', 'courses', 'interactions', 'enrollments', 'analytics', 'lead-detail', 'settings', 'purchase-requests', 'help'],
   ADMIN: ['dashboard', 'leads', 'kanban', 'calendar', 'sales-panel', 'users', 'courses', 'interactions', 'enrollments', 'analytics', 'teacher-coordination', 'purchase-requests', 'financial-dashboard', 'activity-logs', 'lead-detail', 'settings', 'help'],
   EDUCATION_OFFICER: ['dashboard', 'courses', 'calendar', 'teacher-coordination', 'purchase-requests', 'settings', 'help'],

@@ -1,3 +1,4 @@
+import { getScopedStudentIds } from '@/lib/crm-students'
 import { db } from '@/lib/db'
 import { NextRequest, NextResponse } from 'next/server'
 import { getSession } from '@/lib/auth'
@@ -14,6 +15,10 @@ export async function GET(request: NextRequest) {
     const courseId = searchParams.get('course_id')
 
     const where: Record<string, unknown> = {}
+
+    if (studentId && session.userRole === 'SALES_MANAGER' && !(await getScopedStudentIds(session.user)).includes(studentId)) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    }
 
     if (courseId) {
       where.course_id = courseId

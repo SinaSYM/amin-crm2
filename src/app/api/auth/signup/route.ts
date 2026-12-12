@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import { db } from '@/lib/db'
 import { hashPassword } from '@/lib/password'
-import { UserRole } from '@prisma/client'
+import { SIGNUP_ROLES, SALES_DEPARTMENT_LABELS } from '@/lib/crm-roles'
 import { apiError, zodFieldErrorMessage } from '@/lib/api-response'
 
 const Department = z.enum([
@@ -41,9 +41,14 @@ const Body = z.object({
   password: z.string().min(8, 'رمز عبور باید حداقل ۸ کاراکتر باشد'),
   first_name: z.string().min(1, 'نام الزامی است'),
   last_name: z.string().min(1, 'نام خانوادگی الزامی است'),
-  desired_department: Department,
+  desired_department: Department.optional(),
+  desired_role: z.enum(SIGNUP_ROLES).default('SALES_AGENT'),
 }).refine((data) => data.email || data.phone_number, {
   message: 'حداقل یکی از ایمیل یا شماره موبایل الزامی است',
+}).refine(data => data.desired_role === 'ADMIN' || !!data.desired_department, {
+  path: ['desired_department'], message: 'دپارتمان الزامی است',
+}).refine(data => data.desired_role !== 'SALES_AGENT' || !!SALES_DEPARTMENT_LABELS[data.desired_department ?? ''], {
+  path: ['desired_department'], message: 'یکی از چهار دپارتمان فروش را انتخاب کنید',
 })
 
 export async function POST(req: Request) {
@@ -93,7 +98,8 @@ export async function POST(req: Request) {
         first_name: input.first_name.trim(),
         last_name: input.last_name.trim(),
         phone_number: phone ?? `pending-${uniqueSuffix}`,
-        desired_department: input.desired_department ?? null,
+        desired_department: input.desired_role === 'ADMIN' ? null : input.desired_department,
+        desired_role: input.desired_role,
         passwordHash,
         status: 'PENDING',
       },
@@ -105,6 +111,3 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'خطا در ثبت درخواست عضویت' }, { status: 500 })
   }
 }
-
-// Keep the UserRole import referenced so future helpers don't trip unused-import lint.
-export const _roleHint: UserRole = UserRole.SALES_AGENT

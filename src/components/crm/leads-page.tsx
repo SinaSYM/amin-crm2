@@ -7,10 +7,11 @@ import { motion, AnimatePresence } from 'framer-motion'
 import EmptyState from '@/components/crm/empty-state'
 import {
   Search, Plus, Eye, Pencil, RefreshCw, Phone, FileText,
-  ChevronLeft, ChevronRight, Filter, UserPlus, X, UserRoundCheck, Download, Upload,
+  ChevronLeft, ChevronRight, Filter, UserPlus, X, UserRoundCheck, Upload,
   Trash2, Users, ArrowRightLeft, Zap, Hash, Sparkles, Loader2, AlertTriangle, MessageCircle
 } from 'lucide-react'
 import { toast } from 'sonner'
+import { LeadExcelDialog } from '@/components/crm/lead-excel-dialog'
 import ReactMarkdown from 'react-markdown'
 
 import { useCRMStore } from '@/lib/store'
@@ -311,16 +312,21 @@ export default function LeadsPage() {
   const [leadInteractions, setLeadInteractions] = useState<Interaction[]>([])
 
   // Fetch leads
+  const leadFilters = useCallback(() => {
+    const params = new URLSearchParams()
+    if (sourceFilter !== 'ALL') params.set('source', sourceFilter)
+    if (courseFilter !== 'ALL') params.set('target_course_id', courseFilter)
+    if (agentFilter !== 'ALL') params.set('assigned_to_id', agentFilter)
+    if (statusFilter !== 'ALL') params.set('status', statusFilter)
+    if (searchQuery) params.set('search', searchQuery)
+
+    return params
+  }, [statusFilter, searchQuery, sourceFilter, courseFilter, agentFilter])
+
   const fetchLeads = useCallback(async () => {
     setLoading(true)
     try {
-      const params = new URLSearchParams()
-      if (sourceFilter !== 'ALL') params.set('source', sourceFilter)
-      if (courseFilter !== 'ALL') params.set('target_course_id', courseFilter)
-      if (agentFilter !== 'ALL') params.set('assigned_to_id', agentFilter)
-      if (statusFilter !== 'ALL') params.set('status', statusFilter)
-      if (searchQuery) params.set('search', searchQuery)
-
+      const params = leadFilters()
       const res = await fetch(`/api/leads?${params.toString()}`)
       if (res.ok) {
         const data = await res.json()
@@ -332,7 +338,7 @@ export default function LeadsPage() {
     } finally {
       setLoading(false)
     }
-  }, [statusFilter, searchQuery, sourceFilter, courseFilter, agentFilter])
+  }, [leadFilters])
 
   // Fetch reference data
   const fetchReferenceData = useCallback(async () => {
@@ -586,26 +592,6 @@ export default function LeadsPage() {
       toast.error('خطا در ارتباط با سرور')
     }
   }
-
-  // Export CSV
-  const handleExportCSV = useCallback(async () => {
-    try {
-      const res = await fetch('/api/leads/export')
-      if (!res.ok) throw new Error()
-      const blob = await res.blob()
-      const url = window.URL.createObjectURL(blob)
-      const a = document.createElement('a')
-      a.href = url
-      a.download = `leads-export-${new Date().toISOString().split('T')[0]}.csv`
-      document.body.appendChild(a)
-      a.click()
-      window.URL.revokeObjectURL(url)
-      document.body.removeChild(a)
-      toast.success('فایل CSV با موفقیت دانلود شد')
-    } catch {
-      toast.error('خطا در خروجی گرفتن')
-    }
-  }, [])
 
   // CSV Import handlers
   const handleFileSelect = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
@@ -918,16 +904,7 @@ export default function LeadsPage() {
             <Plus className="size-4" />
             افزودن لید جدید
           </Button>
-          {currentUser && ['ADMIN', 'SALES_MANAGER', 'DEPT_MANAGER'].includes(currentUser.role) && (
-            <Button
-              variant="outline"
-              onClick={handleExportCSV}
-              className="gap-2"
-            >
-              <Download className="size-4" />
-              خروجی CSV
-            </Button>
-          )}
+          {currentUser && currentUser.role !== 'STUDENT' && <LeadExcelDialog filters={leadFilters()} />}
           {currentUser && ['ADMIN', 'SALES_MANAGER', 'DEPT_MANAGER'].includes(currentUser.role) && (
             <Button
               variant="outline"

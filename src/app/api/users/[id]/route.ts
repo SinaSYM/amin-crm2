@@ -1,3 +1,5 @@
+import { leadScope } from '@/lib/crm-scope'
+import { validProjectManager } from '@/lib/crm-team'
 import { db } from '@/lib/db'
 import { NextRequest, NextResponse } from 'next/server'
 import { UserRole } from '@prisma/client'
@@ -29,11 +31,13 @@ export async function GET(
       omit: { passwordHash: true },
       include: {
         assignedLeads: {
+          where: leadScope(session.user),
           include: {
             target_course: { select: { id: true, title: true } },
           },
         },
         interactions: {
+          where: { lead: leadScope(session.user) },
           include: {
             lead: { select: { id: true, first_name: true, last_name: true } },
           },
@@ -59,6 +63,12 @@ export async function GET(
     }
 
     // Sales Managers and Dept Managers cannot view profiles in other departments (hierarchy/department isolation)
+    if (session.userRole === UserRole.SALES_MANAGER && user.id !== session.userId && (user.role !== UserRole.SALES_AGENT || user.project_manager_id !== session.userId)) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    }
+    if (session.userRole === UserRole.DEPT_MANAGER && [UserRole.ADMIN, UserRole.DEPT_MANAGER].some(role => role === user.role) && user.id !== session.userId) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    }
     if (session.userRole === UserRole.SALES_MANAGER || session.userRole === UserRole.DEPT_MANAGER) {
       const userProfile = await db.user.findUnique({ where: { id: session.userId }, select: { department: true } })
       if (!userProfile?.department) {
@@ -81,6 +91,8 @@ export async function GET(
       }
     }
 
+    if (user.id !== session.userId) user.personal_notes = ''
+    if (session.userRole !== UserRole.ADMIN && session.userRole !== UserRole.DEPT_MANAGER) user.admin_notes = ''
     return NextResponse.json(user)
   } catch (error) {
     console.error('User GET error:', error)
@@ -103,7 +115,7 @@ export async function PUT(
 
     const { id } = await params
     const body = await request.json()
-    const { first_name, last_name, phone_number, role, is_active, department, personal_notes, admin_notes } = body
+    const { first_name, last_name, phone_number, role, is_active, department, personal_notes, admin_notes, project_manager_id } = body
 
     // Agent/Student can only update themselves — checked before the existence
     // lookup below, so a low-privileged caller can't use 404-vs-403 to probe
@@ -132,6 +144,12 @@ export async function PUT(
 
     // Department filtering for managers
     const userProfile = await db.user.findUnique({ where: { id: session.userId }, select: { department: true } })
+    if (session.userRole === UserRole.SALES_MANAGER && existing.id !== session.userId && (existing.role !== UserRole.SALES_AGENT || existing.project_manager_id !== session.userId)) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    }
+    if (session.userRole === UserRole.DEPT_MANAGER && [UserRole.ADMIN, UserRole.DEPT_MANAGER].some(role => role === existing.role) && existing.id !== session.userId) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    }
     if (session.userRole === UserRole.SALES_MANAGER || session.userRole === UserRole.DEPT_MANAGER) {
       if (!userProfile?.department) {
         return NextResponse.json({ error: 'Manager department is required' }, { status: 403 })
@@ -173,6 +191,21 @@ export async function PUT(
       return NextResponse.json({ error: 'Department is required for Sales Agents' }, { status: 400 })
     }
 
+    if (project_manager_id !== undefined && session.userRole !== UserRole.ADMIN) {
+      return NextResponse.json({ error: 'تنها مدیر کل می‌تواند مدیر پروژه را تعیین کند' }, { status: 403 })
+    }
+    if (session.userRole !== UserRole.ADMIN && department !== undefined && department !== existing.department) {
+      return NextResponse.json({ error: 'تغییر دپارتمان مجاز نیست' }, { status: 403 })
+    }
+    if ([UserRole.SALES_MANAGER, UserRole.DEPT_MANAGER].some(role => role === targetRole) && !targetDept) {
+      return NextResponse.json({ error: 'دپارتمان مدیر الزامی است' }, { status: 400 })
+    }
+    const hierarchyChanged = targetRole !== existing.role || targetDept !== existing.department
+    const supervisor = project_manager_id !== undefined ? project_manager_id : hierarchyChanged ? null : existing.project_manager_id
+    if (!await validProjectManager(supervisor, targetRole, targetDept)) {
+      return NextResponse.json({ error: 'مدیر پروژه باید از همان دپارتمان باشد' }, { status: 400 })
+    }
+
     // Check phone number uniqueness if changing
     if (phone_number && phone_number !== existing.phone_number) {
       const duplicate = await db.user.findUnique({
@@ -200,7 +233,11 @@ export async function PUT(
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
-    const user = await db.user.update({
+    const user = await db.$transaction(async tx => {
+      if (hierarchyChanged && existing.role === UserRole.SALES_MANAGER) {
+        await tx.user.updateMany({ where: { project_manager_id: id }, data: { project_manager_id: null } })
+      }
+      return tx.user.update({
       where: { id },
       data: {
         ...(first_name !== undefined && { first_name }),
@@ -209,9 +246,12 @@ export async function PUT(
         ...(role !== undefined && { role }),
         ...(is_active !== undefined && { is_active }),
         ...(department !== undefined && { department }),
+        project_manager_id: supervisor,
         ...(personal_notes !== undefined && { personal_notes }),
         ...(admin_notes !== undefined && { admin_notes }),
       },
+      omit: { passwordHash: true },
+      })
     })
 
     await logActivity(
@@ -259,6 +299,12 @@ export async function DELETE(
 
     // Department filtering for managers
     const userProfile = await db.user.findUnique({ where: { id: session.userId }, select: { department: true } })
+    if (session.userRole === UserRole.SALES_MANAGER && existing.id !== session.userId && (existing.role !== UserRole.SALES_AGENT || existing.project_manager_id !== session.userId)) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    }
+    if (session.userRole === UserRole.DEPT_MANAGER && [UserRole.ADMIN, UserRole.DEPT_MANAGER].some(role => role === existing.role) && existing.id !== session.userId) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    }
     if (session.userRole === UserRole.SALES_MANAGER || session.userRole === UserRole.DEPT_MANAGER) {
       if (!userProfile?.department) {
         return NextResponse.json({ error: 'Manager department is required' }, { status: 403 })

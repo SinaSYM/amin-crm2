@@ -120,6 +120,7 @@ export async function POST(request: NextRequest) {
             notes,
             status: 'NEW',
             department: leadDept,
+            assigned_to_id: session.userRole === 'SALES_MANAGER' ? session.userId : null,
           },
         })
         successCount++

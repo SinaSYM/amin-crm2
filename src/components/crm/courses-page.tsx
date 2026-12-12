@@ -242,7 +242,7 @@ export default function CoursesPage() {
             <p className="text-sm text-muted-foreground mt-0.5">مدیریت دوره‌های آموزشی مؤسسه</p>
           </div>
         </div>
-        {(currentUser?.role === 'ADMIN' || currentUser?.role === 'SALES_MANAGER') && (
+        {currentUser?.role === 'ADMIN' && (
           <Button onClick={openCreateDialog} className="gap-2 bg-foreground text-background hover:bg-foreground/85 shadow-sm">
             <PlusCircle className="size-4" />
             افزودن دوره جدید
@@ -447,7 +447,7 @@ export default function CoursesPage() {
                         <CardTitle className="text-base leading-relaxed font-semibold line-clamp-2">
                           {course.title}
                         </CardTitle>
-                        {(currentUser?.role === 'ADMIN' || currentUser?.role === 'SALES_MANAGER') && (
+                        {currentUser?.role === 'ADMIN' && (
                           <CardAction>
                             <div className="flex items-center gap-0.5">
                               <Button
@@ -657,7 +657,7 @@ export default function CoursesPage() {
                       </div>
 
                       {/* Actions */}
-                      {(currentUser?.role === 'ADMIN' || currentUser?.role === 'SALES_MANAGER') && (
+                      {currentUser?.role === 'ADMIN' && (
                         <div className="flex items-center gap-0.5 shrink-0">
                           <Button
                             variant="ghost"

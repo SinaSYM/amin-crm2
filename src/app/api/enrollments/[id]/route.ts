@@ -1,4 +1,5 @@
 import { invalidDateField, parseCalendarDate } from '@/lib/persian-date'
+import { getScopedStudentIds } from '@/lib/crm-students'
 import { db } from '@/lib/db'
 import { NextRequest, NextResponse } from 'next/server'
 import { getSession, isAuthorized } from '@/lib/auth'
@@ -51,6 +52,9 @@ export async function GET(
     }
 
     // Department filtering for managers
+    if (session.userRole === 'SALES_MANAGER' && !(await getScopedStudentIds(session.user)).includes(enrollment.student_id)) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    }
     if (session.userRole === UserRole.DEPT_MANAGER || session.userRole === UserRole.SALES_MANAGER) {
       const userProfile = await db.user.findUnique({ where: { id: session.userId }, select: { department: true } })
       if (!userProfile?.department || enrollment.course.department !== userProfile.department) {
@@ -99,6 +103,9 @@ export async function PUT(
 
     // Department filtering for managers
     const userProfile = await db.user.findUnique({ where: { id: session.userId }, select: { department: true } })
+    if (session.userRole === 'SALES_MANAGER' && !(await getScopedStudentIds(session.user)).includes(existing.student_id)) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    }
     if (session.userRole === UserRole.DEPT_MANAGER || session.userRole === UserRole.SALES_MANAGER) {
       const course = await db.course.findUnique({ where: { id: existing.course_id } })
       if (!userProfile?.department || course?.department !== userProfile.department) {
@@ -167,6 +174,9 @@ export async function DELETE(
 
     // Department filtering for managers
     const userProfile = await db.user.findUnique({ where: { id: session.userId }, select: { department: true } })
+    if (session.userRole === 'SALES_MANAGER' && !(await getScopedStudentIds(session.user)).includes(existing.student_id)) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    }
     if (session.userRole === UserRole.DEPT_MANAGER || session.userRole === UserRole.SALES_MANAGER) {
       const course = await db.course.findUnique({ where: { id: existing.course_id } })
       if (!userProfile?.department || course?.department !== userProfile.department) {

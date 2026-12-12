@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { db } from '@/lib/db'
 import { getSession, isAuthorized } from '@/lib/auth'
 import { UserRole } from '@prisma/client'
-import { hashPassword } from '@/lib/password'
+import { SIGNUP_ROLES } from '@/lib/crm-roles'
 import { logActivityForUser } from '@/lib/activity-logger'
 import { apiError, zodFieldErrorMessage } from '@/lib/api-response'
 
@@ -11,6 +11,7 @@ const Body = z.object({
   signup_id: z.string().min(1),
   action: z.enum(['APPROVE', 'REJECT']),
   note: z.string().optional(),
+  role: z.enum(SIGNUP_ROLES).optional(),
 })
 
 export async function POST(req: Request) {
@@ -36,13 +37,17 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'این درخواست قبلاً بررسی شده است' }, { status: 409 })
     }
 
-    // Department is optional — default to MANAGEMENT if not set
+    const role = input.role ?? signup.desired_role
+    if (input.action === 'APPROVE' && role !== 'SALES_AGENT' && input.role !== signup.desired_role) {
+      return NextResponse.json({ error: 'نقش مدیریتی درخواست باید به‌صراحت تأیید شود' }, { status: 400 })
+    }
 
     if (input.action === 'REJECT') {
-      await db.signupRequest.update({
-        where: { id: signup.id },
+      const review = await db.signupRequest.updateMany({
+        where: { id: signup.id, status: 'PENDING' },
         data: { status: 'REJECTED', reviewed_at: new Date(), reviewed_by_id: session.user.id, review_note: input.note ?? null },
       })
+      if (!review.count) return NextResponse.json({ error: 'این درخواست قبلاً بررسی شده است' }, { status: 409 })
       await logActivityForUser(session.user.id, 'REJECT_SIGNUP', `Rejected signup request for "${signup.first_name} ${signup.last_name}" (${signup.email})`)
       return NextResponse.json({ ok: true, status: 'REJECTED' })
     }
@@ -57,30 +62,30 @@ export async function POST(req: Request) {
     }
 
     // Migrate the hashed password from signup to user (no re-hash).
-    const user = await db.user.create({
-      data: {
-        first_name: signup.first_name,
-        last_name: signup.last_name,
-        phone_number: signup.phone_number,
-        email: signup.email,
-        passwordHash: signup.passwordHash,
-        role: UserRole.SALES_AGENT,
-        is_active: true,
-        isApproved: true,
-        scope: 'STANDARD',
-        department: signup.desired_department ?? 'MANAGEMENT',
-      },
+    const user = await db.$transaction(async tx => {
+      const review = await tx.signupRequest.updateMany({
+        where: { id: signup.id, status: 'PENDING' },
+        data: { status: 'APPROVED', reviewed_at: new Date(), reviewed_by_id: session.user.id, review_note: input.note ?? null },
+      })
+      if (!review.count) return null
+      return tx.user.create({
+        data: {
+          first_name: signup.first_name,
+          last_name: signup.last_name,
+          phone_number: signup.phone_number,
+          email: signup.email,
+          passwordHash: signup.passwordHash,
+          role,
+          is_active: true,
+          isApproved: true,
+          scope: 'STANDARD',
+          department: role === 'ADMIN' ? null : signup.desired_department ?? 'MANAGEMENT',
+        },
+      })
     })
-
-    await db.signupRequest.update({
-      where: { id: signup.id },
-      data: { status: 'APPROVED', reviewed_at: new Date(), reviewed_by_id: session.user.id, review_note: input.note ?? null },
-    })
+    if (!user) return NextResponse.json({ error: 'این درخواست قبلاً بررسی شده است' }, { status: 409 })
 
     await logActivityForUser(session.user.id, 'APPROVE_SIGNUP', `Approved signup request for "${user.first_name} ${user.last_name}" (${user.email}) as ${user.role}`)
-
-    // Reference hashPassword so it's tree-shaken-aware (used elsewhere already).
-    void hashPassword
 
     return NextResponse.json({ ok: true, status: 'APPROVED', user_id: user.id })
   } catch (error) {
@@ -100,7 +105,7 @@ export async function GET(req: Request) {
       orderBy: { createdAt: 'desc' },
       select: {
         id: true, email: true, first_name: true, last_name: true,
-        phone_number: true, desired_department: true, createdAt: true,
+        phone_number: true, desired_department: true, desired_role: true, createdAt: true,
       },
     })
     return NextResponse.json({ items })

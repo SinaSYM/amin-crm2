@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { leadScope } from '@/lib/crm-scope'
 import { db } from '@/lib/db'
 import { callGemini } from '@/lib/gemini'
 import { getSession, isAuthorized } from '@/lib/auth'
@@ -28,8 +29,8 @@ export async function POST(request: NextRequest) {
     }
 
     // Load lead details and interaction history
-    const lead = await db.lead.findUnique({
-      where: { id: lead_id },
+    const lead = await db.lead.findFirst({
+      where: { id: lead_id, ...leadScope(session.user) },
       include: {
         target_course: true,
         assigned_to: true,

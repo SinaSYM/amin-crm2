@@ -1,3 +1,4 @@
+import { projectTeam } from '@/lib/crm-scope'
 import { db } from '@/lib/db'
 import { NextRequest, NextResponse } from 'next/server'
 import { getSession } from '@/lib/auth'
@@ -45,6 +46,7 @@ export async function GET(
 
     if (session.userRole === 'DEPT_MANAGER' || session.userRole === 'SALES_MANAGER') {
       const userProfile = await db.user.findUnique({ where: { id: session.userId }, select: { department: true } })
+      if (session.userRole === 'SALES_MANAGER' && purchase.requester_id !== session.userId && !await db.user.findFirst({ where: { id: purchase.requester_id, ...projectTeam(session.user) }, select: { id: true } })) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
       if (!userProfile?.department || purchase.requester.department !== userProfile.department) {
         return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
       }

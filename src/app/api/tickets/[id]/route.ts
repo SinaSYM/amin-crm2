@@ -1,3 +1,4 @@
+import { getScopedStudentIds } from '@/lib/crm-students'
 import { db } from '@/lib/db'
 import { NextRequest, NextResponse } from 'next/server'
 import { getSession } from '@/lib/auth'
@@ -40,6 +41,11 @@ export async function PATCH(
         return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
       }
     }
+
+    if (session.userRole === 'SALES_MANAGER' && !(await getScopedStudentIds(session.user)).includes(ticket.student_id)) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    }
+    if (session.userRole === 'DEPT_MANAGER' && (!session.user.department || ticket.student.department !== session.user.department)) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
 
     const body = await request.json()
     const { status, priority } = body

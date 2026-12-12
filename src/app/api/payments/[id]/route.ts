@@ -1,4 +1,5 @@
 import { invalidDateField, parseCalendarDate } from '@/lib/persian-date'
+import { getScopedStudentIds } from '@/lib/crm-students'
 import { db } from '@/lib/db'
 import { NextRequest, NextResponse } from 'next/server'
 import { PaymentItemStatus, UserRole } from '@prisma/client'
@@ -55,6 +56,9 @@ export async function GET(
     }
 
     // Department filtering for managers
+    if (session.userRole === 'SALES_MANAGER' && !(await getScopedStudentIds(session.user)).includes(payment.enrollment.student_id)) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    }
     if (session.userRole === UserRole.DEPT_MANAGER || session.userRole === UserRole.SALES_MANAGER) {
       const userProfile = await db.user.findUnique({ where: { id: session.userId }, select: { department: true } })
       if (!userProfile?.department || payment.enrollment.course.department !== userProfile.department) {
@@ -109,6 +113,9 @@ export async function PUT(
       }
       const enrollment = await db.enrollment.findUnique({ where: { id: existing.enrollment_id } })
       if (!enrollment) {
+        return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+      }
+      if (session.userRole === 'SALES_MANAGER' && !(await getScopedStudentIds(session.user)).includes(enrollment.student_id)) {
         return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
       }
       const course = await db.course.findUnique({ where: { id: enrollment.course_id } })
@@ -205,6 +212,9 @@ export async function DELETE(
       }
       const enrollment = await db.enrollment.findUnique({ where: { id: existing.enrollment_id } })
       if (!enrollment) {
+        return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+      }
+      if (session.userRole === 'SALES_MANAGER' && !(await getScopedStudentIds(session.user)).includes(enrollment.student_id)) {
         return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
       }
       const course = await db.course.findUnique({ where: { id: enrollment.course_id } })

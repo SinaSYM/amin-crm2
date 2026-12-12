@@ -1,3 +1,4 @@
+import { filteredLeads } from '@/lib/lead-filters'
 import { db } from '@/lib/db'
 import { NextRequest, NextResponse } from 'next/server'
 import { getSession, isAuthorized } from '@/lib/auth'
@@ -20,19 +21,7 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
-    const where: Record<string, unknown> = {}
-
-    // Dept managers see only their department's leads (or leads assigned to agents in their department)
-    if (session.userRole === UserRole.DEPT_MANAGER || session.userRole === UserRole.SALES_MANAGER) {
-      const userProfile = await db.user.findUnique({ where: { id: session.userId }, select: { department: true } })
-      if (!userProfile?.department) {
-        return NextResponse.json({ error: 'Manager department is required' }, { status: 403 })
-      }
-      where.OR = [
-        { department: userProfile.department },
-        { assigned_to: { department: userProfile.department } }
-      ]
-    }
+    const where = filteredLeads(session.user, request.nextUrl.searchParams)
 
     const leads = await db.lead.findMany({
       where,

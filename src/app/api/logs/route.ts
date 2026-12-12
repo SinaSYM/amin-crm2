@@ -1,3 +1,4 @@
+import { projectTeam } from '@/lib/crm-scope'
 import { db } from '@/lib/db'
 import { NextRequest, NextResponse } from 'next/server'
 import { getSession } from '@/lib/auth'
@@ -49,7 +50,7 @@ export async function GET(request: NextRequest) {
         return NextResponse.json({ error: 'Manager department is required' }, { status: 403 })
       }
       const deptUsers = await db.user.findMany({
-        where: { department: userProfile.department },
+        where: session.userRole === 'SALES_MANAGER' ? { OR: [{ id: session.userId }, projectTeam(session.user)] } : { department: userProfile.department },
         select: { id: true },
       })
       where.user_id = { in: deptUsers.map((u) => u.id) }

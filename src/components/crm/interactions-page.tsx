@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect, useCallback, useMemo, type FormEvent } from 'react'
-import { Phone, FileText, Settings, Plus, MessageSquare, CalendarClock, Search, Download, RefreshCw, ArrowLeft, User, Clock, X } from 'lucide-react'
+import { Phone, FileText, Settings, Plus, MessageSquare, CalendarClock, Search, RefreshCw, ArrowLeft, User, Clock, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -18,7 +18,8 @@ import EmptyState from '@/components/crm/empty-state'
 import { formatJalaliDateTime, parseStoredDate, sanitizePersianDateInput } from '@/lib/persian-date'
 import { NoteDeleteButton } from '@/components/crm/note-delete-button'
 import { interactionText } from '@/lib/interaction-display'
-import { csvCell } from '@/lib/csv'
+import { ExcelDialog } from '@/components/crm/lead-excel-dialog'
+import { interactionExportColumns } from '@/lib/interaction-export-columns'
 import { useCRMStore } from '@/lib/store'
 
 interface Person { id: string; first_name: string; last_name: string }
@@ -119,16 +120,11 @@ export default function InteractionsPage() {
         } catch (error) { toast.error(error instanceof Error ? error.message : 'ثبت تعامل ناموفق بود') }
         finally { setSaving(false) }
     }
-    const exportCSV = () => {
-        const rows: unknown[][] = [['لید','شماره تماس','ثبت‌کننده','نوع تعامل','نتیجه و توضیحات','زمان ثبت','پیگیری بعدی'],...filtered.map(item => [fullName(item.lead),item.lead.phone_number,fullName(item.agent),types[item.interaction_type]?.label,interactionText(item),formatJalaliDateTime(item.createdAt),item.next_followup_date ? (parseStoredDate(item.next_followup_date) ? formatJalaliDateTime(parseStoredDate(item.next_followup_date)!) : 'نیاز به اصلاح تاریخ') : 'تعیین نشده'])]
-        const url = URL.createObjectURL(new Blob(['\ufeff'+rows.map(row => row.map(csvCell).join(',')).join('\r\n')], {type:'text/csv;charset=utf-8'}))
-        const link = document.createElement('a'); link.href=url; link.download='amin-interactions.csv'; link.click(); URL.revokeObjectURL(url)
-    }
     return (
         <div dir="rtl" className="space-y-5">
             <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                 <div><h1 className="text-2xl font-bold">تعاملات و پیگیری‌ها</h1><p className="mt-2 text-sm leading-6 text-muted-foreground">تاریخچهٔ تماس‌ها و یادداشت‌ها؛ ببینید چه کسی با کدام لید صحبت کرده و قدم بعدی چیست.</p></div>
-                <div className="flex shrink-0 flex-wrap gap-2"><Button variant="outline" onClick={exportCSV} disabled={loading || loadError || !filtered.length}><Download className="size-4" />خروجی همین نتایج</Button><Button onClick={openCreate}><Plus className="size-4" />ثبت تعامل</Button></div>
+                <div className="flex shrink-0 flex-wrap gap-2"><ExcelDialog title="تعاملات" columns={interactionExportColumns} defaults={["lead", "phone", "type", "created"]} filename="interactions" disabled={loading || loadError || !filtered.length} requestFile={(columns) => fetch("/api/interactions/excel", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ columns, ids: filtered.map(item => item.id) }) })} /><Button onClick={openCreate}><Plus className="size-4" />ثبت تعامل</Button></div>
             </header>
             <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
                 {[{label:'نتایج فعلی',value:filtered.length,icon:MessageSquare},{label:'تماس ثبت‌شده',value:filtered.filter(i=>i.interaction_type==='CALL').length,icon:Phone},{label:'یادداشت',value:filtered.filter(i=>i.interaction_type==='NOTE').length,icon:FileText},{label:'دارای پیگیری بعدی',value:filtered.filter(i=>!!parseStoredDate(i.next_followup_date)).length,icon:CalendarClock}].map(({label,value,icon:Icon}) => <div key={label} className="flex items-center gap-3 rounded-2xl border bg-card p-4"><span className="rounded-xl bg-muted p-2.5"><Icon className="size-4" /></span><div><p className="text-xl font-bold tabular-nums">{loading || loadError ? '—' : value.toLocaleString('fa-IR')}</p><p className="mt-1 text-xs text-muted-foreground">{label}</p></div></div>)}

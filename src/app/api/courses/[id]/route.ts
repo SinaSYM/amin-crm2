@@ -17,7 +17,7 @@ export async function GET(
 
     // If Student or Sales Agent, we do not include full leads and enrollments lists to protect privacy
     const includeRelations = 
-      session.userRole === UserRole.ADMIN || session.userRole === UserRole.SALES_MANAGER
+      session.userRole === UserRole.ADMIN
 
     const course = await db.course.findUnique({
       where: { id },
@@ -87,7 +87,7 @@ export async function PUT(
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
-    if (!isAuthorized(session, [UserRole.ADMIN, UserRole.SALES_MANAGER])) {
+    if (!isAuthorized(session, [UserRole.ADMIN])) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
@@ -131,7 +131,7 @@ export async function DELETE(
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
-    if (!isAuthorized(session, [UserRole.ADMIN, UserRole.SALES_MANAGER])) {
+    if (!isAuthorized(session, [UserRole.ADMIN])) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 

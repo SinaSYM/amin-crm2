@@ -1,4 +1,6 @@
 import { invalidDateField, parseCalendarDate } from '@/lib/persian-date'
+import { filteredLeads } from '@/lib/lead-filters'
+import { projectTeam } from '@/lib/crm-scope'
 import { db } from '@/lib/db'
 import { NextRequest, NextResponse } from 'next/server'
 import { LeadStatus } from '@prisma/client'
@@ -16,67 +18,7 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
-    const { searchParams } = request.nextUrl
-    const status = searchParams.get('status') as LeadStatus | null
-    const assigned_to_id = searchParams.get('assigned_to_id')
-    const search = searchParams.get('search')
-    const source = searchParams.get('source')
-    const target_course_id = searchParams.get('target_course_id')
-
-    const where: Record<string, unknown> = {}
-
-    // Load current user profile for department filtering
-    const userProfile = await db.user.findUnique({
-      where: { id: session.userId },
-      select: { department: true },
-    })
-
-    // Restrict based on role hierarchy and department
-    if (session.userRole === 'ADMIN') {
-      if (assigned_to_id) {
-        where.assigned_to_id = assigned_to_id
-      }
-    } else if (session.userRole === 'DEPT_MANAGER' || session.userRole === 'SALES_MANAGER') {
-      if (!userProfile?.department) {
-        return NextResponse.json({ error: 'Manager department is required' }, { status: 403 })
-      }
-      where.OR = [
-        { department: userProfile.department },
-        { assigned_to: { department: userProfile.department } }
-      ]
-      if (assigned_to_id) {
-        where.assigned_to_id = assigned_to_id
-      }
-    } else {
-      // SALES_AGENT, MENTOR, etc. see only their own assigned leads
-      where.assigned_to_id = session.userId
-    }
-
-    if (status) {
-      where.status = status
-    }
-    if (source) {
-      where.source = source
-    }
-    if (target_course_id) {
-      where.target_course_id = target_course_id
-    }
-    if (search) {
-      const searchOr = [
-        { first_name: { contains: search } },
-        { last_name: { contains: search } },
-        { phone_number: { contains: search } },
-        { notes: { contains: search } },
-      ]
-      if (where.OR) {
-        // The department/role OR filter is already set — combine it with the
-        // search so searching can never bypass department isolation.
-        where.AND = [{ OR: where.OR }, { OR: searchOr }]
-        delete where.OR
-      } else {
-        where.OR = searchOr
-      }
-    }
+    const where = filteredLeads(session.user, request.nextUrl.searchParams)
 
     const leads = await db.lead.findMany({
       where,
@@ -154,6 +96,13 @@ export async function POST(request: NextRequest) {
       targetAgentId = session.userId
     }
 
+    if (session.userRole === 'SALES_MANAGER') {
+      targetAgentId ||= session.userId
+      if (targetAgentId !== session.userId && !await db.user.findFirst({ where: { id: targetAgentId, ...projectTeam(session.user) }, select: { id: true } })) {
+        return NextResponse.json({ error: 'کارشناس عضو تیم شما نیست' }, { status: 403 })
+      }
+    }
+
     const userProfile = await db.user.findUnique({
       where: { id: session.userId },
       select: { department: true },
@@ -167,7 +116,7 @@ export async function POST(request: NextRequest) {
       if (department && department !== userProfile.department) {
         return NextResponse.json({ error: 'Cannot create a lead in another department' }, { status: 403 })
       }
-      if (targetAgentId) {
+      if (targetAgentId && !(session.userRole === 'SALES_MANAGER' && targetAgentId === session.userId)) {
         const targetAgent = await db.user.findUnique({ where: { id: targetAgentId }, select: { id: true, role: true, department: true } })
         if (!targetAgent || targetAgent.role !== 'SALES_AGENT' || targetAgent.department !== userProfile.department) {
           return NextResponse.json({ error: 'Cannot assign lead to an agent in a different department' }, { status: 403 })
@@ -196,6 +145,8 @@ export async function POST(request: NextRequest) {
         leadDept = userProfile.department
       }
     }
+
+    if (session.userRole === 'SALES_AGENT') leadDept = session.user.department
 
     const lead = await db.lead.create({
       data: {

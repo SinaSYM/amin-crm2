@@ -1,3 +1,4 @@
+import { getScopedStudentIds } from '@/lib/crm-students'
 import { db } from '@/lib/db'
 import { NextRequest, NextResponse } from 'next/server'
 import { getSession } from '@/lib/auth'
@@ -37,6 +38,8 @@ export async function GET(request: NextRequest) {
       }
       where.student = { ...(where.student || {}), department: userProfile.department }
     }
+
+    if (session.userRole === 'SALES_MANAGER') where.AND = [{ student_id: { in: await getScopedStudentIds(session.user) } }]
 
     const tickets = await db.ticket.findMany({
       where,
@@ -94,6 +97,11 @@ export async function POST(request: NextRequest) {
       }
     }
 
+    if (session.userRole === 'SALES_MANAGER' && !(await getScopedStudentIds(session.user)).includes(targetStudentId)) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    }
+
+    if (session.userRole === 'DEPT_MANAGER' && (!session.user.department || !await db.user.findFirst({ where: { id: targetStudentId, role: 'STUDENT', department: session.user.department }, select: { id: true } }))) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     const ticket = await db.ticket.create({
       data: {
         student_id: targetStudentId,

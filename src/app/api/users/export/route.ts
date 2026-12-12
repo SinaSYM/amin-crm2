@@ -1,3 +1,4 @@
+import { projectTeam } from '@/lib/crm-scope'
 import { db } from '@/lib/db'
 import { NextRequest, NextResponse } from 'next/server'
 import { getSession, isAuthorized } from '@/lib/auth'
@@ -36,6 +37,10 @@ export async function GET(request: NextRequest) {
       ]
     }
 
+    if (session.userRole === 'SALES_MANAGER') {
+      delete where.OR
+      Object.assign(where, projectTeam(session.user))
+    }
     const users = await db.user.findMany({
       where,
       orderBy: { createdAt: 'desc' },
@@ -43,7 +48,7 @@ export async function GET(request: NextRequest) {
 
     const roleLabels: Record<string, string> = {
       ADMIN: 'ادمین',
-      SALES_MANAGER: 'مدیر فروش',
+      SALES_MANAGER: 'مدیر پروژه',
       SALES_AGENT: 'کارشناس فروش',
       STUDENT: 'دانش‌پذیر',
     }

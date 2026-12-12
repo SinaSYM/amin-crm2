@@ -41,8 +41,8 @@ const actionConfig: Record<string, { label: string; color: string; icon: React.E
 }
 
 const roleLabels: Record<string, string> = {
-  ADMIN: 'ادمین',
-  SALES_MANAGER: 'مدیر فروش',
+  ADMIN: 'مدیر کل',
+  SALES_MANAGER: 'مدیر پروژه',
   SALES_AGENT: 'کارشناس فروش',
   STUDENT: 'دانش‌پذیر',
   EDUCATION_OFFICER: 'مسئول آموزش',

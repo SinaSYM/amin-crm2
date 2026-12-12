@@ -148,8 +148,8 @@ const sourceColorMap: Record<string, { bg: string; bar: string; text: string }> 
 
 const roleLabels: Record<string, string> = {
   SALES_AGENT: 'کارشناس فروش',
-  SALES_MANAGER: 'مدیر فروش',
-  ADMIN: 'ادمین',
+  SALES_MANAGER: 'مدیر پروژه',
+  ADMIN: 'مدیر کل',
 }
 
 const statusChartConfig: ChartConfig = {

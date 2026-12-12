@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { LeadExcelDialog } from '@/components/crm/lead-excel-dialog'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
   Table,
@@ -406,6 +407,7 @@ export default function AnalyticsPage() {
               <Printer className="size-4" />
               چاپ گزارش
             </Button>
+            <LeadExcelDialog report />
             <Button
               variant="outline"
               size="sm"
@@ -414,7 +416,7 @@ export default function AnalyticsPage() {
               disabled={!data || loading}
             >
               <FileDown className="size-4" />
-              خروجی گزارش
+              خروجی CSV
             </Button>
           </div>
         </div>

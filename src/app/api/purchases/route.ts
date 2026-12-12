@@ -1,3 +1,4 @@
+import { projectTeam } from '@/lib/crm-scope'
 import { db } from '@/lib/db'
 import { NextRequest, NextResponse } from 'next/server'
 import { getSession } from '@/lib/auth'
@@ -36,7 +37,7 @@ export async function GET(request: NextRequest) {
       if (!userProfile?.department) {
         return NextResponse.json({ error: 'Manager department is required' }, { status: 403 })
       }
-      where.requester = { department: userProfile.department }
+      where.requester = session.userRole === 'SALES_MANAGER' ? { OR: [{ id: session.userId }, projectTeam(session.user)] } : { department: userProfile.department }
     } else {
       // ADMIN, FINANCIAL_OFFICER, EDUCATION_OFFICER can view all or filter by requesterId if provided
       if (requesterId) {

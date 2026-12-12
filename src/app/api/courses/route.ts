@@ -73,7 +73,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
-    if (!isAuthorized(session, [UserRole.ADMIN, UserRole.SALES_MANAGER])) {
+    if (!isAuthorized(session, [UserRole.ADMIN])) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 

@@ -1,3 +1,4 @@
+import { leadScope } from '@/lib/crm-scope'
 import { db } from '@/lib/db'
 import { NextRequest, NextResponse } from 'next/server'
 import { LeadStatus, UserRole, PaymentStatus } from '@prisma/client'
@@ -38,8 +39,8 @@ export async function POST(
     }
 
     // Check lead exists
-    const lead = await db.lead.findUnique({
-      where: { id },
+    const lead = await db.lead.findFirst({
+      where: { id, ...leadScope(session.user) },
       include: {
         assigned_to: true,
         target_course: {

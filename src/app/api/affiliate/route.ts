@@ -16,7 +16,7 @@ export async function GET(request: NextRequest) {
     const effectiveStudentId =
       session.userRole === 'STUDENT'
         ? session.userId
-        : session.userRole === 'ADMIN' || session.userRole === 'SALES_MANAGER' || session.userRole === 'FINANCIAL_OFFICER'
+        : session.userRole === 'ADMIN' || session.userRole === 'FINANCIAL_OFFICER'
           ? studentId || session.userId
           : session.userId
 

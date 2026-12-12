@@ -1,4 +1,5 @@
 import { invalidDateField, parseCalendarDate } from '@/lib/persian-date'
+import { leadScope } from '@/lib/crm-scope'
 import { db } from '@/lib/db'
 import { NextRequest, NextResponse } from 'next/server'
 import { getSession } from '@/lib/auth'
@@ -57,7 +58,7 @@ export async function GET(
       if (!userProfile?.department) {
         return NextResponse.json({ error: 'Manager department is required' }, { status: 403 })
       }
-      const lead = await db.lead.findUnique({ where: { id: interaction.lead_id }, include: { assigned_to: true } })
+      const lead = await db.lead.findFirst({ where: { id: interaction.lead_id, ...leadScope(session.user) }, include: { assigned_to: true } })
       const isLeadDeptMatch = lead?.department === userProfile.department
       const isAgentDeptMatch = lead?.assigned_to?.department === userProfile.department
       if (!isLeadDeptMatch && !isAgentDeptMatch) {
@@ -115,7 +116,7 @@ export async function PUT(
       if (!userProfile?.department) {
         return NextResponse.json({ error: 'Manager department is required' }, { status: 403 })
       }
-      const lead = await db.lead.findUnique({ where: { id: existing.lead_id }, include: { assigned_to: true } })
+      const lead = await db.lead.findFirst({ where: { id: existing.lead_id, ...leadScope(session.user) }, include: { assigned_to: true } })
       const isLeadDeptMatch = lead?.department === userProfile.department
       const isAgentDeptMatch = lead?.assigned_to?.department === userProfile.department
       if (!isLeadDeptMatch && !isAgentDeptMatch) {
@@ -193,7 +194,7 @@ export async function DELETE(
       if (!userProfile?.department) {
         return NextResponse.json({ error: 'Manager department is required' }, { status: 403 })
       }
-      const lead = await db.lead.findUnique({ where: { id: existing.lead_id }, include: { assigned_to: true } })
+      const lead = await db.lead.findFirst({ where: { id: existing.lead_id, ...leadScope(session.user) }, include: { assigned_to: true } })
       const isLeadDeptMatch = lead?.department === userProfile.department
       const isAgentDeptMatch = lead?.assigned_to?.department === userProfile.department
       if (!isLeadDeptMatch && !isAgentDeptMatch) {

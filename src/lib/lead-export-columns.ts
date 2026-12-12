@@ -1,0 +1,15 @@
+export const leadExportColumns = [
+  { key: 'first_name', label: 'نام', width: 20 },
+  { key: 'last_name', label: 'نام خانوادگی', width: 24 },
+  { key: 'phone_number', label: 'شماره تماس', width: 19 },
+  { key: 'department', label: 'دپارتمان', width: 22 },
+  { key: 'status', label: 'وضعیت', width: 22 },
+  { key: 'source', label: 'منبع', width: 19 },
+  { key: 'agent', label: 'کارشناس فروش', width: 26 },
+  { key: 'course', label: 'دوره هدف', width: 32 },
+  { key: 'interactions', label: 'تعداد تعاملات', width: 18 },
+  { key: 'created', label: 'تاریخ ثبت', width: 18 },
+  { key: 'notes', label: 'یادداشت', width: 55 },
+] as const
+
+export const contactColumnKeys = ['first_name', 'last_name', 'phone_number']

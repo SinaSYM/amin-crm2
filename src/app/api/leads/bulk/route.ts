@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { leadScope, projectTeam } from '@/lib/crm-scope'
 import { db } from '@/lib/db'
 import { getSession, isAuthorized } from '@/lib/auth'
 import { logActivity } from '@/lib/activity-logger'
@@ -46,7 +47,7 @@ export async function PUT(request: NextRequest) {
 
     // Fetch the target leads to check departments
     const targetLeads = await db.lead.findMany({
-      where: { id: { in: lead_ids } },
+      where: { AND: [{ id: { in: lead_ids } }, leadScope(session.user)] },
       include: { assigned_to: true }
     })
     if (targetLeads.length !== lead_ids.length) {
@@ -91,8 +92,8 @@ export async function PUT(request: NextRequest) {
         }
 
         // Verify the agent exists
-        const agent = await db.user.findUnique({
-          where: { id: data.assigned_to_id },
+        const agent = await db.user.findFirst({
+          where: { id: data.assigned_to_id, ...(session.userRole === 'SALES_MANAGER' ? projectTeam(session.user) : {}) },
         })
         if (!agent) {
           return NextResponse.json(

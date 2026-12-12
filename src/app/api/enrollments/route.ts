@@ -1,4 +1,5 @@
 import { invalidDateField, parseCalendarDate } from '@/lib/persian-date'
+import { getScopedStudentIds } from '@/lib/crm-students'
 import { db } from '@/lib/db'
 import { NextRequest, NextResponse } from 'next/server'
 import { PaymentStatus, UserRole } from '@prisma/client'
@@ -54,6 +55,8 @@ export async function GET(request: NextRequest) {
     if (payment_status) {
       where.payment_status = payment_status
     }
+
+    if (session.userRole === 'SALES_MANAGER') where.AND = [{ student_id: { in: await getScopedStudentIds(session.user) } }]
 
     const enrollments = await db.enrollment.findMany({
       where,
@@ -112,6 +115,10 @@ export async function POST(request: NextRequest) {
     const course = await db.course.findUnique({ where: { id: course_id } })
     if (!course) {
       return NextResponse.json({ error: 'Course not found' }, { status: 404 })
+    }
+
+    if (session.userRole === 'SALES_MANAGER' && !(await getScopedStudentIds(session.user)).includes(student_id)) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
     // Verify course department matches manager's department

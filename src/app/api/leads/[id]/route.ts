@@ -1,4 +1,5 @@
 import { invalidDateField, parseCalendarDate } from '@/lib/persian-date'
+import { leadScope, projectTeam } from '@/lib/crm-scope'
 import { db } from '@/lib/db'
 import { NextRequest, NextResponse } from 'next/server'
 import { getSession } from '@/lib/auth'
@@ -20,8 +21,8 @@ export async function GET(
 
     const { id } = await params
 
-    const lead = await db.lead.findUnique({
-      where: { id },
+    const lead = await db.lead.findFirst({
+      where: { id, ...leadScope(session.user) },
       include: {
         assigned_to: {
           select: { id: true, first_name: true, last_name: true, role: true, phone_number: true, department: true },
@@ -103,8 +104,8 @@ export async function PUT(
     } = body
 
     // Check lead exists
-    const existing = await db.lead.findUnique({
-      where: { id },
+    const existing = await db.lead.findFirst({
+      where: { id, ...leadScope(session.user) },
       include: { assigned_to: true }
     })
     if (!existing) {
@@ -148,6 +149,13 @@ export async function PUT(
           return NextResponse.json({ error: 'Cannot assign lead to an agent in a different department' }, { status: 403 })
         }
       }
+    }
+
+    if (session.userRole === 'SALES_MANAGER' && assigned_to_id !== undefined && assigned_to_id !== session.userId && !await db.user.findFirst({ where: { id: assigned_to_id || '', ...projectTeam(session.user) }, select: { id: true } })) {
+      return NextResponse.json({ error: 'کارشناس عضو تیم شما نیست' }, { status: 403 })
+    }
+    if (session.userRole === 'SALES_AGENT' && department !== undefined && department !== existing.department) {
+      return NextResponse.json({ error: 'تغییر دپارتمان مجاز نیست' }, { status: 403 })
     }
 
     const lead = await db.lead.update({
@@ -266,8 +274,8 @@ export async function DELETE(
     const { id } = await params
 
     // Check lead exists
-    const existing = await db.lead.findUnique({
-      where: { id },
+    const existing = await db.lead.findFirst({
+      where: { id, ...leadScope(session.user) },
       include: { assigned_to: true }
     })
     if (!existing) {

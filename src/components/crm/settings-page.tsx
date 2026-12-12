@@ -72,8 +72,8 @@ const sectionVariants = {
 
 /* ─── Role labels ─── */
 const roleLabels: Record<string, string> = {
-  ADMIN: 'ادمین',
-  SALES_MANAGER: 'مدیر فروش',
+  ADMIN: 'مدیر کل',
+  SALES_MANAGER: 'مدیر پروژه',
   SALES_AGENT: 'کارشناس فروش',
   STUDENT: 'دانش‌پذیر',
 }
