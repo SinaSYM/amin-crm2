@@ -7,15 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
-import {
-  ChartContainer,
-  ChartTooltip,
-  ChartTooltipContent,
-  ChartLegend,
-  ChartLegendContent,
-  type ChartConfig,
-} from '@/components/ui/chart'
-import { PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, CartesianGrid, AreaChart, Area } from 'recharts'
+import { Distribution, RankedBars } from './report-charts'
 import {
   Users,
   UserPlus,
@@ -152,18 +144,12 @@ const roleLabels: Record<string, string> = {
   ADMIN: 'مدیر کل',
 }
 
-const statusChartConfig: ChartConfig = {
+const statusChartConfig: Record<string, { label: string; color: string }> = {
   NEW: { label: 'جدید', color: 'var(--chart-3)' },
   CONTACTED: { label: 'تماس گرفته شده', color: 'var(--chart-5)' },
   IN_PROGRESS: { label: 'در حال پیگیری', color: 'var(--chart-2)' },
   CONVERTED: { label: 'تبدیل شده', color: 'var(--chart-4)' },
 }
-
-const enrollmentChartConfig: ChartConfig = {
-  count: { label: 'ثبت‌نام', color: 'var(--chart-1)' },
-}
-
-const CHART_COLORS = ['var(--chart-4)', 'var(--chart-5)', 'var(--chart-1)', 'var(--chart-2)']
 
 // ─── Contact helpers (shared pattern with leads page) ───
 function normalizePhone(raw: string): string {
@@ -439,16 +425,14 @@ function AdminDashboard() {
     },
   ]
 
-  const pieData = data?.leadStatusDistribution.map((item) => ({
-    status: item.status,
-    count: item.count,
-    fill: item.status,
+  const pieData = data?.leadStatusDistribution.map(({ status, count }) => ({
+    label: String(statusChartConfig[status]?.label ?? status),
+    value: count,
+    color: statusChartConfig[status]?.color ?? 'var(--chart-1)',
   })) ?? []
 
-  const barData = data?.enrollmentsPerCourse.map((item) => ({
-    name: item.title.length > 15 ? item.title.substring(0, 15) + '...' : item.title,
-    count: item.enrollmentsCount,
-    fullName: item.title,
+  const barData = data?.enrollmentsPerCourse.map(item => ({
+    label: item.title, value: item.enrollmentsCount,
   })) ?? []
 
   const maxAgentLeads = data?.leadsPerAgent
@@ -795,39 +779,7 @@ const overdueFollowups = useMemo(() => {
                 <Skeleton className="h-56 w-56 rounded-full" />
               </div>
             ) : pieData.length > 0 ? (
-              <div className="relative">
-                <ChartContainer config={statusChartConfig} className="h-72 w-full">
-                  <PieChart>
-                    <Pie
-                      data={pieData}
-                      dataKey="count"
-                      nameKey="status"
-                      cx="50%"
-                      cy="50%"
-                      innerRadius={55}
-                      outerRadius={90}
-                      paddingAngle={3}
-                      strokeWidth={2}
-                      stroke="var(--background)"
-                    >
-                      {pieData.map((entry, index) => (
-                        <Cell key={`cell-${index}`} fill={CHART_COLORS[index % CHART_COLORS.length]} />
-                      ))}
-                    </Pie>
-                    <ChartTooltip content={<ChartTooltipContent />} />
-                    <ChartLegend content={<ChartLegendContent />} />
-                  </PieChart>
-                </ChartContainer>
-                {/* Center Label */}
-                <div className="absolute inset-0 flex items-center justify-center pointer-events-none pb-12">
-                  <div className="text-center">
-                    <p className="text-2xl font-bold text-foreground tabular-nums">
-                      {(data?.totalLeads ?? 0).toLocaleString('fa-IR')}
-                    </p>
-                    <p className="text-xs text-muted-foreground mt-0.5">کل لیدها</p>
-                  </div>
-                </div>
-              </div>
+              <Distribution items={pieData} title="کل لیدها" />
             ) : (
               <div className="flex flex-col items-center justify-center h-64 text-muted-foreground">
                 <Users className="h-12 w-12 mb-3 opacity-30" />
@@ -853,48 +805,7 @@ const overdueFollowups = useMemo(() => {
                 ))}
               </div>
             ) : barData.length > 0 ? (
-              <ChartContainer config={enrollmentChartConfig} className="h-72 w-full">
-                <BarChart data={barData} layout="vertical" margin={{ top: 5, right: 30, left: 20, bottom: 5 }}>
-                  <CartesianGrid strokeDasharray="3 3" horizontal={false} />
-                  <XAxis
-                    type="number"
-                    allowDecimals={false}
-                    domain={[0, (dataMax: number) => Math.max(dataMax, 4)]}
-                    tickFormatter={(v) => v.toLocaleString('fa-IR')}
-                    tick={{ fontSize: 11 }}
-                  />
-                  <YAxis
-                    type="category"
-                    dataKey="name"
-                    width={130}
-                    tick={{ fontSize: 11 }}
-                    tickFormatter={(v: string) => (v.length > 16 ? v.slice(0, 16) + '…' : v)}
-                  />
-                  <Bar dataKey="count" radius={[0, 5, 5, 0]} barSize={18}>
-                    {barData.map((entry, index) => (
-                      <Cell
-                        key={`bar-${index}`}
-                        fill={entry.count === Math.max(...barData.map((d) => d.count)) ? 'var(--chart-2)' : 'var(--chart-1)'}
-                      />
-                    ))}
-                  </Bar>
-                  <ChartTooltip
-                    content={
-                      <ChartTooltipContent
-                        formatter={(value, name, item) => (
-                          <span className="font-bold">
-                            {(value as number).toLocaleString('fa-IR')} ثبت‌نام
-                          </span>
-                        )}
-                        labelFormatter={(label, payload) => {
-                          const item = payload?.[0]?.payload
-                          return item?.fullName || label
-                        }}
-                      />
-                    }
-                  />
-                </BarChart>
-              </ChartContainer>
+              <RankedBars items={barData} unit="ثبت‌نام" />
             ) : (
               <div className="flex flex-col items-center justify-center h-64 text-muted-foreground">
                 <GraduationCap className="h-12 w-12 mb-3 opacity-30" />

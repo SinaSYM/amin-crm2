@@ -244,7 +244,7 @@ button:not(:disabled):active,
   input:not([type='checkbox']):not([type='radio']),
   textarea,
   select,
-  button,
+  button:not([role='switch'], [role='checkbox'], [role='radio']),
   [role='button'] {
     min-height: 2.75rem;
   }
@@ -962,6 +962,7 @@ thead tr,
 }
 
 @media (max-width: 640px) {
+  html, body, .crm-app { overflow-x: clip; }
   .crm-app main {
     min-width: 0;
     padding-bottom: 90px;
@@ -975,4 +976,48 @@ thead tr,
     justify-content: flex-start;
     overflow-x: auto;
   }
+}
+
+[data-slot="dialog-content"], [data-slot="alert-dialog-content"] {
+  grid-template-columns: minmax(0, 1fr);
+  overscroll-behavior: contain;
+}
+[data-slot="dialog-content"]:has(> [data-slot="dialog-close"]) [data-slot="dialog-header"] {
+  padding-inline-end: 2rem;
+  text-align: start;
+}
+[data-slot="dialog-content"] > [data-slot="dialog-close"] {
+  inset: 6px auto auto auto;
+  inset-inline-end: 6px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+}
+@media (max-width: 640px) {
+  .crm-app [data-slot="button"], [data-slot="button"][data-size],
+  .crm-app [data-slot="tabs-trigger"], [data-slot="select-trigger"] {
+    min-height: 44px;
+    border-radius: 12px !important;
+    touch-action: manipulation;
+    max-width: 100%;
+  }
+  [data-slot="button"][data-size="icon"] { width: 44px; }
+  [data-slot="button"][data-size]:not([data-size="icon"]) {
+    padding-inline: 12px;
+    height: auto;
+    white-space: normal;
+    line-height: 1.5;
+  }
+  [data-slot="dialog-footer"], [data-slot="alert-dialog-footer"] {
+    flex-flow: row wrap;
+    gap: 8px;
+  }
+  [data-slot="dialog-footer"] > button, [data-slot="alert-dialog-footer"] > button {
+    flex: 1 1 7rem;
+    min-width: 0;
+  }
+  [data-slot="dialog-content"] input, [data-slot="dialog-content"] textarea { font-size: 16px; }
+  [data-slot="card"], [data-slot="card-content"] { min-width: 0; }
 }

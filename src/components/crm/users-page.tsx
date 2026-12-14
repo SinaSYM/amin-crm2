@@ -936,7 +936,7 @@ export default function UsersPage() {
 
       {/* Add/Edit Dialog */}
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="sm:max-w-md max-h-[90vh] overflow-y-auto" dir="rtl">
+        <DialogContent className="sm:max-w-md max-h-[90dvh] overflow-y-auto scroll-pb-24" dir="rtl" onOpenAutoFocus={event => event.preventDefault()}>
           <DialogHeader className="space-y-3">
             <DialogTitle className="text-xl">
               {editingUser ? 'ویرایش کاربر' : 'افزودن کاربر جدید'}
@@ -952,7 +952,7 @@ export default function UsersPage() {
             <div className="space-y-2">
               <Label htmlFor="first_name" className="text-sm font-medium">نام</Label>
               <Input
-                id="first_name"
+                id="first_name" autoComplete="off"
                 value={formFirstName}
                 onChange={(e) => setFormFirstName(e.target.value)}
                 placeholder="نام"
@@ -961,7 +961,7 @@ export default function UsersPage() {
             <div className="space-y-2">
               <Label htmlFor="last_name" className="text-sm font-medium">نام خانوادگی</Label>
               <Input
-                id="last_name"
+                id="last_name" autoComplete="off"
                 value={formLastName}
                 onChange={(e) => setFormLastName(e.target.value)}
                 placeholder="نام خانوادگی"
@@ -970,7 +970,7 @@ export default function UsersPage() {
             <div className="space-y-2">
               <Label htmlFor="phone_number" className="text-sm font-medium">شماره تماس</Label>
               <Input
-                id="phone_number"
+                id="phone_number" autoComplete="off" inputMode="tel"
                 value={formPhone}
                 onChange={(e) => setFormPhone(e.target.value)}
                 placeholder="۰۹۱۲۱۲۳۴۵۶۷"
@@ -1034,7 +1034,7 @@ export default function UsersPage() {
             <div className="space-y-2">
               <Label htmlFor="project-supervisor">مدیر پروژه</Label>
               <Select value={formSupervisor} onValueChange={setFormSupervisor} dir="rtl">
-                <SelectTrigger id="project-supervisor"><SelectValue /></SelectTrigger>
+                <SelectTrigger id="project-supervisor" className="w-full"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="none">بدون مدیر پروژه</SelectItem>
                   {allUsers.filter(user => user.role === "SALES_MANAGER" && user.department === formDepartment).map(user => (
@@ -1044,7 +1044,7 @@ export default function UsersPage() {
               </Select>
             </div>
           )}
-          <DialogFooter className="gap-2">
+          <DialogFooter className="sticky -bottom-5 z-10 -mx-5 -mb-5 gap-2 border-t bg-card px-5 py-3 sm:-bottom-6 sm:-mx-6 sm:-mb-6 sm:px-6">
             <Button
               variant="outline"
               onClick={() => setDialogOpen(false)}

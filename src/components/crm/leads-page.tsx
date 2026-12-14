@@ -7,10 +7,11 @@ import { motion, AnimatePresence } from 'framer-motion'
 import EmptyState from '@/components/crm/empty-state'
 import {
   Search, Plus, Eye, Pencil, RefreshCw, Phone, FileText,
-  ChevronLeft, ChevronRight, Filter, UserPlus, X, UserRoundCheck, Upload,
+  ChevronLeft, ChevronRight, Filter, UserPlus, X, UserRoundCheck,
   Trash2, Users, ArrowRightLeft, Zap, Hash, Sparkles, Loader2, AlertTriangle, MessageCircle
 } from 'lucide-react'
 import { toast } from 'sonner'
+import { LeadImportDialog } from '@/components/crm/lead-import-dialog'
 import { LeadExcelDialog } from '@/components/crm/lead-excel-dialog'
 import ReactMarkdown from 'react-markdown'
 
@@ -208,7 +209,6 @@ export default function LeadsPage() {
   const [statusDialogOpen, setStatusDialogOpen] = useState(false)
   const [detailDialogOpen, setDetailDialogOpen] = useState(false)
   const [convertDialogOpen, setConvertDialogOpen] = useState(false)
-  const [importDialogOpen, setImportDialogOpen] = useState(false)
 
   // AI Content Generator State
   const [aiContentDialogOpen, setAiContentDialogOpen] = useState(false)
@@ -263,12 +263,6 @@ export default function LeadsPage() {
     navigator.clipboard.writeText(generatedAIContent)
     toast.success('متن تولید شده در حافظه کپی شد')
   }
-
-  // CSV Import state
-  const [importFile, setImportFile] = useState<File | null>(null)
-  const [importPreview, setImportPreview] = useState<string[][]>([])
-  const [importing, setImporting] = useState(false)
-  const [importResult, setImportResult] = useState<{ successCount: number; errorCount: number; errors: string[]; totalRows: number } | null>(null)
 
   // Single delete
   const [singleDeleteDialogOpen, setSingleDeleteDialogOpen] = useState(false)
@@ -593,69 +587,6 @@ export default function LeadsPage() {
     }
   }
 
-  // CSV Import handlers
-  const handleFileSelect = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]
-    if (!file) return
-
-    setImportFile(file)
-    setImportResult(null)
-
-    // Parse preview
-    const reader = new FileReader()
-    reader.onload = (event) => {
-      const text = event.target?.result as string
-      const lines = text.split('\n').filter((line) => line.trim())
-      const previewRows: string[][] = []
-      const maxPreview = Math.min(lines.length, 6) // header + 5 rows
-      for (let i = 0; i < maxPreview; i++) {
-        previewRows.push(lines[i].split(',').map((cell) => cell.trim().replace(/"/g, '')))
-      }
-      setImportPreview(previewRows)
-    }
-    reader.readAsText(file)
-  }, [])
-
-  const handleImportCSV = useCallback(async () => {
-    if (!importFile) return
-    setImporting(true)
-    try {
-      const formData = new FormData()
-      formData.append('file', importFile)
-
-      const res = await fetch('/api/leads/import', {
-        method: 'POST',
-        body: formData,
-      })
-
-      const data = await res.json()
-
-      if (res.ok) {
-        setImportResult(data)
-        if (data.successCount > 0) {
-          toast.success(`${data.successCount} لید با موفقیت وارد شد`)
-          fetchLeads()
-        }
-        if (data.errorCount > 0) {
-          toast.warning(`${data.errorCount} ردیف خطا داشت`)
-        }
-      } else {
-        toast.error(data.error || 'خطا در وارد کردن فایل')
-      }
-    } catch {
-      toast.error('خطا در ارتباط با سرور')
-    } finally {
-      setImporting(false)
-    }
-  }, [importFile, fetchLeads])
-
-  const resetImportState = useCallback(() => {
-    setImportFile(null)
-    setImportPreview([])
-    setImportResult(null)
-    setImporting(false)
-  }, [])
-
   // ====== Bulk Operations ======
 
   const handleBulkAssign = async () => {
@@ -896,7 +827,7 @@ export default function LeadsPage() {
             مشاهده و مدیریت تمامی لیدهای مؤسسه
           </p>
         </div>
-        <div className="flex items-center gap-2 flex-wrap">
+        <div className="grid grid-cols-2 gap-2 max-sm:[&>button:first-child]:col-span-2 sm:flex sm:flex-wrap sm:items-center">
           <Button
             onClick={handleOpenAdd}
       className="bg-foreground text-background hover:bg-foreground/85 gap-2"
@@ -906,17 +837,7 @@ export default function LeadsPage() {
           </Button>
           {currentUser && currentUser.role !== 'STUDENT' && <LeadExcelDialog filters={leadFilters()} />}
           {currentUser && ['ADMIN', 'SALES_MANAGER', 'DEPT_MANAGER'].includes(currentUser.role) && (
-            <Button
-              variant="outline"
-              onClick={() => {
-                resetImportState()
-                setImportDialogOpen(true)
-              }}
-              className="gap-2"
-            >
-              <Upload className="size-4" />
-              وارد کردن CSV
-            </Button>
+            <LeadImportDialog refresh={fetchLeads} />
           )}
         </div>
       </div>
@@ -1710,139 +1631,6 @@ export default function LeadsPage() {
             >
               تغییر وضعیت
             </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      {/* CSV Import Dialog */}
-      <Dialog open={importDialogOpen} onOpenChange={(open) => {
-        setImportDialogOpen(open)
-        if (!open) resetImportState()
-      }}>
-        <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto" dir="rtl"
-        >
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <Upload className="size-5 text-foreground" />
-              وارد کردن لیدها از CSV
-            </DialogTitle>
-            <DialogDescription>
-              فایل CSV خود را با ستون‌های first_name, last_name, phone_number, source, notes آپلود کنید. ستون phone_number الزامی است.
-            </DialogDescription>
-          </DialogHeader>
-
-          <div className="grid gap-4 py-2">
-            {/* File upload */}
-            <div className="space-y-2">
-              <Label>انتخاب فایل CSV</Label>
-              <Input
-                type="file"
-                accept=".csv"
-                onChange={handleFileSelect}
-                disabled={importing}
-              />
-              {importFile && (
-                <p className="text-xs text-muted-foreground">
-                  فایل انتخاب شده: {importFile.name} ({(importFile.size / 1024).toFixed(1)} KB)
-                </p>
-              )}
-            </div>
-
-            {/* Preview */}
-            {importPreview.length > 0 && !importResult && (
-              <div className="space-y-2">
-                <Label>پیش‌نمایش (۵ ردیف اول)</Label>
-                <div className="overflow-x-auto rounded-lg border">
-                  <table className="w-full text-xs">
-                    <thead>
-                      <tr className="bg-muted/50">
-                        {importPreview[0]?.map((header, i) => (
-                          <th key={i} className="px-3 py-2 text-right font-semibold whitespace-nowrap">
-                            {header}
-                          </th>
-                        ))}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {importPreview.slice(1).map((row, ri) => (
-                        <tr key={ri} className="border-t">
-                          {row.map((cell, ci) => (
-                            <td key={ci} className="px-3 py-1.5 whitespace-nowrap max-w-[150px] truncate">
-                              {cell}
-                            </td>
-                          ))}
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            )}
-
-            {/* Import Result */}
-            {importResult && (
-              <div className="space-y-3 p-4 rounded-lg border bg-muted/30">
-                <h4 className="font-semibold text-sm">نتیجه وارد کردن</h4>
-                <div className="grid grid-cols-3 gap-3">
-                  <div className="text-center p-3 rounded-lg bg-background border">
-                    <p className="text-2xl font-bold text-foreground">{importResult.totalRows}</p>
-                    <p className="text-xs text-muted-foreground">کل ردیف‌ها</p>
-                  </div>
-                  <div className="text-center p-3 rounded-lg bg-muted/60 dark:bg-muted/20 border border-border dark:border-border">
-                    <p className="text-2xl font-bold text-foreground">{importResult.successCount}</p>
-                    <p className="text-xs text-foreground dark:text-foreground">موفق</p>
-                  </div>
-                  <div className="text-center p-3 rounded-lg bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800">
-                    <p className="text-2xl font-bold text-red-600">{importResult.errorCount}</p>
-                    <p className="text-xs text-red-700 dark:text-red-400">خطا</p>
-                  </div>
-                </div>
-                {importResult.errors.length > 0 && (
-                  <div className="space-y-1">
-                    <p className="text-xs font-medium text-muted-foreground">خطاها:</p>
-                    <div className="max-h-32 overflow-y-auto pr-2">
-                      <div className="space-y-0.5">
-                        {importResult.errors.map((err, i) => (
-                          <p key={i} className="text-xs text-red-600 dark:text-red-400">{err}</p>
-                        ))}
-                      </div>
-                    </div>
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
-
-          <DialogFooter className="gap-2 sm:gap-0">
-            <Button
-              variant="outline"
-              onClick={() => {
-                setImportDialogOpen(false)
-                resetImportState()
-              }}
-              disabled={importing}
-            >
-              {importResult ? 'بستن' : 'انصراف'}
-            </Button>
-            {!importResult && (
-              <Button
-                onClick={handleImportCSV}
-        className="bg-foreground text-background hover:bg-foreground/85 "
-                disabled={!importFile || importing}
-              >
-                {importing ? (
-                  <>
-                    <RefreshCw className="size-4 animate-spin ml-2" />
-                    در حال وارد کردن...
-                  </>
-                ) : (
-                  <>
-                    <Upload className="size-4 ml-2" />
-                    شروع وارد کردن
-                  </>
-                )}
-              </Button>
-            )}
           </DialogFooter>
         </DialogContent>
       </Dialog>

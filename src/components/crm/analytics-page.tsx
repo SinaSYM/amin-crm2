@@ -15,29 +15,9 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { Progress } from '@/components/ui/progress'
-import {
-  ChartContainer,
-  ChartTooltip,
-  ChartTooltipContent,
-  ChartLegend,
-  ChartLegendContent,
-  type ChartConfig,
-} from '@/components/ui/chart'
-import {
-  BarChart,
-  Bar,
-  LineChart,
-  Line,
-  PieChart,
-  Pie,
-  Cell,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  Legend,
-  ResponsiveContainer,
-} from 'recharts'
+import { Distribution, RankedBars } from './report-charts'
+import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from '@/components/ui/chart'
+import { AreaChart, Area, XAxis, YAxis, CartesianGrid } from 'recharts'
 import {
   TrendingUp,
   DollarSign,
@@ -125,24 +105,8 @@ interface AnalyticsData {
 
 // ─── Chart Configs ───────────────────────────────────────────────────────────
 
-const sourceChartConfig: ChartConfig = {
-  rate: { label: 'نرخ تبدیل (%)', color: 'var(--chart-1)' },
-  website: { label: 'وبسایت', color: 'var(--chart-5)' },
-  manual: { label: 'دستی', color: 'var(--chart-4)' },
-  campaign: { label: 'کمپین', color: 'var(--chart-2)' },
-}
-
 const monthlyChartConfig: ChartConfig = {
-  count: { label: 'تعداد ثبت‌نام', color: 'var(--chart-1)' },
-}
-
-const paymentChartConfig: ChartConfig = {
-  paid: { label: 'ثبت‌نام با پرداخت کامل', color: 'var(--chart-1)' },
-  installment: { label: 'ثبت‌نام اقساطی', color: 'var(--chart-5)' },
-}
-
-const revenueCourseChartConfig: ChartConfig = {
-  revenue: { label: 'درآمد (تومان)', color: 'var(--chart-1)' },
+  count: { label: 'تعداد ثبت‌نام', color: 'var(--chart-2)' },
 }
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -304,17 +268,10 @@ export default function AnalyticsPage() {
       }))
     : []
 
-  const paymentData = data
-    ? [
-        { type: 'ثبت‌نام با پرداخت کامل', value: data.paymentSummary.paid, key: 'paid' },
-        { type: 'ثبت‌نام اقساطی', value: data.paymentSummary.installment, key: 'installment' },
-      ]
-    : []
-
-  const paymentColors: Record<string, string> = {
-    paid: 'var(--chart-1)',
-    installment: 'var(--chart-5)',
-  }
+  const paymentData = data ? [
+    { label: 'پرداخت کامل', value: data.paymentSummary.paid, color: 'var(--chart-3)' },
+    { label: 'اقساطی', value: data.paymentSummary.installment, color: 'var(--chart-5)' },
+  ] : []
 
   const revenueByCourseData = data
     ? data.revenueByCourse.map((c) => ({
@@ -580,31 +537,10 @@ export default function AnalyticsPage() {
                   <p>داده‌ای برای نمایش منابع لید وجود ندارد</p>
                 </div>
               ) : (
-                <ChartContainer config={sourceChartConfig} className="h-72 w-full">
-                  <BarChart data={sourceData} margin={{ top: 5, right: 30, left: 20, bottom: 5 }}>
-                    <CartesianGrid strokeDasharray="3 3" />
-                    <XAxis dataKey="source" tick={{ fontSize: 12 }} />
-                    <YAxis tickFormatter={(v: number) => v.toLocaleString('fa-IR')} />
-                    <ChartTooltip content={<ChartTooltipContent />} />
-                    <ChartLegend content={<ChartLegendContent />} />
-                    <Bar dataKey="rate" radius={[6, 6, 0, 0]} maxBarSize={50}>
-                      {sourceData.map((entry, index) => {
-                        const colorMap: Record<string, string> = {
-                          website: 'var(--chart-5)',
-                          manual: 'var(--chart-4)',
-                          campaign: 'var(--chart-2)',
-                          referral: 'var(--chart-1)',
-                        }
-                        return (
-                          <Cell
-                            key={`source-${index}`}
-                            fill={colorMap[entry.sourceKey] || 'var(--chart-1)'}
-                          />
-                        )
-                      })}
-                    </Bar>
-                  </BarChart>
-                </ChartContainer>
+                <RankedBars unit="٪" ceiling={100} items={sourceData.map(item => ({
+                  label: item.source, value: item.rate || 0,
+                  detail: formatPersianNumber(item.converted) + ' از ' + formatPersianNumber(item.total),
+                }))} />
               )}
             </CardContent>
           </Card>
@@ -727,22 +663,21 @@ export default function AnalyticsPage() {
                   <p>داده‌ای برای نمایش روند ماهانه وجود ندارد</p>
                 </div>
               ) : (
-                <ChartContainer config={monthlyChartConfig} className="h-72 w-full">
-                  <LineChart data={data.monthlyTrend} margin={{ top: 5, right: 30, left: 20, bottom: 5 }}>
-                    <CartesianGrid strokeDasharray="3 3" />
-                    <XAxis dataKey="monthShort" tick={{ fontSize: 11 }} />
-                    <YAxis tickFormatter={(v: number) => v.toLocaleString('fa-IR')} />
-                    <ChartTooltip content={<ChartTooltipContent />} />
-                    <ChartLegend content={<ChartLegendContent />} />
-                    <Line
-                      type="monotone"
-                      dataKey="count"
-                      stroke="var(--chart-1)"
-                      strokeWidth={2.5}
-                      dot={{ fill: 'var(--chart-1)', r: 5, strokeWidth: 2, stroke: '#fff' }}
-                      activeDot={{ r: 7, fill: 'var(--chart-1)', stroke: '#fff', strokeWidth: 2 }}
-                    />
-                  </LineChart>
+                <ChartContainer dir="ltr" config={monthlyChartConfig} className="h-60 w-full min-w-0 aspect-auto">
+                  <AreaChart data={data.monthlyTrend} margin={{ top: 12, right: 16, left: 0, bottom: 4 }}>
+                    <defs>
+                      <linearGradient id="monthlyFill" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="var(--chart-2)" stopOpacity={0.35} />
+                        <stop offset="100%" stopColor="var(--chart-2)" stopOpacity={0.02} />
+                      </linearGradient>
+                    </defs>
+                    <CartesianGrid vertical={false} stroke="var(--border)" strokeDasharray="4 5" />
+                    <XAxis dataKey="monthShort" tickLine={false} axisLine={false} minTickGap={14} tickMargin={8} />
+                    <YAxis width={40} allowDecimals={false} tickLine={false} axisLine={false} tickFormatter={formatPersianNumber} />
+                    <ChartTooltip content={<ChartTooltipContent formatter={v => formatPersianNumber(Number(v)) + ' ثبت‌نام'} />} />
+                    <Area type="monotone" dataKey="count" stroke="var(--chart-2)" strokeWidth={3} fill="url(#monthlyFill)"
+                      dot={{ fill: 'var(--chart-2)', r: 3, stroke: 'var(--card)', strokeWidth: 2 }} activeDot={{ r: 5 }} animationDuration={350} />
+                  </AreaChart>
                 </ChartContainer>
               )}
             </CardContent>
@@ -773,45 +708,7 @@ export default function AnalyticsPage() {
                   <p>داده‌ای برای نمایش توزیع پرداخت وجود ندارد</p>
                 </div>
               ) : (
-                <ChartContainer config={paymentChartConfig} className="h-72 w-full">
-                  <PieChart>
-                    <Pie
-                      data={paymentData}
-                      dataKey="value"
-                      nameKey="type"
-                      cx="50%"
-                      cy="50%"
-                      innerRadius={60}
-                      outerRadius={95}
-                      paddingAngle={4}
-                      strokeWidth={2}
-                      stroke="var(--background)"
-                    >
-                      {paymentData.map((entry, index) => (
-                        <Cell key={`payment-${index}`} fill={paymentColors[entry.key] || 'var(--chart-1)'} />
-                      ))}
-                    </Pie>
-                    <ChartTooltip content={<ChartTooltipContent />} />
-                    <ChartLegend content={<ChartLegendContent />} />
-                  </PieChart>
-                </ChartContainer>
-              )}
-              {/* Payment summary stats */}
-              {data && (
-                <div className="grid grid-cols-2 gap-3 mt-4">
-                  <div className="text-center p-3 rounded-lg bg-muted/60 dark:bg-muted/20">
-                    <p className="text-lg font-bold text-foreground dark:text-foreground tabular-nums">
-                      {formatPersianNumber(data.paymentSummary.paid)}
-                    </p>
-                    <p className="text-xs text-muted-foreground">ثبت‌نام با پرداخت کامل</p>
-                  </div>
-                  <div className="text-center p-3 rounded-lg bg-muted/60 dark:bg-muted/20">
-                    <p className="text-lg font-bold text-foreground dark:text-foreground tabular-nums">
-                      {formatPersianNumber(data.paymentSummary.installment)}
-                    </p>
-                    <p className="text-xs text-muted-foreground">ثبت‌نام اقساطی</p>
-                  </div>
-                </div>
+                <Distribution items={paymentData} title="کل ثبت‌نام‌ها" />
               )}
             </CardContent>
           </Card>
@@ -846,45 +743,7 @@ export default function AnalyticsPage() {
                 <p>داده‌ای برای نمایش درآمد دوره‌ها وجود ندارد</p>
               </div>
             ) : (
-              <ChartContainer config={revenueCourseChartConfig} className="h-80 w-full">
-                <BarChart data={revenueByCourseData} layout="vertical" margin={{ top: 5, right: 30, left: 20, bottom: 5 }}>
-                  <CartesianGrid strokeDasharray="3 3" horizontal={false} />
-                  <XAxis
-                    type="number"
-                    allowDecimals={false}
-                    tickFormatter={(v: number) => v.toLocaleString('fa-IR')}
-                    tick={{ fontSize: 11 }}
-                  />
-                  <YAxis
-                    type="category"
-                    dataKey="title"
-                    width={140}
-                    tick={{ fontSize: 11 }}
-                  />
-                  <ChartTooltip
-                    content={
-                      <ChartTooltipContent
-                        formatter={(value) => formatPrice(value as number)}
-                      />
-                    }
-                  />
-                  <ChartLegend content={<ChartLegendContent />} />
-                  <Bar dataKey="revenue" fill="var(--chart-1)" radius={[0, 6, 6, 0]} maxBarSize={32}>
-                    {revenueByCourseData.map((_, index) => (
-                      <Cell
-                        key={`rev-${index}`}
-                        fill={`url(#emeraldGradient)`}
-                      />
-                    ))}
-                  </Bar>
-                  <defs>
-                    <linearGradient id="emeraldGradient" x1="0" y1="0" x2="1" y2="0">
-                      <stop offset="0%" stopColor="var(--chart-1)" stopOpacity={0.8} />
-                      <stop offset="100%" stopColor="var(--chart-1)" stopOpacity={1} />
-                    </linearGradient>
-                  </defs>
-                </BarChart>
-              </ChartContainer>
+              <RankedBars unit="تومان" items={revenueByCourseData.map(item => ({ label: item.title, value: item.revenue }))} />
             )}
           </CardContent>
         </Card>
