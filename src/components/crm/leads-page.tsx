@@ -871,12 +871,18 @@ export default function LeadsPage() {
               />
             </div>
             <div className="flex items-center gap-2 flex-wrap">
-              <select aria-label="مرتب‌سازی لیدها" className="h-11 rounded-xl border bg-card px-3 text-sm" value={sort} onChange={e=>{setSort(e.target.value);setCurrentPage(1)}}>
-                <option value="new">جدیدترین</option><option value="old">قدیمی‌ترین</option><option value="name">نام خانوادگی</option><option value="score">بیشترین امتیاز</option><option value="status">مرحله فروش</option>
-              </select>
-              <select aria-label="تعداد لید در صفحه" className="h-11 rounded-xl border bg-card px-3 text-sm" value={pageSize} onChange={e=>{setPageSize(Number(e.target.value));setCurrentPage(1)}}>
-                {[10,25,50,100].map(n=><option key={n} value={n}>{n.toLocaleString('fa-IR')} در صفحه</option>)}
-              </select>
+              <Select dir="rtl"  value={String(sort)} onValueChange={selected =>{setSort(selected);setCurrentPage(1)}}>
+                  <SelectTrigger aria-label="مرتب‌سازی لیدها" className="flex-1 min-w-32 sm:flex-none sm:w-44"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                <SelectItem value="new">جدیدترین</SelectItem><SelectItem value="old">قدیمی‌ترین</SelectItem><SelectItem value="name">نام خانوادگی</SelectItem><SelectItem value="score">بیشترین امتیاز</SelectItem><SelectItem value="status">مرحله فروش</SelectItem>
+              </SelectContent>
+                </Select>
+              <Select dir="rtl"  value={String(pageSize)} onValueChange={selected =>{setPageSize(Number(selected));setCurrentPage(1)}}>
+                  <SelectTrigger aria-label="تعداد لید در صفحه" className="flex-1 min-w-32 sm:flex-none sm:w-44"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                {[10,25,50,100].map(n=><SelectItem key={n} value={String(n)}>{n.toLocaleString('fa-IR')} در صفحه</SelectItem>)}
+              </SelectContent>
+                </Select>
               <Filter className="size-4 text-muted-foreground" /><Select value={sourceFilter} onValueChange={setSourceFilter}><SelectTrigger aria-label="منبع ورود" className="w-full sm:w-48"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="ALL">همه · منبع ورود</SelectItem>{Array.from(new Set([...sourceOptions.map(o => o.value), ...leads.map(l => l.source)])).map(value => <SelectItem key={value} value={value}>{sourceLabels[value] || value}</SelectItem>)}</SelectContent></Select><Select value={courseFilter} onValueChange={setCourseFilter}><SelectTrigger aria-label="دوره هدف" className="w-full sm:w-48"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="ALL">همه · دوره هدف</SelectItem>{courses.map(course => <SelectItem key={course.id} value={course.id}>{course.title}</SelectItem>)}</SelectContent></Select><Select value={agentFilter} onValueChange={setAgentFilter}><SelectTrigger aria-label="کارشناس" className="w-full sm:w-48"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="ALL">همه · کارشناس</SelectItem>{agents.map(agent => <SelectItem key={agent.id} value={agent.id}>{agent.first_name} {agent.last_name}</SelectItem>)}</SelectContent></Select>
               {statusFilters.map((filter) => (
                 <Button

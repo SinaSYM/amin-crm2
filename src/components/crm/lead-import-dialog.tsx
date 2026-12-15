@@ -1,5 +1,7 @@
 'use client'
 
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+
 import { useMemo, useState } from 'react'
 import { Upload } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -9,7 +11,7 @@ import type { openLeadFile } from '@/lib/read-lead-file'
 
 type Sheets = Awaited<ReturnType<typeof openLeadFile>>
 type Result = { successCount: number; errorCount: number; errors: string[] }
-const selectStyle = 'w-full min-w-0 h-11 max-w-full rounded-xl border bg-card px-3 text-sm text-foreground focus-visible:ring-2 focus-visible:ring-ring'
+
 
 export function LeadImportDialog({ refresh }: { refresh: () => void }) {
   const [open, setOpen] = useState(false)
@@ -119,9 +121,12 @@ export function LeadImportDialog({ refresh }: { refresh: () => void }) {
           className="min-w-0 w-full cursor-pointer rounded-2xl border border-dashed bg-muted/40 p-4 text-sm file:cursor-pointer file:font-semibold file:me-2 file:rounded-lg file:bg-secondary file:px-3 file:py-2"
           onChange={e => { const file = e.target.files?.[0]; if (file) void choose(file) }} />
         {sheets.length > 1 && <label>برگه
-          <select className={selectStyle} value={sheet} disabled={busy} onChange={e => selectSheet(sheets, Number(e.target.value))}>
-            {sheets.map((item, i) => <option key={i} value={i}>{item.name}</option>)}
-          </select>
+          <Select dir="rtl" disabled={busy} value={String(sheet)} onValueChange={selected => selectSheet(sheets, Number(selected))}>
+                  <SelectTrigger aria-label="برگه اکسل" className="w-full"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+            {sheets.map((item, i) => <SelectItem key={i} value={String(i)}>{item.name}</SelectItem>)}
+          </SelectContent>
+                </Select>
         </label>}
         {!!rows.length && <>
           <section className="space-y-3 rounded-2xl border bg-muted/30 p-3 sm:p-4">
@@ -130,10 +135,13 @@ export function LeadImportDialog({ refresh }: { refresh: () => void }) {
               <Button variant="outline" size="sm" disabled={busy} onClick={() => setMapping(suggestion.mapping)}>بازگردانی پیشنهادها</Button>
             </div>
             <label className="grid gap-1 text-xs text-muted-foreground">ردیف عنوان‌ها
-              <select className={selectStyle} disabled={busy} value={header} onChange={e => analyze(raw, Number(e.target.value))}>
-                <option value={-1}>بدون عنوان، از اولین ردیف بخوان</option>
-                {raw.slice(0, -1).slice(0, 30).map((r,i) => <option key={i} value={i}>{(i+1).toLocaleString('fa-IR')} · {r.filter(Boolean).join(' · ').slice(0,60)}</option>)}
-              </select>
+              <Select dir="rtl" disabled={busy} value={String(header)} onValueChange={selected => analyze(raw, Number(selected))}>
+                  <SelectTrigger aria-label="ردیف عنوان‌ها" className="w-full"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                <SelectItem value={String(-1)}>بدون عنوان، از اولین ردیف بخوان</SelectItem>
+                {raw.slice(0, -1).slice(0, 30).map((r,i) => <SelectItem key={i} value={String(i)}>{(i+1).toLocaleString('fa-IR')} · {r.filter(Boolean).join(' · ').slice(0,60)}</SelectItem>)}
+              </SelectContent>
+                </Select>
             </label>
             <p className="text-xs leading-6 text-muted-foreground">پیشنهادها را با نمونهٔ هر ستون بررسی کنید. فقط ستون‌های انتخاب‌شده ثبت می‌شوند.</p>
             {fields.map((field,i) => <label key={field.key} className="grid min-w-0 items-center gap-2 border-t pt-3 sm:grid-cols-[8rem_minmax(0,1fr)]">
@@ -141,13 +149,16 @@ export function LeadImportDialog({ refresh }: { refresh: () => void }) {
                 <span className="block text-xs font-normal text-muted-foreground">{mapping[i] < 0 ? (i ? 'انتخاب نشده' : 'انتخاب لازم است') : mapping[i] !== suggestion.mapping[i] ? 'انتخاب شما' : !i && suggestion.inferred ? 'از روی شماره‌ها' : 'تطبیق خودکار'}</span>
               </span>
               <span className="grid min-w-0 gap-1">
-                <select className={selectStyle} disabled={busy} value={mapping[i]} onChange={e => {
+                <Select dir="rtl" disabled={busy} value={String(mapping[i])} onValueChange={selected => {
                   setError('')
-                  setMapping(mapping.map((value,j) => i === j ? Number(e.target.value) : value))
+                  setMapping(mapping.map((value,j) => i === j ? Number(selected) : value))
                 }}>
-                  <option value={-1}>{i ? 'وارد نشود' : 'انتخاب ستون'}</option>
-                  {rows[0].map((title,j) => <option value={j} key={j}>{j+1} · {title || 'بدون عنوان'} — {examples[j]?.slice(0,40)}</option>)}
-                </select>
+                  <SelectTrigger aria-label={field.label} className="w-full"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                  <SelectItem value={String(-1)}>{i ? 'وارد نشود' : 'انتخاب ستون'}</SelectItem>
+                  {rows[0].map((title,j) => <SelectItem value={String(j)} key={j}>{j+1} · {title || 'بدون عنوان'} — {examples[j]?.slice(0,40)}</SelectItem>)}
+                </SelectContent>
+                </Select>
                 {mapping[i] >= 0 && <span className="truncate text-xs text-muted-foreground">نمونه‌ ‹ <bdi>{examples[mapping[i]] || 'خالی'}</bdi> ›</span>}
               </span>
             </label>)}

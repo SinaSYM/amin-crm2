@@ -582,7 +582,7 @@ function MemberPanel({target,team,toggle,choose}:{target:string|null;team:boolea
   return (
     <div className="space-y-6" dir="rtl">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-foreground">
             {isViewingOtherAgent ? 'پنل اعضای تیم' : 'پنل کارشناس فروش'}
@@ -596,22 +596,16 @@ function MemberPanel({target,team,toggle,choose}:{target:string|null;team:boolea
           </p>
         </div>
         {currentAgent?.department && ['DEPT_MANAGER','SALES_MANAGER'].includes(currentAgent.role) &&
-          <Button variant="outline" aria-pressed={team} onClick={toggle}>{team?'نمای شخصی':'نمای تیم'}</Button>}
-        {team && currentAgent && <div className="flex flex-col gap-2">
-          <Input aria-label="جستجوی اعضای تیم" placeholder="جستجوی اعضای تیم" value={memberSearch} onChange={e=>setMemberSearch(e.target.value)}/>
-          <div className="flex flex-wrap gap-2 max-h-36 overflow-auto">
-            {availableAgents.filter(a=>a.id!==currentAgent.id && a.department===currentAgent.department &&
-              (currentAgent.role==='DEPT_MANAGER' || a.project_manager_id===currentAgent.id) &&
-              (a.first_name+' '+a.last_name).includes(memberSearch.trim())).map(a=>
-                <Button key={a.id} variant="outline" size="sm" onClick={()=>choose(a.id)}>{a.first_name} {a.last_name} · {roles[a.role]}</Button>)}
-          </div>
-        </div>}
+          <div className="v4-segment crm-switch" role="group" aria-label="نمای پنل">
+            <button className={!team?'active':''} aria-pressed={!team} onClick={()=>team && toggle()}>شخصی</button>
+            <button className={team?'active':''} aria-pressed={team} onClick={()=>!team && toggle()}>تیم</button>
+          </div>}
         {/* Agent Selector for Admin/Manager */}
         {isViewingOtherAgent && availableAgents.length > 0 && (
           <div className="flex items-center gap-2">
-            <span className="text-sm text-muted-foreground">مشاهده پنل:</span>
-            <Select value={currentAgent?.id || ''} onValueChange={choose}>
-              <SelectTrigger className="w-full sm:w-72 min-w-0 border-border dark:border-border focus:ring-foreground/30">
+            <span className="text-sm text-muted-foreground">مشاهده پنل</span>
+            <Select dir="rtl" value={currentAgent?.id || ''} onValueChange={choose}>
+              <SelectTrigger aria-label="انتخاب فرد" className="w-full sm:w-72 min-w-0 border-border dark:border-border focus:ring-foreground/30">
                 <SelectValue placeholder="انتخاب فرد" />
               </SelectTrigger>
               <SelectContent>
@@ -625,6 +619,16 @@ function MemberPanel({target,team,toggle,choose}:{target:string|null;team:boolea
           </div>
         )}
       </div>
+        {team && currentAgent && <div className="space-y-3 rounded-2xl border bg-card p-4">
+          <Input aria-label="جستجوی اعضای تیم" placeholder="جستجوی اعضای تیم" value={memberSearch} onChange={e=>setMemberSearch(e.target.value)}/>
+          <div className="flex flex-wrap gap-2 max-h-36 overflow-auto">
+            {availableAgents.filter(a=>a.id!==currentAgent.id && a.department===currentAgent.department &&
+              (currentAgent.role==='DEPT_MANAGER' || a.project_manager_id===currentAgent.id) &&
+              (a.first_name+' '+a.last_name).includes(memberSearch.trim())).map(a=>
+                <Button key={a.id} variant="outline" size="sm" onClick={()=>choose(a.id)}>{a.first_name} {a.last_name} · {roles[a.role]}</Button>)}
+          </div>
+        </div>}
+
 
       {/* Performance Metrics Section - عملکرد من */}
       <Card className="border-0 shadow-sm overflow-hidden">

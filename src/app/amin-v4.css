@@ -402,3 +402,56 @@ input[type='checkbox'], input[type='radio'] { accent-color: var(--amin-green); }
 @media (max-width: 1100px) { .v4-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }.v4-card { padding: 17px; } }
 @media (max-width: 850px) { .v4-analytics { grid-template-columns: 1fr; }.v4-welcome { flex-wrap: wrap; } }
 @media (max-width: 580px) { .v4-dashboard, .v4-metrics, .v4-analytics { gap: 10px; }.v4-card { padding: 14px; border-radius: 18px; }.v4-metric { padding: 12px; }.v4-metric strong { font-size: 12px; }.v4-chart-head { flex-wrap: wrap; }.v4-welcome { margin: 12px 0 8px; }.v4-tools { width: 100%; }.v4-tools .v4-pill { flex: 1; }.v4-trend { height: 220px; } }
+
+/* Shared CRM menus, including Radix portals outside the page shell */
+:is([data-slot="select-content"], [data-slot="dropdown-menu-content"], [data-slot="dropdown-menu-sub-content"]) {
+  max-width: calc(100vw - 1.5rem);
+  background: var(--amin-card) !important;
+  color: var(--amin-text);
+  border: 1px solid var(--amin-line);
+  border-radius: 16px;
+  box-shadow: 0 10px 32px rgb(0 0 0 / 14%);
+}
+[data-slot="select-content"] {
+  width: max(var(--radix-select-trigger-width), 11rem);
+  max-height: min(22rem, var(--radix-select-content-available-height));
+}
+[data-slot="select-trigger"] [data-slot="select-value"] {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: start;
+}
+:is([data-slot="select-item"], [data-slot^="dropdown-menu-"][role^="menuitem"]) {
+  border-radius: 10px;
+  min-height: 40px;
+  line-height: 1.65;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+[data-slot="select-item"][data-state="checked"] {
+  font-weight: 700;
+  background: var(--amin-side);
+}
+:is([data-slot="select-item"], [data-slot^="dropdown-menu-"][role^="menuitem"])[data-highlighted] {
+  background: var(--amin-hover);
+}
+.crm-switch {
+  width: fit-content;
+  border: 1px solid var(--amin-line);
+}
+.crm-switch button {
+  min-height: 40px;
+  min-width: 5rem;
+  cursor: pointer;
+}
+.crm-switch button.active { box-shadow: 0 1px 4px rgb(0 0 0 / 10%); }
+.crm-switch button:focus-visible { outline: 2px solid var(--amin-blue); }
+@media (max-width: 640px) {
+  .crm-switch { width: 100%; border-radius: 14px; }
+  .crm-switch button { flex: 1; border-radius: 11px; }
+  .crm-switch button, [data-slot="select-item"], [role^="menuitem"] { min-height: 44px; }
+}

@@ -587,9 +587,9 @@ export default function CalendarPage() {
   return (
     <div className="space-y-6" dir="rtl">
       {(taskOwners.length > 1 || ownerFilter !== 'all') && <div className="flex flex-wrap items-center gap-3 rounded-xl border bg-card p-3"><Label htmlFor="calendar-owner">وظایف کدام همکار؟</Label><Select value={ownerFilter} onValueChange={setOwnerFilter} dir="rtl"><SelectTrigger id="calendar-owner" className="w-full sm:w-64"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">همه همکاران</SelectItem>{taskOwners.map(owner => <SelectItem key={owner.id} value={owner.id}>{owner.first_name} {owner.last_name}</SelectItem>)}</SelectContent></Select><p className="text-xs text-muted-foreground">وظیفهٔ جدید برای مسئول انتخاب‌شده ثبت می‌شود. در حالت همه، برای خودتان ثبت می‌شود.</p></div>}
-      <div className="flex gap-2">
-        <Button variant={board?'outline':'default'} aria-pressed={!board} onClick={()=>setBoard(false)}>تقویم</Button>
-        <Button variant={board?'default':'outline'} aria-pressed={board} onClick={()=>setBoard(true)}>برد وظایف</Button>
+      <div className="v4-segment crm-switch" role="group" aria-label="نمای وظایف">
+        <button className={!board?'active':''} aria-pressed={!board} onClick={()=>setBoard(false)}>تقویم</button>
+        <button className={board?'active':''} aria-pressed={board} onClick={()=>setBoard(true)}>برد وظایف</button>
       </div>
       {/* Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -617,6 +617,7 @@ export default function CalendarPage() {
             <span className="hidden sm:inline">وظیفه جدید</span>
             <span className="sm:hidden">وظیفه</span>
           </Button>
+          {!board && <>
           <Button
             variant="outline"
             size="icon"
@@ -642,6 +643,7 @@ export default function CalendarPage() {
           >
             <ChevronLeft className="size-4" />
           </Button>
+          </>}
         </div>
       </div>
 
@@ -669,9 +671,12 @@ export default function CalendarPage() {
                     <p className="text-xs">{t.agent?.first_name} {t.agent?.last_name}</p>
                     <p className={due && due.getTime()<Date.now() && status!=='COMPLETED'?'text-xs font-semibold text-destructive':'text-xs text-muted-foreground'}>{due?.toLocaleString('fa-IR',{dateStyle:'medium',timeStyle:'short'}) || 'تاریخ نامعتبر'}</p>
                     <div className="flex flex-wrap gap-2">
-                      <select aria-label={'وضعیت '+t.title} className="min-h-11 min-w-0 flex-1 rounded-xl border bg-card px-2 text-xs" disabled={!!moving} value={status} onChange={e=>void moveTask(t,e.target.value)}>
-                        {lanes.map(([v,label])=><option key={v} value={v}>{label}</option>)}
-                      </select>
+                      <Select dir="rtl" disabled={!!moving} value={String(status)} onValueChange={selected =>void moveTask(t,selected)}>
+                  <SelectTrigger aria-label={'وضعیت '+t.title} className="flex-1 text-xs"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                        {lanes.map(([v,label])=><SelectItem key={v} value={String(v)}>{label}</SelectItem>)}
+                      </SelectContent>
+                </Select>
                       <Button variant="outline" onClick={()=>openEditTask(t)}>ویرایش</Button>
                     </div>
                   </article>
