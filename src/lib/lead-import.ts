@@ -1,13 +1,13 @@
 export const fields = [
-  { key: 'phone_number', label: 'شماره تماس', aliases: ['موبایل', 'تلفن', 'تلفن همراه', 'شماره موبایل', 'phone', 'mobile', 'شماره همراه'] },
-  { key: 'first_name', label: 'نام', aliases: ['نام کوچک', 'name', 'نام و نام خانوادگی', 'full name'] },
-  { key: 'last_name', label: 'نام خانوادگی', aliases: ['فامیل', 'surname'] },
-  { key: 'source', label: 'منبع', aliases: ['منبع ورود'] },
-  { key: 'notes', label: 'یادداشت', aliases: ['یادداشت‌ها', 'توضیحات', 'note', 'description'] },
+  { key: 'phone_number', label: 'شماره تماس', aliases: ['موبایل', 'تلفن', 'تلفن همراه', 'شماره موبایل', 'phone', 'mobile', 'شماره همراه','همراه','شماره تلفن','شماره تلفن همراه','موبایل اصلی','تلفن اصلی','mobile phone','mobile number','cell phone','cellular','tel','phone 1 value','whatsapp','واتساپ'] },
+  { key: 'first_name', label: 'نام', aliases: ['نام کوچک', 'name', 'نام و نام خانوادگی', 'full name','given name','نام کامل','نام و فامیل','نام مخاطب','نام مشتری','contact name','lead name'] },
+  { key: 'last_name', label: 'نام خانوادگی', aliases: ['فامیل', 'surname','family name','family','نام فامیل'] },
+  { key: 'source', label: 'منبع', aliases: ['منبع ورود','نحوه آشنایی','کانال جذب','منبع جذب','lead source','origin','channel'] },
+  { key: 'notes', label: 'یادداشت', aliases: ['یادداشت‌ها', 'توضیحات', 'note', 'description','comment','comments','remarks','شرح','شرح پیگیری','توضیحات تکمیلی','آخرین یادداشت'] },
 ] as const
 
 function normalizeHeader(text: string) {
-  return text.toLowerCase().replace(/[\s_\u200c-]/g, '').replace(/ي/g, 'ی').replace(/ك/g, 'ک')
+  return text.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '').replace(/ي/g, 'ی').replace(/ك/g, 'ک')
 }
 
 export function matchHeaders(headers: string[]) {
@@ -29,7 +29,7 @@ export function readCsv(text: string) {
   let row: string[] = []
   let value = ''
   let quoted = false
-  const first = text.split(/\r?\n/, 1)[0]
+  const first = text.split(/\r?\n/, 10).find(line => /[,;\t]/.test(line)) || ''
   const separator = first.includes('\t') ? '\t' : first.includes(';') && !first.includes(',') ? ';' : ','
   for (let i = 0; i <= text.length; i++) {
     const char = text[i] ?? '\n'
@@ -51,4 +51,47 @@ export function readCsv(text: string) {
   }
   if (quoted) throw new Error('نقل‌قول‌های فایل CSV کامل نیستند.')
   return rows
+}
+
+// Keep ambiguous matches unselected until the importer chooses a column.
+export function suggestColumns(data: string[][], forcedHeader?: number) {
+  const width = data.reduce((n, row) => Math.max(n, row.length), 0)
+  const aliases = fields.map(f => [f.key, f.label, ...f.aliases].map(normalizeHeader))
+  function classify(value: string) {
+    const name = normalizeHeader(value)
+    const exact = aliases.findIndex(group => group.includes(name))
+    if (exact >= 0) return exact
+    const base = name.replace(/^(?:مشتری|مخاطب|شخص|لید|سرنخ|contact|customer|lead)/, '')
+      .replace(/(?:مشتری|مخاطب|شخص|لید|سرنخ|اصلی|ضروری|الزامی|primary|[1۱])$/, '')
+    return aliases.findIndex(group => group.includes(base))
+  }
+  let header = -1
+  let best = 0
+  for (let i = 0; i < Math.min(20, data.length - 1); i++) {
+    const hits = new Set(data[i].map(classify).filter(n => n >= 0))
+    const score = hits.size + (hits.has(0) ? 3 : 0)
+    if (score > best && (hits.has(0) || hits.size >= 2)) {
+      best = score
+      header = i
+    }
+  }
+  if (forcedHeader !== undefined) header = forcedHeader
+  const headers = Array.from({ length: width }, (_, j) => data[header]?.[j] || '')
+  const sample = data.slice(header + 1, header + 101)
+  const profiles = headers.map((title, j) => {
+    const values = sample.map(row => row[j]).filter(Boolean)
+    const mobiles = values.filter(v => /^09\d{9}$/.test(importPhone(v))).length
+    return { j, field: classify(title), title, mobile: values.length >= 2 && mobiles / values.length >= .85,
+      phone: values.some(v => importPhone(v)) }
+  })
+  const mapping = fields.map((_, i) => {
+    const matches = profiles.filter(p => p.field === i && (i !== 0 || p.phone))
+    if (matches.length === 1) return matches[0].j
+    if (i !== 0) return -1
+    const possible = matches.length ? matches : profiles.filter(p => p.field < 0 &&
+      !/کد|شناسه|ملی|تاریخ|مبلغ|code|price|date|id/i.test(p.title))
+    const mobile = possible.filter(p => p.mobile)
+    return mobile.length === 1 ? mobile[0].j : -1
+  })
+  return { header, headers, mapping, inferred: mapping[0] >= 0 && profiles[mapping[0]].field !== 0 }
 }
