@@ -97,6 +97,7 @@ export async function POST(request: NextRequest) {
           first_name: firstName,
           last_name: lastName,
           phone_number: phone,
+          created_by_name: 'فرم وب‌سایت',
           source: 'website',
           status: LeadStatus.NEW,
           target_course_id: courseId,

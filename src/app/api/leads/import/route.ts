@@ -47,6 +47,8 @@ export async function POST(request: NextRequest) {
       return [{
         line: index + 2,
         lead: {
+          created_by_id: session.user.id,
+        created_by_name: [session.user.firstName, session.user.lastName].join(' ').trim(),
           phone_number, first_name: row[first] || '', last_name: row[last] || '',
           notes: row[notes] || '', source: sources.get(origin) ?? origin,
           department: role === 'ADMIN' ? null : department,

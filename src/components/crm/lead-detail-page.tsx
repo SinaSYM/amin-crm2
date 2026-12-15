@@ -69,6 +69,7 @@ interface Lead {
   status: LeadStatus
   score: number
   notes: string
+  created_by_name?: string | null
   assigned_to_id: string | null
   target_course_id: string | null
   createdAt: string
@@ -590,7 +591,7 @@ export default function LeadDetailPage({ leadId: leadIdProp }: { leadId?: string
                       : 'تخصیص داده نشده'}
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    {lead.assigned_to ? 'کارشناس فروش' : 'هنوز کارشناسی تعیین نشده'}
+                    <span className="block text-xs text-muted-foreground">ثبت‌کننده: {lead.created_by_name || 'نامشخص'}</span>{lead.assigned_to ? 'کارشناس فروش' : 'هنوز کارشناسی تعیین نشده'}
                   </p>
                 </div>
               </div>

@@ -149,6 +149,8 @@ model Lead {
   score            Int        @default(0) // 0-100 lead quality score
   segment          String     @default("NORMAL") // Segment: DORMANT, HIGH_VALUE, NURTURE, ENGAGED
   notes            String     @default("")
+  created_by_id    String?
+  created_by_name  String?
   assigned_to_id   String?
   referred_by_id   String?
   target_course_id String?

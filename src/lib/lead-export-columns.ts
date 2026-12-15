@@ -5,6 +5,7 @@ export const leadExportColumns = [
   { key: 'department', label: 'دپارتمان', width: 22 },
   { key: 'status', label: 'وضعیت', width: 22 },
   { key: 'source', label: 'منبع', width: 19 },
+  { key: 'creator', label: 'ثبت‌کننده', width: 28 },
   { key: 'agent', label: 'کارشناس فروش', width: 26 },
   { key: 'course', label: 'دوره هدف', width: 32 },
   { key: 'interactions', label: 'تعداد تعاملات', width: 18 },

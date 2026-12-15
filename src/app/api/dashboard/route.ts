@@ -16,7 +16,9 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
-        const { searchParams } = request.nextUrl
+    const { searchParams } = request.nextUrl
+    const exporting = searchParams.get('format') === 'xlsx'
+    const detailScope = { lead: leadScope(session.user) }
     const startDateStr = searchParams.get('startDate')
     const endDateStr = searchParams.get('endDate')
     const endExclusive = endDateStr ? new Date(new Date(endDateStr).getTime() + (endDateStr.includes('T') ? 1 : 86400000)) : undefined
@@ -169,8 +171,8 @@ export async function GET(request: NextRequest) {
 
 
     const upcomingFollowups = await db.interaction.findMany({
-      where: upcomingFollowupsWhere,
-      take: 7,
+      where: exporting ? { next_followup_date: { not: null }, ...followupDateFilter, ...detailScope } : upcomingFollowupsWhere,
+      take: exporting ? 50001 : 7,
       orderBy: { next_followup_date: 'asc' },
       include: {
         lead: {
@@ -198,8 +200,8 @@ export async function GET(request: NextRequest) {
 
     // Recent activity (last 10 interactions across all types)
     const recentActivity = await db.interaction.findMany({
-      where: { ...dateFilter, ...interactionWhere },
-      take: 10,
+      where: { ...dateFilter, ...(exporting ? detailScope : interactionWhere) },
+      take: exporting ? 50001 : 10,
       orderBy: { createdAt: 'desc' },
       include: {
         lead: {
@@ -289,6 +291,59 @@ export async function GET(request: NextRequest) {
       { status: 'PAID', count: paidEnrollments },
       { status: 'INSTALLMENT', count: installmentEnrollments },
     ]
+
+    if (exporting) {
+      if (recentActivity.length > 50000 || upcomingFollowups.length > 50000) return NextResponse.json({error:'برای دریافت جزئیات تعاملات بازه کوتاه‌تری انتخاب کنید.'},{status:422})
+      const { makeWorkbook } = await import('@/lib/xlsx')
+      const sheets: Parameters<typeof makeWorkbook>[0] = []
+      const add = (name: string, labels: string[], rows: (string | number | null)[][]) =>
+        sheets.push({name, columns: labels.map(label => ({label, width: label === 'شرح' ? 55 : 26})), rows})
+      const date = new Intl.DateTimeFormat('fa-IR', { timeZone: 'Asia/Tehran', dateStyle: 'short' })
+      const labels: Record<string,string> = {NEW:'جدید',CONTACTED:'تماس گرفته شده',IN_PROGRESS:'در حال پیگیری',CONVERTED:'تبدیل شده',website:'وب‌سایت',manual:'دستی',referral:'معرفی',campaign:'کمپین',instagram:'اینستاگرام'}
+      add('خلاصه عملکرد',['شاخص','مقدار'],[
+        ['از',startDateStr ? date.format(new Date(startDateStr)) : 'ابتدا'],
+        ['تا',endDateStr ? date.format(new Date(endDateStr)) : 'اکنون'],
+        ['کل لیدها',totalLeads],['تبدیل شده',convertedLeads],['نرخ تبدیل',conversionRate+'٪'],
+        ['ثبت‌نام',totalEnrollments],['تعاملات',totalInteractions],['درآمد تخمینی (تومان)',totalRevenue],
+        ['پرداخت کامل',paidEnrollments],['اقساطی',installmentEnrollments],
+        ['کاربران (کل)',totalUsers],['دوره‌ها (کل)',totalCourses]
+      ])
+      const daily = new Map<string,number[]>()
+      const dayKey = new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Tehran'})
+      function countDay(d: Date, index:number) {
+        const key = dayKey.format(d)
+        const counts = daily.get(key) ?? [0,0]
+        counts[index]++
+        daily.set(key,counts)
+      }
+      leadsRaw.forEach(l => countDay(l.createdAt,0))
+      enrollmentDates.forEach(e => countDay(e.enrollment_date,1))
+      add('روند روزانه',['تاریخ','لید','ثبت‌نام'],Array.from(daily.keys()).sort().map(key=>[date.format(new Date(key)),...daily.get(key)!]))
+      add('وضعیت لیدها',['وضعیت','تعداد'],leadStatusDistribution.map(s=>[labels[s.status] ?? s.status,s.count]))
+      add('منابع',['منبع','تعداد'],Object.entries(leadsBySource).map(([k,v])=>[labels[k] ?? k,v]))
+      add('کارشناسان',['نام','لیدهای تخصیص‌یافته','تعاملات'],leadsPerAgent.map(a=>[a.name,a.leadsCount,a.interactionsCount]))
+      add('دوره‌ها',['دوره','لید','ثبت‌نام','درآمد تخمینی (تومان)'],enrollmentsPerCourse.map(c=>[c.title,c.leadsCount,c.enrollmentsCount,c.revenue]))
+      const leads = await db.lead.findMany({
+        where:{...dateFilter,...leadScope(session.user)},orderBy:{createdAt:'desc'},take:50001,
+        select:{first_name:true,last_name:true,phone_number:true,created_by_name:true,createdAt:true,status:true,source:true,
+          assigned_to:{select:{first_name:true,last_name:true}},target_course:{select:{title:true}}}
+      })
+      if(leads.length>50000) return NextResponse.json({error:'بازه را به کمتر از ۵۰ هزار لید محدود کنید.'},{status:422})
+      add('لیدها',['نام','نام خانوادگی','شماره تماس','ثبت‌کننده','کارشناس فعلی','منبع','وضعیت','دوره','تاریخ ثبت'],
+        leads.map(l=>[l.first_name,l.last_name,l.phone_number,l.created_by_name || 'نامشخص',
+          l.assigned_to ? l.assigned_to.first_name+' '+l.assigned_to.last_name : 'بدون کارشناس',
+          labels[l.source] ?? l.source,labels[l.status] ?? l.status,l.target_course?.title ?? null,date.format(l.createdAt)]))
+      add('تعاملات',['لید','کارشناس','تاریخ','نوع تعامل','شرح'],recentActivity.map(f=>[
+        f.lead.first_name+' '+f.lead.last_name,f.agent.first_name+' '+f.agent.last_name,
+        date.format(f.createdAt),f.interaction_type,f.content]))
+      add('پیگیری‌ها',['لید','کارشناس','موعد پیگیری','شرح'],upcomingFollowups.map(f=>[
+        f.lead.first_name+' '+f.lead.last_name,f.agent.first_name+' '+f.agent.last_name,
+        f.next_followup_date ? date.format(f.next_followup_date) : null,f.content]))
+      return new NextResponse(new Uint8Array(makeWorkbook(sheets)),{headers:{
+        'Content-Type':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        'Content-Disposition':'attachment; filename="amin-dashboard.xlsx"','Cache-Control':'private, no-store'
+      }})
+    }
 
     return NextResponse.json({
       totalLeads,

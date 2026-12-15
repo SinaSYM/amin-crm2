@@ -78,6 +78,7 @@ interface User {
   first_name: string
   last_name: string
   phone_number: string
+  email?: string | null
   desired_role?: (typeof SIGNUP_ROLES)[number]
   project_manager_id?: string | null
   role: 'ADMIN' | 'SALES_MANAGER' | 'SALES_AGENT' | 'STUDENT' | 'EDUCATION_OFFICER' | 'FINANCIAL_OFFICER' | 'MENTOR' | 'DEPT_MANAGER' | 'PENDING'
@@ -317,7 +318,7 @@ export default function UsersPage() {
     const q = searchQuery.trim().toLowerCase()
     return users.filter(
       (u) =>
-        u.first_name.toLowerCase().includes(q) ||
+        ([u.first_name, u.last_name].join(' ').toLowerCase().includes(q) || u.email?.toLowerCase().includes(q)) ||
         u.last_name.toLowerCase().includes(q) ||
         u.phone_number.includes(q)
     )
@@ -622,7 +623,7 @@ export default function UsersPage() {
 
       {/* Filter Tabs */}
       <Tabs value={activeTab} onValueChange={setActiveTab}>
-        <TabsList className="bg-muted/40 p-1 gap-1">
+        <TabsList className="bg-muted/40 p-1 gap-1 flex-wrap h-auto max-w-full">
           <TabsTrigger value="all" className="gap-1.5 data-[state=active]:bg-muted/60 data-[state=active]:text-foreground data-[state=active]:shadow-sm">
             همه
             <Badge variant="secondary" className="text-[10px] px-1.5 py-0 ml-1 data-[state=active]:bg-white/20 data-[state=active]:text-white">
@@ -631,6 +632,11 @@ export default function UsersPage() {
           </TabsTrigger>
           {currentUser?.role === 'ADMIN' && (
             <Fragment>
+              {['EDUCATION_OFFICER','FINANCIAL_OFFICER','MENTOR'].map(role => (
+                <TabsTrigger key={role} value={role} className="gap-1.5">
+                  {roleLabels[role]} <Badge variant="secondary">{allUsers.filter(u => u.role === role).length}</Badge>
+                </TabsTrigger>
+              ))}
               <TabsTrigger value="ADMIN" className="gap-1.5 data-[state=active]:bg-muted/60 data-[state=active]:text-foreground data-[state=active]:shadow-sm">
                 <Shield className="size-3" />
                 مدیران کل
@@ -682,7 +688,7 @@ export default function UsersPage() {
           <div className="relative mb-4">
             <Search className="absolute right-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
             <Input
-              placeholder="جستجو بر اساس نام یا شماره تماس..."
+              placeholder="جستجو بر اساس نام، ایمیل یا شماره تماس..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="pr-10 w-full max-w-sm"

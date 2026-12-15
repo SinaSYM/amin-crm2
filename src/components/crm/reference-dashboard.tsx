@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { toast } from 'sonner'
 import { Area, AreaChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { CalendarDays, Download, PieChart as PieIcon, Target, Users, CheckCircle2, TrendingUp, Wallet, Filter } from 'lucide-react'
 import { gregorianToJalali, jalaliToGregorian, parseStoredDate } from '@/lib/persian-date'
@@ -81,13 +82,26 @@ export default function ReferenceDashboard({ legacy }: { legacy: ReactNode }) {
         { title: 'نرخ تبدیل', value: `${fa(data?.conversionRate ?? 0)}٪`, sub: `${fa(data?.convertedLeads ?? 0)} لید تبدیل شده`, icon: TrendingUp, color: 'green' },
         { title: 'درآمد تخمینی', value: fa(data?.totalRevenue ?? 0), sub: 'تومان', icon: Wallet, color: 'purple' },
     ]
-    const exportReport = () => {
-        const csv = '\ufeffبازه,لید,ثبت‌نام\r\n' + trend.map((row) => `${row.label},${row.leads},${row.sales}`).join('\r\n')
-        const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
-        const link = document.createElement('a'); link.href = url; link.download = 'amin-report.csv'; link.click(); URL.revokeObjectURL(url)
+    const [exporting,setExporting] = useState(false)
+    const exportReport = async () => {
+        setExporting(true)
+        try {
+            const params = new URLSearchParams({format:'xlsx',startDate:range.start.toISOString(),endDate:range.end.toISOString()})
+            const response = await fetch('/api/dashboard?'+params)
+            if (!response.ok) throw new Error((await response.json()).error)
+            const url = URL.createObjectURL(await response.blob())
+            const link = document.createElement('a')
+            link.href = url
+            link.download = 'amin-dashboard-'+period+'-'+range.start.toISOString().slice(0,10)+'.xlsx'
+            link.click()
+            setTimeout(()=>URL.revokeObjectURL(url),30000)
+        } catch (e) {
+            toast.error(e instanceof Error && /[آ-ی]/.test(e.message) ? e.message : 'دانلود گزارش انجام نشد. دوباره تلاش کنید.')
+        } finally { setExporting(false) }
     }
+
     return <div className="v4-dashboard" dir="rtl">
-        <section className="v4-welcome v4-row"><div><div className="v4-muted">{new Date().toLocaleDateString('fa-IR', { dateStyle: 'full' })}</div><h1>سلام، {currentUser?.first_name} {currentUser?.last_name}<span style={{ color: 'var(--amin-accent)' }}>.</span></h1><p className="v4-muted">نمای کلی عملکرد فروش و فرصت‌های پیش رو.</p></div><div className="v4-tools"><button className="v4-pill" onClick={() => setPeriod(period === 'week' ? 'month' : period === 'month' ? 'year' : 'week')}><CalendarDays size={18}/>{period === 'week' ? 'هفته جاری' : period === 'month' ? 'ماه جاری' : 'سال جاری'}</button><button className="v4-pill" onClick={exportReport}><Download size={18}/> دریافت گزارش</button></div></section>
+        <section className="v4-welcome v4-row"><div><div className="v4-muted">{new Date().toLocaleDateString('fa-IR', { dateStyle: 'full' })}</div><h1>سلام، {currentUser?.first_name} {currentUser?.last_name}<span style={{ color: 'var(--amin-accent)' }}>.</span></h1><p className="v4-muted">نمای کلی عملکرد فروش و فرصت‌های پیش رو.</p></div><div className="v4-tools"><button className="v4-pill" onClick={() => setPeriod(period === 'week' ? 'month' : period === 'month' ? 'year' : 'week')}><CalendarDays size={18}/>{period === 'week' ? 'هفته جاری' : period === 'month' ? 'ماه جاری' : 'سال جاری'}</button><button className="v4-pill" disabled={loading || exporting} onClick={exportReport}><Download size={18}/> {exporting ? "در حال ساخت…" : "دریافت گزارش"}</button></div></section>
         {invalidTaskCount > 0 && <p role="status" className="text-sm text-muted-foreground">{fa(invalidTaskCount)} وظیفه دارای تاریخ قدیمی نامعتبر است. <button className="underline" onClick={() => setActiveView('calendar')}>اصلاح در تقویم</button></p>}
         {error && <p role="alert">دریافت اطلاعات ناموفق بود. لطفاً صفحه را بازخوانی کنید.</p>}
         <div className="v4-metrics">{metrics.map(({ title, value, sub, icon: Icon, color }) => <article className="v4-card v4-metric" key={title}><div className="v4-row"><strong>{title}</strong><span className={`v4-icon v4-${color}`}><Icon size={19}/></span></div><div className="v4-number">{loading ? '…' : value}</div><span className="v4-muted">{sub}</span></article>)}</div>

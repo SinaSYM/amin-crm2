@@ -54,13 +54,14 @@ export async function GET(request: NextRequest) {
     }
 
     // Build CSV
-    const headers = ['نام', 'نام خانوادگی', 'شماره تماس', 'منبع', 'وضعیت', 'کارشناس فروش', 'دوره هدف', 'تعداد تعاملات', 'تاریخ ثبت', 'یادداشت']
+    const headers = ['نام', 'نام خانوادگی', 'شماره تماس', 'منبع', 'وضعیت', 'ثبت‌کننده', 'کارشناس فروش', 'دوره هدف', 'تعداد تعاملات', 'تاریخ ثبت', 'یادداشت']
     const rows = leads.map((lead) => [
       lead.first_name,
       lead.last_name,
       lead.phone_number,
       sourceLabels[lead.source] || lead.source,
       statusLabels[lead.status] || lead.status,
+      lead.created_by_name || 'نامشخص',
       lead.assigned_to ? `${lead.assigned_to.first_name} ${lead.assigned_to.last_name}` : '—',
       lead.target_course?.title || '—',
       lead._count.interactions.toString(),

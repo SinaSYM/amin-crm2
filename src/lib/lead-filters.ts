@@ -20,6 +20,7 @@ export function filteredLeads(user: AuthedUser, params: URLSearchParams): Prisma
       { first_name: { contains: search } },
       { last_name: { contains: search } },
       { phone_number: { contains: search } },
+      { created_by_name: { contains: search } },
       { notes: { contains: search } },
     ]
   }

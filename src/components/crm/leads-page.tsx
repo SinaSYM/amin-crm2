@@ -81,6 +81,7 @@ interface Lead {
   status: LeadStatus
   notes: string
   score: number
+  created_by_name?: string | null
   assigned_to_id: string | null
   target_course_id: string | null
   createdAt: string
@@ -1029,7 +1030,7 @@ export default function LeadsPage() {
                           <p className="text-muted-foreground">کارشناس</p>
                           <p className="mt-0.5 truncate font-medium">
                             {lead.assigned_to ? `${lead.assigned_to.first_name} ${lead.assigned_to.last_name}` : 'تعیین نشده'}
-                          </p>
+                          </p><span className="block text-xs text-muted-foreground">ثبت‌کننده: {lead.created_by_name || 'نامشخص'}</span>
                         </div>
                         <div>
                           <p className="text-muted-foreground">منبع</p>
@@ -1134,6 +1135,7 @@ export default function LeadsPage() {
                           {lead.assigned_to
                             ? `${lead.assigned_to.first_name} ${lead.assigned_to.last_name}`
                             : '—'}
+<span className="block text-xs text-muted-foreground">ثبت‌کننده: {lead.created_by_name || 'نامشخص'}</span>
                         </TableCell>
                         <TableCell className="text-sm">
                           {lead.target_course?.title || '—'}
@@ -1236,7 +1238,7 @@ export default function LeadsPage() {
                               </div>
                               <div className="flex items-center gap-2">
                                 <Users className="size-3 text-foreground" />
-                                <span>کارشناس: {lead.assigned_to ? `${lead.assigned_to.first_name} ${lead.assigned_to.last_name}` : 'تعیین نشده'}</span>
+                                <span className="block text-xs text-muted-foreground">ثبت‌کننده: {lead.created_by_name || 'نامشخص'}</span><span>کارشناس: {lead.assigned_to ? `${lead.assigned_to.first_name} ${lead.assigned_to.last_name}` : 'تعیین نشده'}</span>
                               </div>
                             </div>
                           </TooltipContent>
@@ -1987,7 +1989,7 @@ export default function LeadsPage() {
                 <div className="space-y-1">
                   <p className="text-xs text-muted-foreground">فروشنده مسئول</p>
                   <p className="font-medium">
-                    {selectedLead.assigned_to
+                    <span className="block text-xs text-muted-foreground">ثبت‌کننده: {selectedLead.created_by_name || 'نامشخص'}</span>{selectedLead.assigned_to
                       ? `${selectedLead.assigned_to.first_name} ${selectedLead.assigned_to.last_name}`
                       : '—'}
                   </p>

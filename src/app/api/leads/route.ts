@@ -156,6 +156,8 @@ export async function POST(request: NextRequest) {
         source: source || 'manual',
         status: status || LeadStatus.NEW,
         notes: notes || '',
+        created_by_id: session.user.id,
+        created_by_name: [session.user.firstName, session.user.lastName].join(' ').trim(),
         assigned_to_id: targetAgentId,
         referred_by_id: referred_by_id,
         target_course_id: target_course_id || null,
