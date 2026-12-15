@@ -161,7 +161,7 @@ async function checkAndSendReminders() {
     const now = new Date()
     const tasks = await prisma.task.findMany({
         where: {
-            status: 'PENDING',
+            status: { in: ['PENDING', 'IN_PROGRESS'] },
             reminder_sent: false,
             reminder_time: { not: null },
             due_date: { lte: new Date(now.getTime() + 24 * 60 * 60 * 1000) },

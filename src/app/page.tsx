@@ -361,7 +361,7 @@ function HomeInner() {
 
   // Sales agents see their own working panel; higher roles review agents' status through it
   const isAgentViewingOwnPanel = currentUser?.role === 'SALES_AGENT'
-  const salesPanelLabel = isAgentViewingOwnPanel ? 'پنل کارشناس فروش' : 'وضعیت کارشناسان فروش'
+  const salesPanelLabel = isAgentViewingOwnPanel ? 'پنل کارشناس فروش' : 'پنل اعضای تیم'
 
   // Filter nav sections based on user role
   const filteredSections = navSections

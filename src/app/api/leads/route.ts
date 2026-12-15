@@ -1,3 +1,4 @@
+import { panelScope } from '@/lib/panel-scope'
 import { invalidDateField, parseCalendarDate } from '@/lib/persian-date'
 import { filteredLeads } from '@/lib/lead-filters'
 import { projectTeam } from '@/lib/crm-scope'
@@ -18,11 +19,14 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
+    const teamId = request.nextUrl.searchParams.get('panelTeam')
+    const team = await panelScope(session.user, teamId)
+    if (teamId && !team) return NextResponse.json({error:'Forbidden'}, {status:403})
     const where = filteredLeads(session.user, request.nextUrl.searchParams)
 
     const leads = await db.lead.findMany({
-      where,
-      orderBy: { createdAt: 'desc' },
+      where: team ? { AND: [where,team.leads] } : where,
+      orderBy: [{ createdAt: 'desc' }, {id:'asc'}],
       include: {
         assigned_to: {
           select: { id: true, first_name: true, last_name: true, role: true },

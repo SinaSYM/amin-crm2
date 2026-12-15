@@ -1,7 +1,7 @@
 import type { Prisma } from '@prisma/client'
 import type { AuthedUser } from '@/lib/auth'
 
-export function projectTeam(user: AuthedUser): Prisma.UserWhereInput {
+export function projectTeam(user: Pick<AuthedUser,'department'|'id'>): Prisma.UserWhereInput {
   return {
     role: 'SALES_AGENT',
     department: user.department ?? { in: [] },
@@ -9,7 +9,7 @@ export function projectTeam(user: AuthedUser): Prisma.UserWhereInput {
   }
 }
 
-export function leadScope(user: AuthedUser): Prisma.LeadWhereInput {
+export function leadScope(user: Pick<AuthedUser,'department'|'id'|'role'>): Prisma.LeadWhereInput {
   if (user.role === 'ADMIN') return {}
   if (user.role === 'SALES_MANAGER') {
     return {

@@ -1,3 +1,4 @@
+import { panelScope } from '@/lib/panel-scope'
 import { invalidDateField, parseCalendarDate } from '@/lib/persian-date'
 import { leadScope, projectTeam } from '@/lib/crm-scope'
 import { db } from '@/lib/db'
@@ -23,6 +24,9 @@ export async function GET(request: NextRequest) {
     const interaction_type = searchParams.get('interaction_type') as InteractionType | null
     const has_followup = searchParams.get('has_followup')
 
+    const teamId = request.nextUrl.searchParams.get('panelTeam')
+    const team = await panelScope(session.user, teamId)
+    if (teamId && !team) return NextResponse.json({error:'Forbidden'}, {status:403})
     const where: Record<string, unknown> = {}
 
     if (lead_id) {
@@ -55,6 +59,7 @@ export async function GET(request: NextRequest) {
       where.next_followup_date = { not: null }
     }
 
+    if (team) where.AND = [{lead:team.leads}]
     const interactions = await db.interaction.findMany({
       where,
       orderBy: { createdAt: 'desc' },

@@ -35,7 +35,7 @@ export default function ReferenceDashboard({ legacy }: { legacy: ReactNode }) {
                 const all: {id:string;title:string;due_date:string;status:string}[] = Array.isArray(rows) ? rows : rows.tasks || []
                 setInvalidTaskCount(all.filter(task => !parseStoredDate(task.due_date)).length)
                 const today = new Date(); today.setHours(0,0,0,0)
-                setTasks(all.filter(task => task.status === 'PENDING' && !!parseStoredDate(task.due_date) && parseStoredDate(task.due_date)! >= today))
+                setTasks(all.filter(task => task.status !== 'COMPLETED' && !!parseStoredDate(task.due_date) && parseStoredDate(task.due_date)! >= today))
             })
             .catch(error => { if (error.name !== 'AbortError') setError(true) })
         return () => controller.abort()

@@ -2,7 +2,7 @@
 import { LeadInteractionComposer, LeadInteractionHistory } from '@/components/crm/lead-interaction-panel'
 import { PersianDateInput } from '@/components/ui/persian-date-input'
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useMemo, useRef, useCallback } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import EmptyState from '@/components/crm/empty-state'
 import {
@@ -148,7 +148,7 @@ function getScoreBadge(score: number) {
   return { className: 'bg-red-100 text-red-800 border-red-200 dark:bg-red-950/40 dark:text-red-400 dark:border-red-800', dotColor: 'bg-red-500', label: 'پایین' }
 }
 
-const ITEMS_PER_PAGE = 10
+
 
 function StatusBadge({ status }: { status: LeadStatus }) {
   const config = statusConfig[status]
@@ -189,6 +189,8 @@ export default function LeadsPage() {
   const [sourceFilter, setSourceFilter] = useState('ALL')
   const [courseFilter, setCourseFilter] = useState('ALL')
   const [agentFilter, setAgentFilter] = useState('ALL')
+  const [pageSize,setPageSize] = useState(10)
+  const [sort,setSort] = useState('new')
   const [currentPage, setCurrentPage] = useState(1)
 
   // Bulk selection state
@@ -318,22 +320,25 @@ export default function LeadsPage() {
     return params
   }, [statusFilter, searchQuery, sourceFilter, courseFilter, agentFilter])
 
+  const requestId = useRef(0)
   const fetchLeads = useCallback(async () => {
+    const request = ++requestId.current
     setLoading(true)
     try {
       const params = leadFilters()
       const res = await fetch(`/api/leads?${params.toString()}`)
       if (res.ok) {
         const data = await res.json()
+        if (request !== requestId.current) return
         setLeads(data)
-        setCurrentPage((page) => Math.min(page, Math.max(1, Math.ceil(data.length / ITEMS_PER_PAGE))))
+        setCurrentPage((page) => Math.min(page, Math.max(1, Math.ceil(data.length / pageSize))))
       }
     } catch {
       toast.error('خطا در دریافت لیدها')
     } finally {
-      setLoading(false)
+      if(request === requestId.current) setLoading(false)
     }
-  }, [leadFilters])
+  }, [leadFilters,pageSize])
 
   // Fetch reference data
   const fetchReferenceData = useCallback(async () => {
@@ -358,10 +363,19 @@ export default function LeadsPage() {
   }, [fetchLeads])
 
   // Pagination
-  const totalPages = Math.ceil(leads.length / ITEMS_PER_PAGE)
-  const paginatedLeads = leads.slice(
-    (currentPage - 1) * ITEMS_PER_PAGE,
-    currentPage * ITEMS_PER_PAGE
+  const totalPages = Math.ceil(leads.length / pageSize)
+  const ordered = useMemo(()=> {
+    const collator = new Intl.Collator('fa',{numeric:true})
+    return [...leads].sort((a,b)=>{
+      if(sort==='name') return collator.compare(a.last_name+' '+a.first_name,b.last_name+' '+b.first_name)
+      if(sort==='score') return b.score-a.score
+      if(sort==='status') return ['NEW','CONTACTED','IN_PROGRESS','CONVERTED'].indexOf(a.status)-['NEW','CONTACTED','IN_PROGRESS','CONVERTED'].indexOf(b.status)
+      return (sort==='old'?1:-1)*a.createdAt.localeCompare(b.createdAt)
+    })
+  },[leads,sort])
+  const paginatedLeads = ordered.slice(
+    (currentPage - 1) * pageSize,
+    currentPage * pageSize
   )
 
   // Reset page when filter changes
@@ -850,13 +864,19 @@ export default function LeadsPage() {
             <div className="relative flex-1">
               <Search className="absolute right-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
               <Input
-                placeholder="جستجو بر اساس نام یا شماره..."
+                placeholder="نام، شماره یا ثبت‌کننده…"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="pr-9"
               />
             </div>
             <div className="flex items-center gap-2 flex-wrap">
+              <select aria-label="مرتب‌سازی لیدها" className="h-11 rounded-xl border bg-card px-3 text-sm" value={sort} onChange={e=>{setSort(e.target.value);setCurrentPage(1)}}>
+                <option value="new">جدیدترین</option><option value="old">قدیمی‌ترین</option><option value="name">نام خانوادگی</option><option value="score">بیشترین امتیاز</option><option value="status">مرحله فروش</option>
+              </select>
+              <select aria-label="تعداد لید در صفحه" className="h-11 rounded-xl border bg-card px-3 text-sm" value={pageSize} onChange={e=>{setPageSize(Number(e.target.value));setCurrentPage(1)}}>
+                {[10,25,50,100].map(n=><option key={n} value={n}>{n.toLocaleString('fa-IR')} در صفحه</option>)}
+              </select>
               <Filter className="size-4 text-muted-foreground" /><Select value={sourceFilter} onValueChange={setSourceFilter}><SelectTrigger aria-label="منبع ورود" className="w-full sm:w-48"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="ALL">همه · منبع ورود</SelectItem>{Array.from(new Set([...sourceOptions.map(o => o.value), ...leads.map(l => l.source)])).map(value => <SelectItem key={value} value={value}>{sourceLabels[value] || value}</SelectItem>)}</SelectContent></Select><Select value={courseFilter} onValueChange={setCourseFilter}><SelectTrigger aria-label="دوره هدف" className="w-full sm:w-48"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="ALL">همه · دوره هدف</SelectItem>{courses.map(course => <SelectItem key={course.id} value={course.id}>{course.title}</SelectItem>)}</SelectContent></Select><Select value={agentFilter} onValueChange={setAgentFilter}><SelectTrigger aria-label="کارشناس" className="w-full sm:w-48"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="ALL">همه · کارشناس</SelectItem>{agents.map(agent => <SelectItem key={agent.id} value={agent.id}>{agent.first_name} {agent.last_name}</SelectItem>)}</SelectContent></Select>
               {statusFilters.map((filter) => (
                 <Button
@@ -1042,7 +1062,7 @@ export default function LeadsPage() {
                         </div>
                       </div>
                       <div className="mt-3 flex items-center justify-between border-t border-border/60 pt-2">
-                        <span className="text-[11px] text-muted-foreground">{(currentPage - 1) * ITEMS_PER_PAGE + index + 1} از {leads.length}</span>
+                        <span className="text-[11px] text-muted-foreground">{(currentPage - 1) * pageSize + index + 1} از {leads.length}</span>
                         <div className="flex items-center gap-1">
                           <Button variant="ghost" size="sm" onClick={() => handleOpenDetail(lead)} className="h-9 gap-1.5 px-2.5 text-xs">
                             <Eye className="size-4" /> جزئیات
@@ -1112,7 +1132,7 @@ export default function LeadsPage() {
                         </TableCell>
                         <TableCell className="text-center">
                           <span className="inline-flex items-center justify-center size-6 rounded-md bg-muted/60 text-muted-foreground text-xs font-medium">
-                            {(currentPage - 1) * ITEMS_PER_PAGE + index + 1}
+                            {(currentPage - 1) * pageSize + index + 1}
                           </span>
                         </TableCell>
                         <TableCell className="font-medium">
@@ -1254,8 +1274,8 @@ export default function LeadsPage() {
               {totalPages > 1 && (
                 <div className="flex items-center justify-between mt-4 pt-4 border-t">
                   <p className="text-sm text-muted-foreground">
-                    نمایش {(currentPage - 1) * ITEMS_PER_PAGE + 1} تا{' '}
-                    {Math.min(currentPage * ITEMS_PER_PAGE, leads.length)} از {leads.length}
+                    نمایش {(currentPage - 1) * pageSize + 1} تا{' '}
+                    {Math.min(currentPage * pageSize, leads.length)} از {leads.length}
                   </p>
                   <div className="flex items-center gap-2">
                     <Button

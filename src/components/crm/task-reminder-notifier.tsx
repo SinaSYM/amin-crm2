@@ -68,7 +68,7 @@ export default function TaskReminderNotifier() {
 
       for (const t of json as TaskLike[]) {
         if (!t || typeof t.id !== 'string') continue
-        if (t.status !== 'PENDING') continue
+        if (t.status === 'COMPLETED') continue
         if (stored.has(t.id) || alertedRef.current.has(t.id)) continue
 
         const due = new Date(t.due_date)

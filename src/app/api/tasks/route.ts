@@ -1,3 +1,4 @@
+import { panelScope } from '@/lib/panel-scope'
 import { invalidDateField, parseCalendarDate } from '@/lib/persian-date'
 import { leadScope, projectTeam } from '@/lib/crm-scope'
 import { db } from '@/lib/db'
@@ -16,6 +17,9 @@ export async function GET(request: NextRequest) {
     const agentId = searchParams.get('agent_id')
     const status = searchParams.get('status')
 
+    const teamId = request.nextUrl.searchParams.get('panelTeam')
+    const team = await panelScope(session.user, teamId)
+    if (teamId && !team) return NextResponse.json({error:'Forbidden'}, {status:403})
     const where: Record<string, unknown> = {}
 
     // Sales Agents can only see their own tasks
@@ -47,6 +51,7 @@ export async function GET(request: NextRequest) {
       where.status = status
     }
 
+    if (team) where.AND = [{agent:team.members},{OR:[{lead_id:null},{lead:team.leads}]}]
     const tasks = await db.task.findMany({
       where,
       orderBy: { due_date: 'asc' },

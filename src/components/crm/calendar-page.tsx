@@ -126,6 +126,20 @@ export default function CalendarPage() {
   const [loading, setLoading] = useState(true)
   const loadedOnce = useRef(false)
   const [events, setEvents] = useState<FollowupEvent[]>([])
+  const [board,setBoard] = useState(false)
+  const [query,setQuery] = useState('')
+  const [moving,setMoving] = useState('')
+  const lanes = [['PENDING','برای انجام','var(--amin-gold)'],['IN_PROGRESS','در حال انجام','var(--amin-blue)'],['COMPLETED','انجام شده','var(--amin-green)']]
+  async function moveTask(task:TaskEvent,status:string) {
+    if(moving || task.status===status) return
+    setMoving(task.id)
+    try {
+      const res=await fetch('/api/tasks/'+task.id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({status})})
+      if(!res.ok) throw Error()
+      setTasks(list=>list.map(t=>t.id===task.id?{...t,status}:t))
+      toast.success('وضعیت وظیفه ذخیره شد')
+    } catch {toast.error('تغییر وضعیت ذخیره نشد')} finally {setMoving('')}
+  }
   const [tasks, setTasks] = useState<TaskEvent[]>([])
   const [ownerFilter, setOwnerFilter] = useState('all')
   const taskOwners = useMemo(() => Array.from(new Map(tasks.filter(task => task.agent).map(task => [task.agent!.id, task.agent!])).values()), [tasks])
@@ -392,7 +406,7 @@ export default function CalendarPage() {
   const upcomingTasks = useMemo(() => {
     const now = new Date(); now.setHours(0, 0, 0, 0)
     return visibleTasks
-      .filter(t => t.status === 'PENDING' && !!parseStoredDate(t.due_date) && parseStoredDate(t.due_date)! >= now)
+      .filter(t => t.status !== 'COMPLETED' && !!parseStoredDate(t.due_date) && parseStoredDate(t.due_date)! >= now)
       .sort((a, b) => new Date(a.due_date).getTime() - new Date(b.due_date).getTime())
       .slice(0, 10)
   }, [visibleTasks])
@@ -432,10 +446,11 @@ export default function CalendarPage() {
       const reminderMap: Record<string, number | null> = { 'none': null, '15': 15, '60': 60, '1440': 1440 }
       const body: Record<string, unknown> = {
         title: taskTitle.trim(),
-        description: taskDesc.trim() || null,
+        description: taskDesc.trim(),
         due_date: dueDate.toISOString(),
         reminder_time: reminderMap[taskReminder] ?? null,
       }
+      if (!editingTaskId && ownerFilter !== 'all') body.agent_id = ownerFilter
       if (!editingTaskId && taskLeadId && taskLeadId !== 'none') body.lead_id = taskLeadId
       const res = await fetch(editingTaskId ? `/api/tasks/${editingTaskId}` : '/api/tasks', {
         method: editingTaskId ? 'PUT' : 'POST',
@@ -461,10 +476,10 @@ export default function CalendarPage() {
       const res = await fetch(`/api/tasks/${task.id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ status: task.status === 'PENDING' ? 'COMPLETED' : 'PENDING' }),
+        body: JSON.stringify({ status: task.status !== 'COMPLETED' ? 'COMPLETED' : 'PENDING' }),
       })
       if (!res.ok) throw new Error()
-      toast.success(task.status === 'PENDING' ? 'وظیفه تکمیل شد' : 'وضعیت تغییر کرد')
+      toast.success(task.status !== 'COMPLETED' ? 'وظیفه تکمیل شد' : 'وضعیت تغییر کرد')
       fetchData()
     } catch { toast.error('خطا در بروزرسانی') }
   }
@@ -571,22 +586,26 @@ export default function CalendarPage() {
 
   return (
     <div className="space-y-6" dir="rtl">
-      {taskOwners.length > 1 && <div className="flex flex-wrap items-center gap-3 rounded-xl border bg-card p-3"><Label htmlFor="calendar-owner">وظایف کدام همکار؟</Label><Select value={ownerFilter} onValueChange={setOwnerFilter} dir="rtl"><SelectTrigger id="calendar-owner" className="w-full sm:w-64"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">همه همکاران</SelectItem>{taskOwners.map(owner => <SelectItem key={owner.id} value={owner.id}>{owner.first_name} {owner.last_name}</SelectItem>)}</SelectContent></Select><p className="text-xs text-muted-foreground">فیلتر مسئول فقط روی وظایف اعمال می‌شود.</p></div>}
+      {(taskOwners.length > 1 || ownerFilter !== 'all') && <div className="flex flex-wrap items-center gap-3 rounded-xl border bg-card p-3"><Label htmlFor="calendar-owner">وظایف کدام همکار؟</Label><Select value={ownerFilter} onValueChange={setOwnerFilter} dir="rtl"><SelectTrigger id="calendar-owner" className="w-full sm:w-64"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">همه همکاران</SelectItem>{taskOwners.map(owner => <SelectItem key={owner.id} value={owner.id}>{owner.first_name} {owner.last_name}</SelectItem>)}</SelectContent></Select><p className="text-xs text-muted-foreground">وظیفهٔ جدید برای مسئول انتخاب‌شده ثبت می‌شود. در حالت همه، برای خودتان ثبت می‌شود.</p></div>}
+      <div className="flex gap-2">
+        <Button variant={board?'outline':'default'} aria-pressed={!board} onClick={()=>setBoard(false)}>تقویم</Button>
+        <Button variant={board?'default':'outline'} aria-pressed={board} onClick={()=>setBoard(true)}>برد وظایف</Button>
+      </div>
       {/* Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold text-foreground flex items-center gap-2">
             <CalendarDays className="size-6 text-foreground" />
-            تقویم پیگیری‌ها
+            {board?'برد وظایف':'تقویم پیگیری‌ها'}
           </h1>
           <p className="text-sm text-muted-foreground mt-1">
-            مشاهده پیگیری‌های پیش‌رو در تقویم شمسی
+            {board?'کارت را جابه‌جا کنید یا وضعیت را از منوی کارت تغییر دهید.':'مشاهده پیگیری‌های پیش‌رو در تقویم شمسی'}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Button
             onClick={() => {
-              if (selectedDay) {
+              if (!board && selectedDay) {
                 openCreateDialog({ jy: selectedDay[0], jm: selectedDay[1], jd: selectedDay[2], gregorian: new Date() })
               } else {
                 openCreateDialog(today)
@@ -626,7 +645,43 @@ export default function CalendarPage() {
         </div>
       </div>
 
-      {/* Calendar + Side Panel Layout */}
+      {board ? <section className="space-y-4">
+        <Input aria-label="جستجوی وظایف" placeholder="جستجو در عنوان، توضیحات، مسئول یا لید…" value={query} onChange={e=>setQuery(e.target.value)} />
+        <div className="grid items-start gap-4 md:grid-cols-3">
+          {lanes.map(([status,title,color])=>{
+            const cards=visibleTasks.filter(t => (t.status===status || (status==='PENDING' && !['COMPLETED','IN_PROGRESS'].includes(t.status))) &&
+              [t.title,t.description,t.agent?.first_name,t.agent?.last_name,t.lead?.first_name,t.lead?.last_name].join(' ').toLowerCase().includes(query.trim().toLowerCase()))
+            return <section key={status} aria-label={title} onDragOver={e=>e.preventDefault()} onDrop={e=>{
+              e.preventDefault()
+              const task=visibleTasks.find(t=>t.id===e.dataTransfer.getData('application/x-crm-task'))
+              if(task) void moveTask(task,status)
+            }} className="min-w-0 space-y-3 rounded-2xl border p-3" style={{background:'color-mix(in srgb, '+color+' 8%, var(--card))'}}>
+              <h2 className="flex items-center gap-2 text-sm font-bold"><span className="size-3 rounded-full" style={{background:color}}/>{title}<span className="ms-auto rounded-lg bg-card px-2 py-1">{cards.length.toLocaleString('fa-IR')}</span></h2>
+              <div className="max-h-[62vh] space-y-3 overflow-y-auto p-1">
+                {!cards.length && <p className="rounded-xl border border-dashed p-6 text-center text-xs text-muted-foreground">وظیفه‌ای در این ستون نیست</p>}
+                {cards.map(t=>{
+                  const due=parseStoredDate(t.due_date)
+                  return <article key={t.id} draggable={!moving} onDragStart={e=>e.dataTransfer.setData('application/x-crm-task',t.id)}
+                    className="space-y-3 rounded-xl border bg-card p-4 shadow-sm transition-shadow hover:shadow-md [overflow-wrap:anywhere]">
+                    <button className="w-full cursor-pointer text-start text-sm font-bold hover:underline" onClick={()=>openEditTask(t)}>{t.title}</button>
+                    {t.description && <p className="line-clamp-3 whitespace-pre-wrap text-xs leading-6 text-muted-foreground">{t.description}</p>}
+                    {t.lead && <p className="text-xs">لید · {t.lead.first_name} {t.lead.last_name}</p>}
+                    <p className="text-xs">{t.agent?.first_name} {t.agent?.last_name}</p>
+                    <p className={due && due.getTime()<Date.now() && status!=='COMPLETED'?'text-xs font-semibold text-destructive':'text-xs text-muted-foreground'}>{due?.toLocaleString('fa-IR',{dateStyle:'medium',timeStyle:'short'}) || 'تاریخ نامعتبر'}</p>
+                    <div className="flex flex-wrap gap-2">
+                      <select aria-label={'وضعیت '+t.title} className="min-h-11 min-w-0 flex-1 rounded-xl border bg-card px-2 text-xs" disabled={!!moving} value={status} onChange={e=>void moveTask(t,e.target.value)}>
+                        {lanes.map(([v,label])=><option key={v} value={v}>{label}</option>)}
+                      </select>
+                      <Button variant="outline" onClick={()=>openEditTask(t)}>ویرایش</Button>
+                    </div>
+                  </article>
+                })}
+              </div>
+            </section>
+          })}
+        </div>
+      </section> : <>
+
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
         {/* Calendar Grid */}
         <Card className="lg:col-span-3">
@@ -939,6 +994,7 @@ export default function CalendarPage() {
         </Card>
       )}
 
+      </>}
       {/* Create Task Dialog */}
       <Dialog open={createDialogOpen} onOpenChange={setCreateDialogOpen}>
         <DialogContent className="!bg-background sm:max-w-lg max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-2xl p-5 sm:p-6" dir="rtl">

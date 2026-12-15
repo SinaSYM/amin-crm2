@@ -184,7 +184,7 @@ function getRelativeTime(dateStr: string): string {
 const USERS_PER_PAGE = 10
 
 export default function UsersPage() {
-  const { currentUser } = useCRMStore()
+  const { currentUser, openPanel } = useCRMStore()
 
   const [users, setUsers] = useState<User[]>([])
   const [allUsers, setAllUsers] = useState<User[]>([])
@@ -781,6 +781,8 @@ export default function UsersPage() {
                                 <p className="text-[10px] text-muted-foreground mt-0.5">
                                   آخرین فعالیت: {getRelativeTime(user.updatedAt)}
                                 </p>
+                                {user.role !== 'PENDING' && ['ADMIN','DEPT_MANAGER','SALES_MANAGER'].includes(currentUser?.role || '') &&
+                                  <Button variant="outline" size="sm" className="mt-2" onClick={() => openPanel(user.id)}>مشاهده پنل</Button>}
                               </div>
                             </div>
                           </TableCell>

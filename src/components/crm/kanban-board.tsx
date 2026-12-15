@@ -376,6 +376,7 @@ function KanbanColumn({
   onChangeStatus: (lead: Lead, newStatus: LeadStatus) => void
   onLogCall: (lead: Lead) => void
 }) {
+  const [limit,setLimit] = useState(20)
   const config = COLUMN_CONFIG[status]
   const Icon = config.icon
 
@@ -402,13 +403,13 @@ function KanbanColumn({
         {/* Cards Area */}
         <div className={`${config.columnBg} flex-1 p-2`}>
           <SortableContext
-            items={leads.map((l) => l.id)}
+            items={leads.slice(0,limit).map((l) => l.id)}
             strategy={verticalListSortingStrategy}
           >
             <div className="max-h-[calc(100vh-320px)] overflow-y-auto pr-2">
               <div className="space-y-2 p-1 min-h-[80px]">
                 <AnimatePresence mode="popLayout">
-                  {leads.map((lead) => (
+                  {leads.slice(0,limit).map((lead) => (
                     <SortableLeadCard
                       key={lead.id}
                       lead={lead}
@@ -419,6 +420,7 @@ function KanbanColumn({
                   ))}
                 </AnimatePresence>
 
+                {leads.length > limit && <Button className="w-full" variant="outline" onClick={()=>setLimit(n=>n+20)}>نمایش بیشتر ({leads.length-limit} باقی‌مانده)</Button>}
                 {leads.length === 0 && (
                   <motion.div
                     initial={{ opacity: 0 }}

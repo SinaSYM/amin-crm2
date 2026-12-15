@@ -50,7 +50,10 @@ async function parseUpdateData(body: Record<string, unknown>): Promise<{ data: R
   const { status, title, description, due_date, reminder_time } = body
   const data: Record<string, unknown> = {}
 
-  if (status !== undefined) data.status = status
+  if (status !== undefined) {
+    if (typeof status !== 'string' || !['PENDING','IN_PROGRESS','COMPLETED'].includes(status)) return {data,error:'Invalid task status'}
+    data.status = status
+  }
   if (title !== undefined) data.title = title
   if (description !== undefined) data.description = description
   if (due_date !== undefined) {

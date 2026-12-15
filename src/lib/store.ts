@@ -12,6 +12,8 @@ export interface CurrentUser {
 }
 
 interface CRMStore {
+  panelUserId: string | null
+  openPanel: (id:string) => void
   activeView: ActiveView
   setActiveView: (view: ActiveView) => void
   sidebarOpen: boolean
@@ -31,8 +33,10 @@ interface CRMStore {
 export const useCRMStore = create<CRMStore>()(
   persist(
     (set) => ({
+      panelUserId: null,
+      openPanel: id => set({panelUserId:id, activeView:'sales-panel'}),
       activeView: 'dashboard',
-      setActiveView: (view) => set({ activeView: view }),
+      setActiveView: (view) => set({ activeView: view, panelUserId: null }),
       sidebarOpen: typeof window !== 'undefined' ? window.innerWidth >= 1024 : false,
       setSidebarOpen: (open) => set({ sidebarOpen: open }),
       currentUser: null,

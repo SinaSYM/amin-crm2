@@ -44,6 +44,8 @@ interface User {
   first_name: string
   last_name: string
   role: string
+  project_manager_id?: string | null
+  department?: string | null
 }
 
 interface Course {
@@ -142,7 +144,17 @@ function formatDateTime(dateStr: string) {
   }
 }
 
+const roles: Record<string,string> = {ADMIN:'مدیر کل',DEPT_MANAGER:'مدیر دپارتمان',SALES_MANAGER:'مدیر پروژه',SALES_AGENT:'کارشناس فروش',STUDENT:'دانش‌پذیر',MENTOR:'منتور',EDUCATION_OFFICER:'آموزش',FINANCIAL_OFFICER:'مالی'}
 export default function SalesPanel() {
+  const {panelUserId,openPanel} = useCRMStore()
+  const [team,setTeam] = useState(false)
+  return <MemberPanel key={String(panelUserId)+team} target={panelUserId} team={team} toggle={() => setTeam(!team)}
+    choose={id=>{setTeam(false);openPanel(id)}} />
+}
+function MemberPanel({target,team,toggle,choose}:{target:string|null;team:boolean;toggle:()=>void;choose:(id:string)=>void}) {
+  const [memberSearch,setMemberSearch] = useState('')
+  const [limit,setLimit] = useState(20)
+
   // Data
   const { currentUser } = useCRMStore()
   const [leads, setLeads] = useState<Lead[]>([])
@@ -188,14 +200,14 @@ export default function SalesPanel() {
   // Fetch tasks for agent
   const fetchTasks = useCallback(async (agentId: string) => {
     try {
-      const res = await fetch(`/api/tasks?agent_id=${agentId}`)
+      const res = await fetch(`/api/tasks?${team?'panelTeam':'agent_id'}=${agentId}`)
       if (res.ok) {
         setTasks(await res.json())
       }
     } catch {
       // silent
     }
-  }, [])
+  }, [team])
 
   // Fetch AI Coaching suggestions
   const handleFetchCoaching = async (leadId: string) => {
@@ -221,7 +233,7 @@ export default function SalesPanel() {
 
   // Toggle Task Status
   const handleToggleTaskStatus = async (taskId: string, currentStatus: string) => {
-    const nextStatus = currentStatus === 'PENDING' ? 'COMPLETED' : 'PENDING'
+    const nextStatus = currentStatus !== 'COMPLETED' ? 'COMPLETED' : 'PENDING'
     try {
       const res = await fetch(`/api/tasks/${taskId}`, {
         method: 'PATCH',
@@ -310,27 +322,29 @@ export default function SalesPanel() {
         })
         return currentUser.id
       }
-      // Otherwise, fetch all SALES_AGENTs and default to first
-      const res = await fetch('/api/users?role=SALES_AGENT')
+      // The users endpoint limits choices to the viewer’s permitted scope.
+      const res = await fetch('/api/users')
       if (res.ok) {
         const agents: User[] = await res.json()
+        agents.sort((a,b)=>a.last_name.localeCompare(b.last_name,'fa'))
         setAvailableAgents(agents)
         if (agents.length > 0) {
-          setCurrentAgent(agents[0])
-          return agents[0].id
+          const selected = agents.find(a=>a.id===target) ?? agents[0]
+          setCurrentAgent(selected)
+          return selected.id
         }
       }
     } catch {
       // silent
     }
     return null
-  }, [currentUser])
+  }, [currentUser,target])
 
   // Fetch leads for agent
   const fetchLeads = useCallback(async (agentId: string) => {
     setLoading(true)
     try {
-      const res = await fetch(`/api/leads?assigned_to_id=${agentId}`)
+      const res = await fetch(`/api/leads?${team?'panelTeam':'assigned_to_id'}=${agentId}`)
       if (res.ok) {
         const data: Lead[] = await res.json()
         setLeads(data)
@@ -340,12 +354,12 @@ export default function SalesPanel() {
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [team])
 
   // Fetch all interactions for agent
   const fetchInteractions = useCallback(async (agentId: string) => {
     try {
-      const res = await fetch(`/api/interactions?agent_id=${agentId}`)
+      const res = await fetch(`/api/interactions?${team?'panelTeam':'agent_id'}=${agentId}`)
       if (res.ok) {
         const data: Interaction[] = await res.json()
         setInteractions(data)
@@ -353,7 +367,7 @@ export default function SalesPanel() {
     } catch {
       // silent
     }
-  }, [])
+  }, [team])
 
   // Fetch courses
   const fetchCourses = useCallback(async () => {
@@ -378,6 +392,7 @@ export default function SalesPanel() {
           fetchTasks(agentId),
         ])
       }
+      else setLoading(false)
       await fetchCourses()
     }
     init()
@@ -495,18 +510,7 @@ export default function SalesPanel() {
   }
 
   // Switch to a different agent (for admin/manager)
-  const handleAgentSwitch = useCallback(async (agentId: string) => {
-    const agent = availableAgents.find((a) => a.id === agentId)
-    if (agent) {
-      setCurrentAgent(agent)
-      setLoading(true)
-      await Promise.all([
-        fetchLeads(agentId),
-        fetchInteractions(agentId),
-        fetchTasks(agentId),
-      ])
-    }
-  }, [availableAgents, fetchLeads, fetchInteractions, fetchTasks])
+
 
   // Stats
   const myLeadsCount = leads.length
@@ -542,7 +546,7 @@ export default function SalesPanel() {
 
   const statsCards = [
     {
-      title: isViewingOtherAgent ? 'لیدهای کارشناس' : 'لیدهای من',
+      title: isViewingOtherAgent ? 'لیدهای پنل' : 'لیدهای من',
       value: myLeadsCount,
       icon: Users,
       color: 'text-foreground',
@@ -581,28 +585,39 @@ export default function SalesPanel() {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-foreground">
-            {isViewingOtherAgent ? 'وضعیت کارشناسان فروش' : 'پنل کارشناس فروش'}
+            {isViewingOtherAgent ? 'پنل اعضای تیم' : 'پنل کارشناس فروش'}
           </h1>
           <p className="text-sm text-muted-foreground mt-1">
             {currentAgent
               ? isViewingOtherAgent
-                ? `مشاهده پنل ${currentAgent.first_name} ${currentAgent.last_name}`
+                ? `مشاهده پنل ${currentAgent.first_name} ${currentAgent.last_name} · ${roles[currentAgent.role]} · ${team?'تیم':'شخصی'}`
                 : `خوش آمدید، ${currentAgent.first_name} ${currentAgent.last_name}`
               : 'در حال بارگذاری...'}
           </p>
         </div>
+        {currentAgent?.department && ['DEPT_MANAGER','SALES_MANAGER'].includes(currentAgent.role) &&
+          <Button variant="outline" aria-pressed={team} onClick={toggle}>{team?'نمای شخصی':'نمای تیم'}</Button>}
+        {team && currentAgent && <div className="flex flex-col gap-2">
+          <Input aria-label="جستجوی اعضای تیم" placeholder="جستجوی اعضای تیم" value={memberSearch} onChange={e=>setMemberSearch(e.target.value)}/>
+          <div className="flex flex-wrap gap-2 max-h-36 overflow-auto">
+            {availableAgents.filter(a=>a.id!==currentAgent.id && a.department===currentAgent.department &&
+              (currentAgent.role==='DEPT_MANAGER' || a.project_manager_id===currentAgent.id) &&
+              (a.first_name+' '+a.last_name).includes(memberSearch.trim())).map(a=>
+                <Button key={a.id} variant="outline" size="sm" onClick={()=>choose(a.id)}>{a.first_name} {a.last_name} · {roles[a.role]}</Button>)}
+          </div>
+        </div>}
         {/* Agent Selector for Admin/Manager */}
         {isViewingOtherAgent && availableAgents.length > 0 && (
           <div className="flex items-center gap-2">
             <span className="text-sm text-muted-foreground">مشاهده پنل:</span>
-            <Select value={currentAgent?.id || ''} onValueChange={handleAgentSwitch}>
-              <SelectTrigger className="w-52 border-border dark:border-border focus:ring-foreground/30">
-                <SelectValue placeholder="انتخاب کارشناس" />
+            <Select value={currentAgent?.id || ''} onValueChange={choose}>
+              <SelectTrigger className="w-full sm:w-72 min-w-0 border-border dark:border-border focus:ring-foreground/30">
+                <SelectValue placeholder="انتخاب فرد" />
               </SelectTrigger>
               <SelectContent>
                 {availableAgents.map((agent) => (
                   <SelectItem key={agent.id} value={agent.id}>
-                    {agent.first_name} {agent.last_name}
+                    {agent.first_name} {agent.last_name} · {roles[agent.role]}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -617,7 +632,7 @@ export default function SalesPanel() {
         <CardHeader className="pb-2">
           <CardTitle className="text-lg flex items-center gap-2">
             <TrendingUp className="size-5 text-foreground" />
-            {isViewingOtherAgent ? 'عملکرد کارشناس' : 'عملکرد من'}
+            {isViewingOtherAgent ? 'عملکرد' : 'عملکرد من'}
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -721,18 +736,19 @@ export default function SalesPanel() {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            {isViewingOtherAgent ? 'لیدهای کارشناس' : 'لیدهای من'}
+            {isViewingOtherAgent ? 'لیدهای پنل' : 'لیدهای من'}
             <Badge variant="secondary" className="text-xs">
               {leads.length}
             </Badge>
           </CardTitle>
           <CardDescription>
             {isViewingOtherAgent
-              ? 'لیست لیدهای اختصاص داده شده به این کارشناس'
+              ? 'لیدهای محدوده انتخاب‌شده'
               : 'لیست لیدهای اختصاص داده شده به شما'}
           </CardDescription>
         </CardHeader>
         <CardContent>
+          {leads.length > limit && <Button variant="outline" onClick={()=>setLimit(n=>n+20)}>نمایش بیشتر ({limit} از {leads.length})</Button>}
           {loading ? (
             <div className="space-y-4">
               {Array.from({ length: 4 }).map((_, i) => (
@@ -757,7 +773,7 @@ export default function SalesPanel() {
           ) : (
             <div className="space-y-2">
               <AnimatePresence mode="popLayout">
-                {leads.map((lead) => (
+                {leads.slice(0,limit).map((lead) => (
                   <motion.div
                     key={lead.id}
                     initial={{ opacity: 0 }}
@@ -1129,7 +1145,7 @@ export default function SalesPanel() {
                       </button>
                       <div className="flex-1 min-w-0">
                         <span className={`text-sm font-medium ${isCompleted ? 'line-through text-muted-foreground' : 'text-foreground'}`}>
-                          {task.title}
+                          {task.title}{team && task.agent && <small className="block">{task.agent.first_name} {task.agent.last_name}</small>}
                         </span>
                         {task.description && (
                           <p className="text-xs text-muted-foreground mt-0.5">{task.description}</p>
