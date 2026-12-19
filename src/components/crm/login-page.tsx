@@ -95,6 +95,7 @@ export default function LoginPage({ initialResetToken }: { initialResetToken?: s
   const handleRegister = async (e?: React.FormEvent) => {
     if (e) e.preventDefault()
 
+    if (regLoading) return
     if (!regFirstName.trim() || !regLastName.trim()) {
       toast.error('لطفاً نام و نام خانوادگی را وارد کنید'); return
     }
@@ -133,15 +134,23 @@ export default function LoginPage({ initialResetToken }: { initialResetToken?: s
       })
       if (!res.ok) {
         const err = await res.json().catch(() => ({}))
-        setRegLoading(false)
         toast.error(err.error || 'خطا در ثبت‌نام')
         return
       }
+      setRegPassword('')
+      setRegPasswordConfirm('')
+      setRegFirstName('')
+      setRegLastName('')
+      setRegEmail('')
+      setRegPhone('')
+      setRegRole('SALES_AGENT')
+      setRegDepartment('MANAGEMENT')
       setRegSuccess(true)
-      toast.success('ثبت‌نام با موفقیت انجام شد!')
+      toast.success('درخواست عضویت برای مدیر کل ارسال شد')
     } catch {
-      setRegLoading(false)
       toast.error('ارتباط با سرور برقرار نشد')
+    } finally {
+      setRegLoading(false)
     }
   }
 
@@ -339,14 +348,15 @@ export default function LoginPage({ initialResetToken }: { initialResetToken?: s
                   {/* Register link */}
                   <div className="text-center mt-6">
                     <SeparatorLine />
-                    <button
+                    <Button
+                      variant="outline"
                       type="button"
                       onClick={() => { setMode('register'); setRegSuccess(false) }}
-                      className="mt-4 w-full flex items-center justify-center gap-2 rounded-full border border-border bg-secondary px-4 py-3 text-xs font-semibold text-foreground transition-colors hover:bg-accent"
+                      className="mt-4 h-11 w-full gap-2 text-sm font-semibold"
                     >
                       <UserPlus className="size-4" />
                       ثبت‌نام کاربر جدید
-                    </button>
+                    </Button>
                   </div>
                 </>
               )}

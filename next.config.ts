@@ -10,7 +10,7 @@ const nextConfig: NextConfig = {
   // never hydrates in the preview. Allow the proxy subdomains in dev only.
   allowedDevOrigins: ["3000-0ae42d0a-a91a-42dc-b452-4460067eaf7b.daytonaproxy01.net", "*.daytonaproxy01.net"],
   
-  experimental: { memoryBasedWorkersCount: true, optimizePackageImports: ["lucide-react", "recharts", "@radix-ui/react-icons"] },
+  experimental: { ...(process.env.CRM_HOSTDL_BUILD === "1" ? { cpus: 2, memoryBasedWorkersCount: false } : { memoryBasedWorkersCount: true }), optimizePackageImports: ["lucide-react", "recharts", "@radix-ui/react-icons"] },
   outputFileTracingRoot: path.resolve(__dirname),
   poweredByHeader: false,
   reactStrictMode: false,
