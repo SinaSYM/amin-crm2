@@ -1,3 +1,4 @@
+import { importPhone } from './lead-import'
 import { LeadStatus, type Prisma } from '@prisma/client'
 import type { AuthedUser } from '@/lib/auth'
 import { leadScope } from '@/lib/crm-scope'
@@ -10,7 +11,7 @@ export function filteredLeads(user: AuthedUser, params: URLSearchParams): Prisma
   }
   if (status) filters.status = status as LeadStatus
 
-  for (const key of ['assigned_to_id', 'source', 'target_course_id'] as const) {
+  for (const key of ['workshop_stage','workshop','business_module','assigned_to_id', 'source', 'target_course_id'] as const) {
     const value = params.get(key)
     if (value) filters[key] = value
   }
@@ -21,6 +22,8 @@ export function filteredLeads(user: AuthedUser, params: URLSearchParams): Prisma
       { last_name: { contains: search } },
       { phone_number: { contains: search } },
       { created_by_name: { contains: search } },
+      { occupation: { contains: search } },
+      { phone_key: importPhone(search).replace(/^\+/, '') },
       { notes: { contains: search } },
     ]
   }

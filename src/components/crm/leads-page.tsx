@@ -1,4 +1,6 @@
 'use client'
+import {modules, stages, workshops} from '@/lib/journey'
+import { LeadJourney, type Journey } from './lead-journey'
 import { LeadInteractionComposer, LeadInteractionHistory } from '@/components/crm/lead-interaction-panel'
 import { PersianDateInput } from '@/components/ui/persian-date-input'
 
@@ -72,7 +74,7 @@ interface Interaction {
   agent: { id: string; first_name: string; last_name: string }
 }
 
-interface Lead {
+interface Lead extends Journey {
   id: string
   phone_number: string
   first_name: string
@@ -186,6 +188,8 @@ export default function LeadsPage() {
   const [loading, setLoading] = useState(true)
   const [searchQuery, setSearchQuery] = useState('')
   const [statusFilter, setStatusFilter] = useState('ALL')
+  const [workshopFilter,setWorkshopFilter] = useState('ALL')
+  const [stageFilter,setStageFilter] = useState('ALL')
   const [sourceFilter, setSourceFilter] = useState('ALL')
   const [courseFilter, setCourseFilter] = useState('ALL')
   const [agentFilter, setAgentFilter] = useState('ALL')
@@ -290,7 +294,7 @@ export default function LeadsPage() {
     source: '',
     target_course_id: '',
     assigned_to_id: '',
-    notes: '',
+    occupation: '', business_module: '', notes: '',
     next_followup_date: '',
   })
   const [newStatus, setNewStatus] = useState<LeadStatus>('NEW')
@@ -311,6 +315,8 @@ export default function LeadsPage() {
   // Fetch leads
   const leadFilters = useCallback(() => {
     const params = new URLSearchParams()
+    if (workshopFilter !== 'ALL') params.set('workshop',workshopFilter)
+    if (stageFilter !== 'ALL') params.set('workshop_stage',stageFilter)
     if (sourceFilter !== 'ALL') params.set('source', sourceFilter)
     if (courseFilter !== 'ALL') params.set('target_course_id', courseFilter)
     if (agentFilter !== 'ALL') params.set('assigned_to_id', agentFilter)
@@ -318,7 +324,7 @@ export default function LeadsPage() {
     if (searchQuery) params.set('search', searchQuery)
 
     return params
-  }, [statusFilter, searchQuery, sourceFilter, courseFilter, agentFilter])
+  }, [statusFilter, searchQuery, workshopFilter, stageFilter, sourceFilter, courseFilter, agentFilter])
 
   const requestId = useRef(0)
   const fetchLeads = useCallback(async () => {
@@ -382,7 +388,7 @@ export default function LeadsPage() {
   useEffect(() => {
     setCurrentPage(1)
     setSelectedLeads(new Set())
-  }, [statusFilter, searchQuery, sourceFilter, courseFilter, agentFilter])
+  }, [statusFilter, searchQuery, workshopFilter, stageFilter, sourceFilter, courseFilter, agentFilter])
 
   // Bulk selection helpers
   const isAllPageSelected = paginatedLeads.length > 0 && paginatedLeads.every((lead) => selectedLeads.has(lead.id))
@@ -429,7 +435,7 @@ export default function LeadsPage() {
       source: '',
       target_course_id: '',
       assigned_to_id: '',
-      notes: '',
+      occupation: '', business_module: '', notes: '',
       next_followup_date: '',
     })
   }
@@ -464,7 +470,7 @@ export default function LeadsPage() {
       source: lead.source,
       target_course_id: lead.target_course_id || '',
       assigned_to_id: lead.assigned_to_id || '',
-      notes: lead.notes,
+      occupation: lead.occupation || '', business_module: lead.business_module || '', notes: lead.notes,
       next_followup_date: formattedFollowup,
     })
     setEditDialogOpen(true)
@@ -501,7 +507,7 @@ export default function LeadsPage() {
           source: formData.source,
           target_course_id: formData.target_course_id || null,
           assigned_to_id: formData.assigned_to_id || null,
-          notes: formData.notes,
+          occupation: formData.occupation, business_module: formData.business_module, notes: formData.notes,
           next_followup_date: formData.next_followup_date || null,
         }),
       })
@@ -883,7 +889,15 @@ export default function LeadsPage() {
                 {[10,25,50,100].map(n=><SelectItem key={n} value={String(n)}>{n.toLocaleString('fa-IR')} در صفحه</SelectItem>)}
               </SelectContent>
                 </Select>
-              <Filter className="size-4 text-muted-foreground" /><Select value={sourceFilter} onValueChange={setSourceFilter}><SelectTrigger aria-label="منبع ورود" className="w-full sm:w-48"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="ALL">همه · منبع ورود</SelectItem>{Array.from(new Set([...sourceOptions.map(o => o.value), ...leads.map(l => l.source)])).map(value => <SelectItem key={value} value={value}>{sourceLabels[value] || value}</SelectItem>)}</SelectContent></Select><Select value={courseFilter} onValueChange={setCourseFilter}><SelectTrigger aria-label="دوره هدف" className="w-full sm:w-48"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="ALL">همه · دوره هدف</SelectItem>{courses.map(course => <SelectItem key={course.id} value={course.id}>{course.title}</SelectItem>)}</SelectContent></Select><Select value={agentFilter} onValueChange={setAgentFilter}><SelectTrigger aria-label="کارشناس" className="w-full sm:w-48"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="ALL">همه · کارشناس</SelectItem>{agents.map(agent => <SelectItem key={agent.id} value={agent.id}>{agent.first_name} {agent.last_name}</SelectItem>)}</SelectContent></Select>
+              <Filter className="size-4 text-muted-foreground" /><Select dir="rtl" value={workshopFilter} onValueChange={setWorkshopFilter}>
+                <SelectTrigger className="w-full sm:w-48" aria-label="کارگاه"><SelectValue/></SelectTrigger>
+                <SelectContent><SelectItem value="ALL">همه · کارگاه</SelectItem>
+                {workshops.map(w=><SelectItem value={w} key={w}>{w}</SelectItem>)}</SelectContent>
+              </Select><Select dir="rtl" value={stageFilter} onValueChange={setStageFilter}>
+                <SelectTrigger className="w-full sm:w-48" aria-label="مرحلهٔ کارگاه"><SelectValue/></SelectTrigger>
+                <SelectContent><SelectItem value="ALL">همه · مرحلهٔ کارگاه</SelectItem>
+                {Object.entries(stages).map(([value,label])=><SelectItem value={value} key={value}>{label}</SelectItem>)}</SelectContent>
+              </Select><Select value={sourceFilter} onValueChange={setSourceFilter}><SelectTrigger aria-label="منبع ورود" className="w-full sm:w-48"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="ALL">همه · منبع ورود</SelectItem>{Array.from(new Set([...sourceOptions.map(o => o.value), ...leads.map(l => l.source)])).map(value => <SelectItem key={value} value={value}>{sourceLabels[value] || value}</SelectItem>)}</SelectContent></Select><Select value={courseFilter} onValueChange={setCourseFilter}><SelectTrigger aria-label="دوره هدف" className="w-full sm:w-48"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="ALL">همه · دوره هدف</SelectItem>{courses.map(course => <SelectItem key={course.id} value={course.id}>{course.title}</SelectItem>)}</SelectContent></Select><Select value={agentFilter} onValueChange={setAgentFilter}><SelectTrigger aria-label="کارشناس" className="w-full sm:w-48"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="ALL">همه · کارشناس</SelectItem>{agents.map(agent => <SelectItem key={agent.id} value={agent.id}>{agent.first_name} {agent.last_name}</SelectItem>)}</SelectContent></Select>
               {statusFilters.map((filter) => (
                 <Button
                   key={filter.value}
@@ -1056,7 +1070,7 @@ export default function LeadsPage() {
                           <p className="text-muted-foreground">کارشناس</p>
                           <p className="mt-0.5 truncate font-medium">
                             {lead.assigned_to ? `${lead.assigned_to.first_name} ${lead.assigned_to.last_name}` : 'تعیین نشده'}
-                          </p><span className="block text-xs text-muted-foreground">ثبت‌کننده: {lead.created_by_name || 'نامشخص'}</span>
+                          </p><span className="block text-xs text-muted-foreground">ثبت‌کننده: {lead.created_by_name || 'نامشخص'}</span><span className="block text-xs text-muted-foreground">{[lead.occupation, stages[lead.workshop_stage]].filter(Boolean).join(' · ')}</span>
                         </div>
                         <div>
                           <p className="text-muted-foreground">منبع</p>
@@ -1161,7 +1175,7 @@ export default function LeadsPage() {
                           {lead.assigned_to
                             ? `${lead.assigned_to.first_name} ${lead.assigned_to.last_name}`
                             : '—'}
-<span className="block text-xs text-muted-foreground">ثبت‌کننده: {lead.created_by_name || 'نامشخص'}</span>
+<span className="block text-xs text-muted-foreground">ثبت‌کننده: {lead.created_by_name || 'نامشخص'}</span><span className="block text-xs text-muted-foreground">{[lead.occupation, stages[lead.workshop_stage]].filter(Boolean).join(' · ')}</span>
                         </TableCell>
                         <TableCell className="text-sm">
                           {lead.target_course?.title || '—'}
@@ -1264,7 +1278,7 @@ export default function LeadsPage() {
                               </div>
                               <div className="flex items-center gap-2">
                                 <Users className="size-3 text-foreground" />
-                                <span className="block text-xs text-muted-foreground">ثبت‌کننده: {lead.created_by_name || 'نامشخص'}</span><span>کارشناس: {lead.assigned_to ? `${lead.assigned_to.first_name} ${lead.assigned_to.last_name}` : 'تعیین نشده'}</span>
+                                <span className="block text-xs text-muted-foreground">ثبت‌کننده: {lead.created_by_name || 'نامشخص'}</span><span className="block text-xs text-muted-foreground">{[lead.occupation, stages[lead.workshop_stage]].filter(Boolean).join(' · ')}</span><span>کارشناس: {lead.assigned_to ? `${lead.assigned_to.first_name} ${lead.assigned_to.last_name}` : 'تعیین نشده'}</span>
                               </div>
                             </div>
                           </TooltipContent>
@@ -1425,6 +1439,17 @@ export default function LeadsPage() {
             {/* ── Section: Notes & followup ── */}
             <fieldset className="space-y-3">
               <legend className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">یادداشت و پیگیری</legend>
+              <div className="grid min-w-0 gap-3 sm:grid-cols-2">
+                <label className="space-y-2 text-xs">شغل
+                  <Input autoComplete="organization-title" maxLength={150} value={formData.occupation} placeholder="مثلاً مدیر فروش" onChange={e=>setFormData({...formData,occupation:e.target.value})}/>
+                </label>
+                <div className="min-w-0 space-y-2 text-xs">ماژول کسب‌وکار
+                  <Select dir="rtl" value={formData.business_module||'none'} onValueChange={v=>setFormData({...formData,business_module:v==='none'?'':v})}>
+                    <SelectTrigger aria-label="ماژول کسب‌وکار" className="w-full"><SelectValue/></SelectTrigger>
+                    <SelectContent><SelectItem value="none">انتخاب نشده</SelectItem>{modules.map(m=><SelectItem key={m} value={m}>{m}</SelectItem>)}</SelectContent>
+                  </Select>
+                </div>
+              </div>
               <div className="space-y-1.5">
                 <Label htmlFor="add-notes" className="text-xs">یادداشت</Label>
                 <Textarea
@@ -1571,6 +1596,17 @@ export default function LeadsPage() {
             {/* ── Section: Notes & followup ── */}
             <fieldset className="space-y-3">
               <legend className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">یادداشت و پیگیری</legend>
+              <div className="grid min-w-0 gap-3 sm:grid-cols-2">
+                <label className="space-y-2 text-xs">شغل
+                  <Input autoComplete="organization-title" maxLength={150} value={formData.occupation} placeholder="مثلاً مدیر فروش" onChange={e=>setFormData({...formData,occupation:e.target.value})}/>
+                </label>
+                <div className="min-w-0 space-y-2 text-xs">ماژول کسب‌وکار
+                  <Select dir="rtl" value={formData.business_module||'none'} onValueChange={v=>setFormData({...formData,business_module:v==='none'?'':v})}>
+                    <SelectTrigger aria-label="ماژول کسب‌وکار" className="w-full"><SelectValue/></SelectTrigger>
+                    <SelectContent><SelectItem value="none">انتخاب نشده</SelectItem>{modules.map(m=><SelectItem key={m} value={m}>{m}</SelectItem>)}</SelectContent>
+                  </Select>
+                </div>
+              </div>
               <div className="space-y-1.5">
                 <Label htmlFor="edit-notes" className="text-xs">یادداشت</Label>
                 <Textarea
@@ -2030,6 +2066,7 @@ export default function LeadsPage() {
                 </div>
               </div>
 
+              <LeadJourney key={selectedLead.id+selectedLead.updatedAt} lead={selectedLead} refresh={()=>{setDetailDialogOpen(false);void fetchLeads()}}/>
               {selectedLead.notes && (
                 <div className="space-y-1">
                   <p className="text-xs text-muted-foreground mb-1">

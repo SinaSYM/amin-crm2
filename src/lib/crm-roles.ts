@@ -11,5 +11,7 @@ export const SALES_DEPARTMENT_LABELS: Record<string, string> = {
   MANAGEMENT: 'مدیریت',
   LAW: 'حقوق',
   REAL_ESTATE: 'املاک',
+  EXECUTIVE: 'اجرایی',
+  AI: 'هوش مصنوعی',
   FINANCE: 'مالی',
 }

@@ -10,7 +10,7 @@ const Department = z.enum([
   'REAL_ESTATE',
   'FINANCE',
   'LAW',
-  'PROJECT_MANAGEMENT', 'EDUCATION', 'MENTOR', 'AI', 'GENERAL_MANAGEMENT',
+  'PROJECT_MANAGEMENT', 'EDUCATION', 'MENTOR', 'EXECUTIVE', 'AI', 'GENERAL_MANAGEMENT',
 ])
 
 function isEmail(s: string): boolean {
@@ -48,7 +48,7 @@ const Body = z.object({
 }).refine(data => data.desired_role === 'ADMIN' || !!data.desired_department, {
   path: ['desired_department'], message: 'دپارتمان الزامی است',
 }).refine(data => data.desired_role !== 'SALES_AGENT' || !!SALES_DEPARTMENT_LABELS[data.desired_department ?? ''], {
-  path: ['desired_department'], message: 'یکی از چهار دپارتمان فروش را انتخاب کنید',
+  path: ['desired_department'], message: 'یکی از دپارتمان‌های فروش را انتخاب کنید',
 })
 
 export async function POST(req: Request) {

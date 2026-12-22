@@ -1,3 +1,4 @@
+import { stages } from '@/lib/journey'
 import { db } from '@/lib/db'
 import { NextRequest, NextResponse } from 'next/server'
 import { getSession } from '@/lib/auth'
@@ -43,6 +44,10 @@ export async function GET(request: NextRequest) {
           status: keys.includes("status"),
           source: keys.includes("source"),
           createdAt: keys.includes("created"),
+          occupation: keys.includes("occupation"),
+          business_module: keys.includes("business_module"),
+          workshop: keys.includes("workshop"),
+          workshop_stage: keys.includes("workshop_stage"),
           notes: keys.includes("notes"),
           created_by_name: keys.includes("creator"),
           assigned_to: keys.includes("agent") ? { select: { first_name: true, last_name: true } } : false,
@@ -67,6 +72,8 @@ export async function GET(request: NextRequest) {
           course: lead.target_course?.title ?? null,
           interactions: lead._count?.interactions ?? null,
           created: lead.createdAt ? dateFormat.format(lead.createdAt) : null,
+          occupation: lead.occupation, business_module: lead.business_module,
+          workshop: lead.workshop, workshop_stage: stages[lead.workshop_stage],
           notes: lead.notes,
         }
         return columns.map(column => values[column.key])

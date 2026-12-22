@@ -1,3 +1,4 @@
+import { checkLead } from '@/lib/lead-check'
 import { panelScope } from '@/lib/panel-scope'
 import { invalidDateField, parseCalendarDate } from '@/lib/persian-date'
 import { filteredLeads } from '@/lib/lead-filters'
@@ -71,6 +72,8 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json()
+    const invalid = await checkLead(body, session.user)
+    if (invalid) return invalid
     const badDate = invalidDateField(body, ['next_followup_date'])
     if (badDate) return NextResponse.json({error: `تاریخ نامعتبر: ${badDate}`}, {status:400})
     const {
@@ -121,8 +124,8 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({ error: 'Cannot create a lead in another department' }, { status: 403 })
       }
       if (targetAgentId && !(session.userRole === 'SALES_MANAGER' && targetAgentId === session.userId)) {
-        const targetAgent = await db.user.findUnique({ where: { id: targetAgentId }, select: { id: true, role: true, department: true } })
-        if (!targetAgent || targetAgent.role !== 'SALES_AGENT' || targetAgent.department !== userProfile.department) {
+        const targetAgent = await db.user.findUnique({ where: { id: targetAgentId }, select: { id: true, role: true, department: true, is_active:true } })
+        if (!targetAgent?.is_active || targetAgent.role !== 'SALES_AGENT' || targetAgent.department !== userProfile.department) {
           return NextResponse.json({ error: 'Cannot assign lead to an agent in a different department' }, { status: 403 })
         }
       }
@@ -152,6 +155,11 @@ export async function POST(request: NextRequest) {
 
     if (session.userRole === 'SALES_AGENT') leadDept = session.user.department
 
+    if (targetAgentId && session.userRole === 'ADMIN') {
+      const recipient = await db.user.findFirst({where:{id:targetAgentId,is_active:true,role:{in:['SALES_AGENT','SALES_MANAGER']}}})
+      if (!recipient?.department || (department && department !== recipient.department)) return NextResponse.json({error:'دپارتمان مقصد معتبر نیست.'},{status:403})
+      leadDept = recipient.department
+    }
     const lead = await db.lead.create({
       data: {
         phone_number,
@@ -160,6 +168,7 @@ export async function POST(request: NextRequest) {
         source: source || 'manual',
         status: status || LeadStatus.NEW,
         notes: notes || '',
+        occupation: body.occupation?.trim(), business_module: body.business_module,
         created_by_id: session.user.id,
         created_by_name: [session.user.firstName, session.user.lastName].join(' ').trim(),
         assigned_to_id: targetAgentId,
@@ -228,6 +237,7 @@ export async function POST(request: NextRequest) {
       { status: 201 }
     )
   } catch (error) {
+    if ((error as {code?:string}).code === 'P2002') return NextResponse.json({error:'این شماره قبلاً ثبت شده است.'},{status:409})
     console.error('Leads POST error:', error)
     return NextResponse.json(
       { error: 'Failed to create lead' },

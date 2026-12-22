@@ -102,6 +102,11 @@ export async function PUT(request: NextRequest) {
           )
         }
 
+        if (!agent.is_active || !agent.department || agent.role !== 'SALES_AGENT' ||
+            (session.userRole !== 'ADMIN' && agent.department !== userProfile?.department) ||
+            targetLeads.some(l => (l.department || l.assigned_to?.department || agent.department) !== agent.department)) {
+          return NextResponse.json({error:'ارجاع فقط در همان دپارتمان مجاز است.'},{status:403})
+        }
         // Verify agent department matches manager's department
         if (session.userRole === UserRole.SALES_MANAGER || session.userRole === UserRole.DEPT_MANAGER) {
           if (!userProfile?.department || agent.role !== UserRole.SALES_AGENT || agent.department !== userProfile.department) {
@@ -121,8 +126,8 @@ export async function PUT(request: NextRequest) {
             }
 
             await db.lead.update({
-              where: { id: leadId },
-              data: { assigned_to_id: data.assigned_to_id },
+              where: { id: leadId, updatedAt:lead.updatedAt },
+              data: { department:agent.department, assigned_to_id: data.assigned_to_id },
             })
 
             // Create system interaction for the assignment

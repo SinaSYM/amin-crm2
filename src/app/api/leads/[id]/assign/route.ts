@@ -1,127 +1,116 @@
-import { leadScope, projectTeam } from '@/lib/crm-scope'
-import { db } from '@/lib/db'
+import { parseCalendarDate } from '@/lib/persian-date'
 import { NextRequest, NextResponse } from 'next/server'
-import { getSession, isAuthorized } from '@/lib/auth'
+import { getSession } from '@/lib/auth'
+import { db } from '@/lib/db'
 import { logActivity } from '@/lib/activity-logger'
-import { UserRole } from '@prisma/client'
+import { projectTeam, leadScope } from '@/lib/crm-scope'
+import { stages, validMove } from '@/lib/journey'
+import type { Prisma } from '@prisma/client'
 
-export async function POST(
-  request: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
-  try {
+type Context = { params: Promise<{ id: string }> }
+const deny = () => NextResponse.json({ error: 'این عملیات در محدوده دسترسی شما نیست.' }, { status: 403 })
+
+async function scope(request: NextRequest, context: Context) {
     const session = await getSession(request)
-    if (!session) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-    }
-
-    if (!isAuthorized(session, [UserRole.ADMIN, UserRole.SALES_MANAGER, UserRole.DEPT_MANAGER])) {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
-    }
-
-    const { id } = await params
-    const body = await request.json()
-    const { assigned_to_id } = body
-
-    if (!assigned_to_id) {
-      return NextResponse.json(
-        { error: 'assigned_to_id is required' },
-        { status: 400 }
-      )
-    }
-
-    // Check lead exists
-    const lead = await db.lead.findFirst({ where: { id, ...leadScope(session.user) } })
-    if (!lead) {
-      return NextResponse.json({ error: 'Lead not found' }, { status: 404 })
-    }
-
-    // Check agent exists and is active
-    const agent = await db.user.findFirst({
-      where: { id: assigned_to_id, ...(session.userRole === 'SALES_MANAGER' ? projectTeam(session.user) : {}) },
+    if (!session || !['ADMIN', 'DEPT_MANAGER', 'SALES_MANAGER', 'SALES_AGENT'].includes(session.userRole))
+        return
+    const { id } = await context.params
+    const lead = await db.lead.findFirst({
+        where: { AND: [{ id }, leadScope(session.user)] },
+        include: { assigned_to: { select: { department: true, first_name: true, last_name: true } } },
     })
-    if (!agent) {
-      return NextResponse.json({ error: 'Agent not found' }, { status: 404 })
+    if (!lead) return
+    const department = lead.department || lead.assigned_to?.department
+    const allowed = session.userRole === 'ADMIN' || (!!department && session.user.department === department)
+    const recipients: Prisma.UserWhereInput = {
+        role: 'SALES_AGENT',
+        is_active: true,
+        ...(session.userRole === 'SALES_MANAGER' ? projectTeam(session.user) : {}),
+        ...(lead.assigned_to_id ? { id: { not: lead.assigned_to_id } } : {}),
+        ...(allowed
+            ? department
+                ? { department }
+                : { department: { not: null } }
+            : { department: { in: [] } }),
     }
-    if (!agent.is_active) {
-      return NextResponse.json(
-        { error: 'Agent is not active' },
-        { status: 400 }
-      )
-    }
-    if (agent.role !== 'SALES_AGENT' && agent.role !== 'SALES_MANAGER' && agent.role !== 'ADMIN') {
-      return NextResponse.json(
-        { error: 'User is not a sales agent or manager' },
-        { status: 400 }
-      )
-    }
+    return { session, lead, recipients }
+}
 
-    // Department filtering for managers
-    const userProfile = await db.user.findUnique({ where: { id: session.userId }, select: { department: true } })
-    let setDept: string | null | undefined = undefined
-    if (session.userRole === UserRole.SALES_MANAGER || session.userRole === UserRole.DEPT_MANAGER) {
-      if (!userProfile?.department) {
-        return NextResponse.json({ error: 'Manager department is required' }, { status: 403 })
-      }
-      let existingAgentDept: string | null | undefined = null
-      if (lead.assigned_to_id) {
-        const existingAgent = await db.user.findUnique({ where: { id: lead.assigned_to_id } })
-        existingAgentDept = existingAgent?.department
-      }
-
-      const isLeadDeptMatch = lead.department === userProfile.department
-      const isAgentDeptMatch = existingAgentDept === userProfile.department
-
-      if (!isLeadDeptMatch && !isAgentDeptMatch) {
-        return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
-      }
-      if (agent.department !== userProfile.department) {
-        return NextResponse.json({ error: 'Cannot assign lead to an agent in a different department' }, { status: 403 })
-      }
-      if (!lead.department) {
-        setDept = userProfile.department
-      }
-    }
-
-    // Update lead assignment
-    const updatedLead = await db.lead.update({
-      where: { id },
-      data: {
-        assigned_to_id,
-        ...(setDept !== undefined && { department: setDept }),
-      },
-      include: {
-        assigned_to: {
-          select: { id: true, first_name: true, last_name: true, role: true },
-        },
-        target_course: {
-          select: { id: true, title: true },
-        },
-      },
-    })
-
-    // Create system interaction for assignment
-    await db.interaction.create({
-      data: {
-        lead_id: id,
-        agent_id: assigned_to_id,
-        interaction_type: 'SYSTEM',
-        content: `Lead assigned to ${agent.first_name} ${agent.last_name}`,
-      },
-    })
-
-    await logActivity(
-      request,
-      'ASSIGN_LEAD',
-      `Assigned lead "${lead.first_name} ${lead.last_name}" to agent "${agent.first_name} ${agent.last_name}"`
-    )
-
-    return NextResponse.json(updatedLead)
-  } catch (error) {
-    console.error('Lead assign error:', error)
+export async function GET(request: NextRequest, context: Context) {
+    const result = await scope(request, context)
+    if (!result) return deny()
     return NextResponse.json(
-      { error: 'Failed to assign lead' },
-      { status: 500 }
+        await db.user.findMany({
+            where: result.recipients,
+            select: { id: true, first_name: true, last_name: true, department: true },
+            orderBy: { last_name: 'asc' },
+        }),
     )
-  }
+}
+
+export async function POST(request: NextRequest, context: Context) {
+    const result = await scope(request, context)
+    if (!result) return deny()
+    const { session, lead, recipients } = result
+    const body = await request.json().catch(() => null)
+    if (!body || (body.updatedAt && body.updatedAt !== lead.updatedAt.toISOString()))
+        return NextResponse.json({ error: 'اطلاعات تغییر کرده است. صفحه را تازه کنید.' }, { status: 409 })
+    const transfer = typeof body.assigned_to_id === 'string'
+    const schedule = !transfer && body.stage === 'RETARGET' && !!body.due
+    const due = schedule ? parseCalendarDate(body.due) : null
+    if (schedule && (!due || due.getTime() <= Date.now()))
+        return NextResponse.json({ error: 'زمان پیگیری باید در آینده باشد.' }, { status: 400 })
+    const actor = [session.user.firstName, session.user.lastName].join(' ')
+    const saved = await db.$transaction(async (tx) => {
+        let data: Prisma.LeadUncheckedUpdateManyInput
+        let content: string
+        if (transfer) {
+            const agent = await tx.user.findFirst({
+                where: { AND: [recipients, { id: body.assigned_to_id }] },
+            })
+            if (!agent?.department) return false
+            data = { assigned_to_id: agent.id, department: agent.department }
+            const old = lead.assigned_to
+            content =
+                actor +
+                ' · ارجاع از ' +
+                (old ? old.first_name + ' ' + old.last_name : 'بدون مسئول') +
+                ' به ' +
+                agent.first_name +
+                ' ' +
+                agent.last_name
+        } else {
+            const { stage, workshop } = body
+            if (typeof stage !== 'string' || !validMove(lead.workshop_stage, stage, workshop, lead.workshop))
+                return false
+            data = { workshop, workshop_stage: stage }
+            content =
+                actor + ' · کارگاه ' + workshop + ' · ' + stages[lead.workshop_stage] + ' ← ' + stages[stage]
+        }
+        const change = await tx.lead.updateMany({ where: { id: lead.id, updatedAt: lead.updatedAt }, data })
+        if (!change.count) return null
+        if (due)
+            await tx.task.create({
+                data: {
+                    lead_id: lead.id,
+                    agent_id: lead.assigned_to_id || session.userId,
+                    title: 'تماس مجدد · ' + lead.workshop + ' · ' + lead.first_name + ' ' + lead.last_name,
+                    due_date: due,
+                },
+            })
+        await tx.interaction.create({
+            data: {
+                lead_id: lead.id,
+                agent_id: session.userId,
+                interaction_type: 'SYSTEM',
+                content,
+                next_followup_date: due,
+            },
+        })
+        return content
+    })
+    if (saved === false) return deny()
+    if (!saved) return NextResponse.json({ error: 'لید تغییر کرده است. دوباره بررسی کنید.' }, { status: 409 })
+    await logActivity(request, transfer ? 'ASSIGN_LEAD' : 'WORKSHOP_STAGE', lead.id + ' · ' + saved)
+    return NextResponse.json({ success: true })
 }

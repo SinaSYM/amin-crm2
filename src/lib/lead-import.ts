@@ -4,6 +4,7 @@ export const fields = [
   { key: 'last_name', label: 'نام خانوادگی', aliases: ['فامیل', 'surname','family name','family','نام فامیل'] },
   { key: 'source', label: 'منبع', aliases: ['منبع ورود','نحوه آشنایی','کانال جذب','منبع جذب','lead source','origin','channel'] },
   { key: 'notes', label: 'یادداشت', aliases: ['یادداشت‌ها', 'توضیحات', 'note', 'description','comment','comments','remarks','شرح','شرح پیگیری','توضیحات تکمیلی','آخرین یادداشت'] },
+  { key: 'occupation', label: 'شغل', aliases: ['سمت','عنوان شغلی','حرفه','job','job title','occupation','position','profession'] },
 ] as const
 
 function normalizeHeader(text: string) {

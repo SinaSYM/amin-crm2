@@ -1,3 +1,4 @@
+import { leadScope } from '@/lib/crm-scope'
 import { db } from '@/lib/db'
 import { NextRequest, NextResponse } from 'next/server'
 import { getSession, isAuthorized } from '@/lib/auth'
@@ -31,15 +32,19 @@ export async function POST(request: NextRequest) {
       return reject(error instanceof Error ? error.message : 'فایل خوانا نیست.')
     }
     if (rows.length < 2) return reject('فایل ردیف داده ندارد.')
-    const [phone, first, last, source, notes] = matchHeaders(rows[0])
+    const [phone, first, last, source, notes, occupation] = matchHeaders(rows[0])
     if (phone < 0) return reject('ستون شماره تماس الزامی است.')
 
     const errors: string[] = []
     const numbers = new Set<string>()
     const candidates = rows.slice(1).flatMap((row, index) => {
-      const phone_number = importPhone(row[phone] || '')
+      const phone_number = importPhone(row[phone] || '').replace(/^\+/, '')
       if (!phone_number || numbers.has(phone_number)) {
         errors.push('ردیف ' + (index + 2) + (phone_number ? ' تکراری است.' : ' شماره معتبر ندارد.'))
+        return []
+      }
+      if ((row[occupation] || '').length > 150) {
+        errors.push('ردیف ' + (index+2) + ' شغل بیش از ۱۵۰ نویسه است.')
         return []
       }
       numbers.add(phone_number)
@@ -50,7 +55,7 @@ export async function POST(request: NextRequest) {
           created_by_id: session.user.id,
         created_by_name: [session.user.firstName, session.user.lastName].join(' ').trim(),
           phone_number, first_name: row[first] || '', last_name: row[last] || '',
-          notes: row[notes] || '', source: sources.get(origin) ?? origin,
+          occupation: row[occupation]?.trim() || "", notes: row[notes] || '', source: sources.get(origin) ?? origin,
           department: role === 'ADMIN' ? null : department,
           assigned_to_id: role === 'SALES_MANAGER' ? id : null,
         },
@@ -60,19 +65,19 @@ export async function POST(request: NextRequest) {
     const successCount = await db.$transaction(async tx => {
       // Serialize simultaneous imports before checking existing numbers.
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(8271366)`
-      const variants = [...numbers].flatMap(number => /^09\d{9}$/.test(number)
-        ? [number, number.slice(1), '+98' + number.slice(1), '98' + number.slice(1), '0098' + number.slice(1)]
-        : [number])
-      const existing = await tx.lead.findMany({
-        where: { phone_number: { in: variants } }, select: { phone_number: true },
-      })
-      const known = new Set(existing.map(row => importPhone(row.phone_number)))
+      const where = {phone_key:{in:[...numbers]}}
+      const existing = await tx.lead.findMany({where,select:{phone_key:true}})
+      const known = new Set(existing.map(row=>row.phone_key))
+      const visible = await tx.lead.findMany({where:{AND:[where,leadScope(session.user)]},select:{phone_key:true,created_by_name:true}})
+      const names = new Map(visible.map(row=>[row.phone_key,row.created_by_name]))
       const data = candidates.flatMap(({ line, lead }) => {
         if (!known.has(lead.phone_number)) return [lead]
-        errors.push('ردیف ' + line + ' قبلاً ثبت شده است.')
+        errors.push('ردیف ' + line + ' قبلاً ثبت شده است.' + (names.get(lead.phone_number) ? ' ثبت‌کننده: ' + names.get(lead.phone_number) : ''))
         return []
       })
-      return data.length ? (await tx.lead.createMany({ data })).count : 0
+      const count = data.length ? (await tx.lead.createMany({ data, skipDuplicates:true })).count : 0
+      for(let i=count;i<data.length;i++) errors.push('شماره هم‌زمان ثبت شده است.')
+      return count
     }, { timeout: 20000 })
     await logActivity(request, 'IMPORT_LEADS', 'ورود گروهی لیدها، ثبت شده ' + successCount + '، رد شده ' + errors.length)
     return NextResponse.json({ successCount, errorCount: errors.length, errors: errors.slice(0, 20), totalRows: rows.length - 1 })

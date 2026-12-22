@@ -73,6 +73,7 @@ export default function ReferenceDashboard({ legacy }: { legacy: ReactNode }) {
             return { label: start.toLocaleDateString('fa-IR', period === 'year' ? { month: 'short' } : { day: 'numeric', month: 'short' }), leads: sum(data?.trendDates?.leads ?? []), sales: sum(data?.trendDates?.enrollments ?? []) }
         })
     }, [data, period, range])
+    const [exporting,setExporting] = useState(false)
     if (showLegacy) return <><button className="v4-pill" onClick={() => setShowLegacy(false)}>بازگشت به داشبورد</button>{legacy}</>
     const sources = Object.entries(data?.leadsBySource ?? {}).map(([key, value]) => ({ name: names[key] ?? key, value }))
     const total = data?.totalLeads ?? 0
@@ -82,7 +83,6 @@ export default function ReferenceDashboard({ legacy }: { legacy: ReactNode }) {
         { title: 'نرخ تبدیل', value: `${fa(data?.conversionRate ?? 0)}٪`, sub: `${fa(data?.convertedLeads ?? 0)} لید تبدیل شده`, icon: TrendingUp, color: 'green' },
         { title: 'درآمد تخمینی', value: fa(data?.totalRevenue ?? 0), sub: 'تومان', icon: Wallet, color: 'purple' },
     ]
-    const [exporting,setExporting] = useState(false)
     const exportReport = async () => {
         setExporting(true)
         try {

@@ -112,7 +112,7 @@ const departmentLabels: Record<string, string> = {
   FINANCE: 'مالی',
   LAW: 'حقوق',
   PROJECT_MANAGEMENT: 'مدیریت پروژه',
-  EDUCATION: 'آموزش', MENTOR: 'منتور', AI: 'هوش مصنوعی', GENERAL_MANAGEMENT: 'مدیریت کل',
+  EDUCATION: 'آموزش', MENTOR: 'منتور', EXECUTIVE: 'اجرایی', AI: 'هوش مصنوعی', GENERAL_MANAGEMENT: 'مدیریت کل',
 }
 
 const roleColors: Record<string, string> = {
@@ -1017,7 +1017,7 @@ export default function UsersPage() {
                 <SelectContent>
                   <SelectItem value="none">بدون دپارتمان</SelectItem>
                   {Object.entries(SALES_DEPARTMENT_LABELS).map(([key, name]) => <SelectItem key={key} value={key}>{name}</SelectItem>)}
-                  {(formRole !== "SALES_AGENT" || !!editingUser?.department && !SALES_DEPARTMENT_LABELS[editingUser.department]) && <Fragment><SelectItem value="PROJECT_MANAGEMENT">مدیریت پروژه</SelectItem><SelectItem value="EDUCATION">آموزش</SelectItem><SelectItem value="MENTOR">منتور</SelectItem><SelectItem value="AI">هوش مصنوعی</SelectItem><SelectItem value="GENERAL_MANAGEMENT">مدیریت کل</SelectItem></Fragment>}
+                  {(formRole !== "SALES_AGENT" || !!editingUser?.department && !SALES_DEPARTMENT_LABELS[editingUser.department]) && <Fragment><SelectItem value="PROJECT_MANAGEMENT">مدیریت پروژه</SelectItem><SelectItem value="EDUCATION">آموزش</SelectItem><SelectItem value="MENTOR">منتور</SelectItem><SelectItem value="GENERAL_MANAGEMENT">مدیریت کل</SelectItem></Fragment>}
                 </SelectContent>
               </Select>
             </div>

@@ -1,3 +1,4 @@
+import { checkLead } from '@/lib/lead-check'
 import { invalidDateField, parseCalendarDate } from '@/lib/persian-date'
 import { leadScope, projectTeam } from '@/lib/crm-scope'
 import { db } from '@/lib/db'
@@ -143,7 +144,7 @@ export async function PUT(
       if (department !== undefined && department !== userProfile.department) {
         return NextResponse.json({ error: 'Cannot move a lead outside your department' }, { status: 403 })
       }
-      if (assigned_to_id) {
+      if (assigned_to_id && assigned_to_id !== existing.assigned_to_id) {
         const targetAgent = await db.user.findUnique({ where: { id: assigned_to_id } })
         if (!targetAgent || targetAgent.department !== userProfile.department) {
           return NextResponse.json({ error: 'Cannot assign lead to an agent in a different department' }, { status: 403 })
@@ -151,25 +152,37 @@ export async function PUT(
       }
     }
 
-    if (session.userRole === 'SALES_MANAGER' && assigned_to_id !== undefined && assigned_to_id !== session.userId && !await db.user.findFirst({ where: { id: assigned_to_id || '', ...projectTeam(session.user) }, select: { id: true } })) {
+    if (session.userRole === 'SALES_MANAGER' && assigned_to_id !== existing.assigned_to_id && assigned_to_id !== undefined && assigned_to_id !== session.userId && !await db.user.findFirst({ where: { id: assigned_to_id || '', ...projectTeam(session.user) }, select: { id: true } })) {
       return NextResponse.json({ error: 'کارشناس عضو تیم شما نیست' }, { status: 403 })
     }
     if (session.userRole === 'SALES_AGENT' && department !== undefined && department !== existing.department) {
       return NextResponse.json({ error: 'تغییر دپارتمان مجاز نیست' }, { status: 403 })
     }
 
+    const invalid = await checkLead(body, session.user, id)
+    if (invalid) return invalid
+    const dept = existing.department || existing.assigned_to?.department
+    if (dept && department !== undefined && department !== dept) return NextResponse.json({error:'تغییر دپارتمان مجاز نیست.'},{status:403})
+    let destination = department ?? dept
+    if (assigned_to_id && assigned_to_id !== existing.assigned_to_id) {
+      const agent = await db.user.findFirst({where:{id:assigned_to_id,is_active:true,role:{in:['SALES_AGENT','SALES_MANAGER']}}})
+      if (!agent?.department || (dept && agent.department !== dept) || (department && agent.department !== department))
+        return NextResponse.json({error:'ارجاع فقط در همان دپارتمان مجاز است.'},{status:403})
+      destination = agent.department
+    }
     const lead = await db.lead.update({
-      where: { id },
+      where: { id, updatedAt:existing.updatedAt },
       data: {
         ...(phone_number !== undefined && { phone_number }),
         ...(first_name !== undefined && { first_name }),
         ...(last_name !== undefined && { last_name }),
         ...(source !== undefined && { source }),
         ...(status !== undefined && { status }),
+        occupation: body.occupation?.trim(), business_module: body.business_module,
         ...(notes !== undefined && { notes }),
         ...(assigned_to_id !== undefined && { assigned_to_id: assigned_to_id || null }),
         ...(target_course_id !== undefined && { target_course_id: target_course_id || null }),
-        ...(department !== undefined && { department }),
+        ...(destination !== undefined && { department:destination }),
       },
       include: {
         assigned_to: {
@@ -244,6 +257,7 @@ export async function PUT(
 
     return NextResponse.json(lead)
   } catch (error) {
+    if ((error as {code?:string}).code === 'P2002') return NextResponse.json({error:'این شماره قبلاً ثبت شده است.'},{status:409})
     console.error('Lead PUT error:', error)
     return NextResponse.json(
       { error: 'Failed to update lead' },

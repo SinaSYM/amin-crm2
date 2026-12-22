@@ -10,6 +10,10 @@ export const leadExportColumns = [
   { key: 'course', label: 'دوره هدف', width: 32 },
   { key: 'interactions', label: 'تعداد تعاملات', width: 18 },
   { key: 'created', label: 'تاریخ ثبت', width: 18 },
+  { key: 'occupation', label: 'شغل', width: 32 },
+  { key: 'business_module', label: 'ماژول', width: 32 },
+  { key: 'workshop', label: 'کارگاه', width: 32 },
+  { key: 'workshop_stage', label: 'وضعیت کارگاه', width: 32 },
   { key: 'notes', label: 'یادداشت', width: 55 },
 ] as const
 

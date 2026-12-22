@@ -1,4 +1,5 @@
 'use client'
+import { LeadJourney, type Journey } from './lead-journey'
 import { LeadInteractionComposer, LeadInteractionHistory } from '@/components/crm/lead-interaction-panel'
 
 import { PersianDateInput } from '@/components/ui/persian-date-input'
@@ -60,7 +61,7 @@ interface Interaction {
   agent: { id: string; first_name: string; last_name: string }
 }
 
-interface Lead {
+interface Lead extends Journey {
   id: string
   phone_number: string
   first_name: string
@@ -630,7 +631,7 @@ export default function LeadDetailPage({ leadId: leadIdProp }: { leadId?: string
 
       </div>
 
-      {/* Notes Card */}
+      <LeadJourney key={lead.id+lead.updatedAt} lead={lead} refresh={sent=>sent?handleBack():void fetchLead()} />
       {lead.notes && (
         <motion.div
           initial={{ opacity: 0, y: 20 }}

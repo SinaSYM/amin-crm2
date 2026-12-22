@@ -1,3 +1,4 @@
+import { importPhone } from '@/lib/lead-import'
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { callGemini } from '@/lib/gemini'
@@ -59,7 +60,7 @@ export async function POST(request: NextRequest) {
     if (
       typeof first_name !== 'string' || first_name.trim().length < 2 || first_name.length > 80 ||
       typeof last_name !== 'string' || last_name.trim().length < 2 || last_name.length > 80 ||
-      typeof phone_number !== 'string' || !/^[+\d][\d\s-]{6,20}$/.test(phone_number)
+      typeof phone_number !== 'string' || !importPhone(phone_number) || !/^[+\d][\d\s-]{6,20}$/.test(phone_number)
     ) {
       return NextResponse.json({ error: 'First name, last name, and phone number are required' }, { status: 400 })
     }
@@ -164,7 +165,8 @@ ${formattedAnswers}
       data: {
         first_name,
         last_name,
-        phone_number,
+        phone_number: importPhone(phone_number),
+        created_by_name: 'عارضه‌یاب کسب‌وکار',
         source: 'diagnostic_bot',
         score: calculatedScore,
         notes: `--- گزارش عارضه‌یاب کسب‌وکار (${primaryGap}) [امتیاز عارضه: ${calculatedScore}] ---\n\n${reportText}`,
@@ -195,6 +197,7 @@ ${formattedAnswers}
       leadId: lead.id
     })
   } catch (error) {
+    if ((error as {code?:string}).code === 'P2002') return NextResponse.json({error:'درخواست قبلاً ثبت شده است.'},{status:409})
     console.error('Diagnostic API error:', error)
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
   }

@@ -1,3 +1,4 @@
+import { importPhone } from '@/lib/lead-import'
 import { db } from '@/lib/db'
 import { NextRequest, NextResponse } from 'next/server'
 import { LeadStatus } from '@prisma/client'
@@ -63,7 +64,7 @@ export async function POST(request: NextRequest) {
 
     const firstName = typeof first_name === 'string' ? first_name.trim() : ''
     const lastName = typeof last_name === 'string' ? last_name.trim() : ''
-    const phone = typeof phone_number === 'string' ? phone_number.trim() : ''
+    const phone = typeof phone_number === 'string' ? importPhone(phone_number) : ''
 
     if (!firstName || firstName.length > 80 || !lastName || lastName.length > 80 || !phone || !/^[+\d][\d\s()-]{6,20}$/.test(phone)) {
       return NextResponse.json({ error: 'لطفاً همه فیلدهای اجباری را به‌درستی وارد کنید' }, { status: 400 })
@@ -82,15 +83,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Avoid piling up duplicate entries from accidental double-submits/refreshes.
-    const recentDuplicate = await db.lead.findFirst({
-      where: {
-        phone_number: phone,
-        source: 'website',
-        status: LeadStatus.NEW,
-        createdAt: { gte: new Date(Date.now() - 24 * 60 * 60 * 1000) },
-      },
-    })
-
+    const recentDuplicate = await db.lead.findUnique({where:{phone_key:phone.replace(/^\+/, '')},select:{id:true}})
     if (!recentDuplicate) {
       await db.lead.create({
         data: {
@@ -108,6 +101,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ message: 'درخواست شما با موفقیت ثبت شد' }, { status: 201 })
   } catch (error) {
+    if ((error as {code?:string}).code === 'P2002') return NextResponse.json({message:'درخواست شما با موفقیت ثبت شد'},{status:201})
     console.error('Public lead capture error:', error)
     return NextResponse.json({ error: 'خطا در ثبت اطلاعات' }, { status: 500 })
   }

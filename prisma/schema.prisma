@@ -142,6 +142,11 @@ model SignupRequest {
 model Lead {
   id               String     @id @default(cuid())
   phone_number     String
+  phone_key        String? @unique
+  occupation       String @default("")
+  business_module  String @default("")
+  workshop         String @default("")
+  workshop_stage   String @default("NEW")
   first_name       String     @default("")
   last_name        String     @default("")
   source           String     @default("manual") // website, manual, campaign
