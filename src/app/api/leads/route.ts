@@ -1,3 +1,4 @@
+import { movementData } from '@/lib/movement'
 import { checkLead } from '@/lib/lead-check'
 import { panelScope } from '@/lib/panel-scope'
 import { invalidDateField, parseCalendarDate } from '@/lib/persian-date'
@@ -74,6 +75,8 @@ export async function POST(request: NextRequest) {
     const body = await request.json()
     const invalid = await checkLead(body, session.user)
     if (invalid) return invalid
+    const movement = movementData(body.movement)
+    if (!movement) return NextResponse.json({error:'اطلاعات حرکت لید یا کارگاه معتبر نیست.'},{status:400})
     const badDate = invalidDateField(body, ['next_followup_date'])
     if (badDate) return NextResponse.json({error: `تاریخ نامعتبر: ${badDate}`}, {status:400})
     const {
@@ -168,6 +171,7 @@ export async function POST(request: NextRequest) {
         source: source || 'manual',
         status: status || LeadStatus.NEW,
         notes: notes || '',
+        ...movement,
         occupation: body.occupation?.trim(), business_module: body.business_module,
         created_by_id: session.user.id,
         created_by_name: [session.user.firstName, session.user.lastName].join(' ').trim(),

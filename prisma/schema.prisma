@@ -147,6 +147,7 @@ model Lead {
   business_module  String @default("")
   workshop         String @default("")
   workshop_calls   WorkshopCall[]
+  movement         Json?
   workshop_stage   String @default("NEW")
   first_name       String     @default("")
   last_name        String     @default("")

@@ -3,6 +3,8 @@ import {PhoneWarning} from './phone-warning'
 import {modules, stages, workshops} from '@/lib/journey'
 import { LeadJourney, type Journey } from './lead-journey'
 import { LeadInteractionComposer, LeadInteractionHistory } from '@/components/crm/lead-interaction-panel'
+import { MovementFields } from './movement-fields'
+import type { Movement } from '@/lib/movement'
 import { PersianDateInput } from '@/components/ui/persian-date-input'
 
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react'
@@ -129,6 +131,7 @@ const sourceLabels: Record<string, string> = {
 }
 
 const sourceOptions = [
+  ...['تماس ورودی','واتساپ','دایرکت اینستاگرام','معرفی','مشتری قبلی','حضوری','سایر'].map(value=>({value,label:value})),
   { value: 'manual', label: 'دستی' },
   { value: 'website', label: 'سایت' },
   { value: 'campaign', label: 'کمپین' },
@@ -295,7 +298,7 @@ export default function LeadsPage() {
     source: '',
     target_course_id: '',
     assigned_to_id: '',
-    occupation: '', business_module: '', notes: '',
+    movement: {} as Movement, originalDue: '', occupation: '', business_module: '', notes: '',
     next_followup_date: '',
   })
   const [newStatus, setNewStatus] = useState<LeadStatus>('NEW')
@@ -436,7 +439,7 @@ export default function LeadsPage() {
       source: '',
       target_course_id: '',
       assigned_to_id: '',
-      occupation: '', business_module: '', notes: '',
+      movement: {} as Movement, originalDue: '', occupation: '', business_module: '', notes: '',
       next_followup_date: '',
     })
   }
@@ -477,7 +480,7 @@ export default function LeadsPage() {
       source: lead.source,
       target_course_id: lead.target_course_id || '',
       assigned_to_id: lead.assigned_to_id || '',
-      occupation: lead.occupation || '', business_module: lead.business_module || '', notes: lead.notes,
+      movement: lead.movement || {}, originalDue: formattedFollowup, occupation: lead.occupation || '', business_module: lead.business_module || '', notes: lead.notes,
       next_followup_date: formattedFollowup,
     })
     setEditDialogOpen(true)
@@ -500,6 +503,7 @@ export default function LeadsPage() {
 
   // Submit add/edit
   const handleSubmitLead = async (isEdit: boolean) => {
+    if (formData.movement.invite === 'دعوت شد' && !formData.movement.event) return toast.error('نام کارگاه را انتخاب کنید')
     const url = isEdit ? `/api/leads/${selectedLead?.id}` : '/api/leads'
     const method = isEdit ? 'PUT' : 'POST'
 
@@ -514,8 +518,9 @@ export default function LeadsPage() {
           source: formData.source,
           target_course_id: formData.target_course_id || null,
           assigned_to_id: formData.assigned_to_id || null,
+          movement: formData.movement, updatedAt: isEdit ? selectedLead?.updatedAt : undefined,
           occupation: formData.occupation, business_module: formData.business_module, notes: formData.notes,
-          next_followup_date: formData.next_followup_date || null,
+          next_followup_date: isEdit && formData.next_followup_date === formData.originalDue ? undefined : formData.next_followup_date || null,
         }),
       })
 
@@ -1071,7 +1076,7 @@ export default function LeadsPage() {
                       <div className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2 border-t border-border/60 pt-3 text-xs">
                         <div className="min-w-0">
                           <p className="text-muted-foreground">دوره هدف</p>
-                          <p className="mt-0.5 truncate font-medium">{lead.target_course?.title || '—'}</p>
+                          <p className="mt-0.5 truncate font-medium">{lead.target_course?.title || lead.movement?.need || '—'}</p>
                         </div>
                         <div className="min-w-0">
                           <p className="text-muted-foreground">کارشناس</p>
@@ -1185,7 +1190,7 @@ export default function LeadsPage() {
 <span className="block text-xs text-muted-foreground">ثبت‌کننده: {lead.created_by_name || 'نامشخص'}</span><span className="block text-xs text-muted-foreground">{[lead.occupation, stages[lead.workshop_stage]].filter(Boolean).join(' · ')}</span>
                         </TableCell>
                         <TableCell className="text-sm">
-                          {lead.target_course?.title || '—'}
+                          {lead.target_course?.title || lead.movement?.need || '—'}
                         </TableCell>
                         <TableCell className="text-sm">
                           {formatDate(lead.createdAt)}
@@ -1416,11 +1421,13 @@ export default function LeadsPage() {
                 <div className="space-y-1.5">
                   <Label className="text-xs">دوره هدف</Label>
                   <Select
-                    value={formData.target_course_id}
-                    onValueChange={(val) => setFormData({ ...formData, target_course_id: val })}
+                    value={formData.target_course_id || (formData.movement.need ? '__management' : '')}
+                    onValueChange={(val) => setFormData({ ...formData, target_course_id: val === '__management' || val === '__none' ? '' : val, movement: {...formData.movement, need: val === '__management' ? 'دوره مدیریت' : ''} })}
                   >
                     <SelectTrigger className="h-10 text-sm"><SelectValue placeholder="انتخاب دوره" /></SelectTrigger>
                     <SelectContent>
+                      <SelectItem value="__none">بدون دوره</SelectItem>
+                      {(formData.movement.need || !courses.some(c=>c.title === 'دوره مدیریت')) && <SelectItem value="__management">دوره مدیریت</SelectItem>}
                       {courses.map((course) => (
                         <SelectItem key={course.id} value={course.id}>{course.title}</SelectItem>
                       ))}
@@ -1444,7 +1451,7 @@ export default function LeadsPage() {
               </div>
             </fieldset>
 
-            {/* ── Section: Notes & followup ── */}
+            <MovementFields value={formData.movement} change={movement=>setFormData({...formData,movement})} due={!!formData.next_followup_date} />
             <fieldset className="space-y-3">
               <legend className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">یادداشت و پیگیری</legend>
               <div className="grid min-w-0 gap-3 sm:grid-cols-2">
@@ -1470,7 +1477,7 @@ export default function LeadsPage() {
                 />
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="add-followup" className="text-xs">تاریخ و ساعت تماس پیگیری (اختیاری)</Label>
+                <Label htmlFor="add-followup" className="text-xs">تاریخ و ساعت اقدام بعدی / بازبینی (اختیاری)</Label>
                 <PersianDateInput
                   id="add-followup"
                   type="datetime-local"
@@ -1574,11 +1581,13 @@ export default function LeadsPage() {
                 <div className="space-y-1.5">
                   <Label className="text-xs">دوره هدف</Label>
                   <Select
-                    value={formData.target_course_id}
-                    onValueChange={(val) => setFormData({ ...formData, target_course_id: val })}
+                    value={formData.target_course_id || (formData.movement.need ? '__management' : '')}
+                    onValueChange={(val) => setFormData({ ...formData, target_course_id: val === '__management' || val === '__none' ? '' : val, movement: {...formData.movement, need: val === '__management' ? 'دوره مدیریت' : ''} })}
                   >
                     <SelectTrigger className="h-10 text-sm"><SelectValue placeholder="انتخاب دوره" /></SelectTrigger>
                     <SelectContent>
+                      <SelectItem value="__none">بدون دوره</SelectItem>
+                      {(formData.movement.need || !courses.some(c=>c.title === 'دوره مدیریت')) && <SelectItem value="__management">دوره مدیریت</SelectItem>}
                       {courses.map((course) => (
                         <SelectItem key={course.id} value={course.id}>{course.title}</SelectItem>
                       ))}
@@ -1602,7 +1611,7 @@ export default function LeadsPage() {
               </div>
             </fieldset>
 
-            {/* ── Section: Notes & followup ── */}
+            <MovementFields lead={selectedLead} value={formData.movement} change={movement=>setFormData({...formData,movement})} due={!!formData.next_followup_date} />
             <fieldset className="space-y-3">
               <legend className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">یادداشت و پیگیری</legend>
               <div className="grid min-w-0 gap-3 sm:grid-cols-2">
@@ -2067,7 +2076,7 @@ export default function LeadsPage() {
                 </div>
                 <div className="space-y-1">
                   <p className="text-xs text-muted-foreground">دوره هدف</p>
-                  <p className="font-medium">{selectedLead.target_course?.title || '—'}</p>
+                  <p className="font-medium">{selectedLead.target_course?.title || selectedLead.movement?.need || '—'}</p>
                 </div>
                 <div className="space-y-1">
                   <p className="text-xs text-muted-foreground">تاریخ ثبت</p>

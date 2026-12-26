@@ -1,5 +1,7 @@
 'use client'
 
+import { MovementSummary } from './movement-fields'
+import type { Movement } from '@/lib/movement'
 import { useState, useEffect } from 'react'
 import { toast } from 'sonner'
 import { PersianDateInput } from '@/components/ui/persian-date-input'
@@ -10,6 +12,10 @@ import { workshops, stages, transitions } from '@/lib/journey'
 import { ArrowRightLeft, CalendarCheck } from 'lucide-react'
 
 export interface Journey {
+    movement?: Movement | null
+    status: string
+    createdAt: string
+    interactions?: {next_followup_date?:string|null}[]
     id: string
     updatedAt: string
     occupation: string
@@ -85,6 +91,7 @@ export function LeadJourney({ lead, refresh }: { lead: Journey; refresh: (sent: 
             dir="rtl"
             className="min-w-0 space-y-4 rounded-xl border bg-card p-4 text-sm text-card-foreground"
         >
+            <MovementSummary lead={lead}/>
             <div className="flex flex-wrap gap-2 text-xs">
                 <span className="rounded-md bg-muted px-2 py-1">شغل · {lead.occupation || 'ثبت نشده'}</span>
                 {lead.business_module && (

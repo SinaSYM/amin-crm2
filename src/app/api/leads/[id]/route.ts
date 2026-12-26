@@ -1,3 +1,4 @@
+import { movementData } from '@/lib/movement'
 import { checkLead } from '@/lib/lead-check'
 import { invalidDateField, parseCalendarDate } from '@/lib/persian-date'
 import { leadScope, projectTeam } from '@/lib/crm-scope'
@@ -161,6 +162,9 @@ export async function PUT(
 
     const invalid = await checkLead(body, session.user, id)
     if (invalid) return invalid
+    if (body.movement && body.updatedAt && body.updatedAt !== existing.updatedAt.toISOString()) return NextResponse.json({error:'پرونده تغییر کرده است. دوباره باز کنید.'},{status:409})
+    const movement = movementData(body.movement,existing.workshop_stage,existing.movement)
+    if (!movement) return NextResponse.json({error:'اطلاعات حرکت لید یا کارگاه معتبر نیست.'},{status:400})
     const dept = existing.department || existing.assigned_to?.department
     if (dept && department !== undefined && department !== dept) return NextResponse.json({error:'تغییر دپارتمان مجاز نیست.'},{status:403})
     let destination = department ?? dept
@@ -178,6 +182,7 @@ export async function PUT(
         ...(last_name !== undefined && { last_name }),
         ...(source !== undefined && { source }),
         ...(status !== undefined && { status }),
+        ...movement,
         occupation: body.occupation?.trim(), business_module: body.business_module,
         ...(notes !== undefined && { notes }),
         ...(assigned_to_id !== undefined && { assigned_to_id: assigned_to_id || null }),

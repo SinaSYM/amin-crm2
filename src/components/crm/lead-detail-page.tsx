@@ -603,7 +603,7 @@ export default function LeadDetailPage({ leadId: leadIdProp }: { leadId?: string
                 </div>
                 <div>
                   <p className="text-sm font-medium">
-                    {lead.target_course?.title || 'دوره‌ای انتخاب نشده'}
+                    {lead.target_course?.title || lead.movement?.need || 'دوره‌ای انتخاب نشده'}
                   </p>
                   <p className="text-xs text-muted-foreground">
                     {lead.target_course
