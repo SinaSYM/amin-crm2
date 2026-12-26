@@ -1,4 +1,5 @@
 'use client'
+import { LeadImportDialog } from './lead-import-dialog'
 import { PersianDateInput } from '@/components/ui/persian-date-input'
 
 import { useState, useEffect, useCallback, useMemo } from 'react'
@@ -513,6 +514,11 @@ function MemberPanel({target,team,toggle,choose}:{target:string|null;team:boolea
 
 
   // Stats
+  useEffect(()=>{
+    const refresh=()=>{if(currentAgent)void fetchLeads(currentAgent.id)}
+    window.addEventListener('crm-imported',refresh)
+    return ()=>window.removeEventListener('crm-imported',refresh)
+  },[currentAgent,fetchLeads])
   const myLeadsCount = leads.length
   const newLeadsCount = leads.filter((l) => l.status === 'NEW').length
   const convertedCount = leads.filter((l) => l.status === 'CONVERTED').length
@@ -736,6 +742,8 @@ function MemberPanel({target,team,toggle,choose}:{target:string|null;team:boolea
         ))}
       </div>
 
+      {currentAgent && ['SALES_AGENT','SALES_MANAGER','DEPT_MANAGER'].includes(currentAgent.role) &&
+       <div className="flex justify-end"><LeadImportDialog target={currentAgent} refresh={()=>void fetchLeads(currentAgent.id)}/></div>}
       {/* My Leads Section */}
       <Card>
         <CardHeader>

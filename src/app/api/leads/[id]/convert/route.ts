@@ -1,3 +1,4 @@
+import {recordStep} from '@/lib/workshop-call'
 import { leadScope } from '@/lib/crm-scope'
 import { db } from '@/lib/db'
 import { NextRequest, NextResponse } from 'next/server'
@@ -153,9 +154,12 @@ export async function POST(
     })
 
     // Update lead status to CONVERTED
-    await db.lead.update({
-      where: { id },
-      data: { status: LeadStatus.CONVERTED },
+    await db.$transaction(async tx => {
+      const current = await tx.lead.update({where:{id},data:{status:LeadStatus.CONVERTED}})
+      if (current.workshop_stage === 'PRESENT') {
+        await recordStep(tx,id,current.workshop,'REGISTERED')
+        await tx.lead.update({where:{id},data:{workshop_stage:'REGISTERED'}})
+      }
     })
 
     // Process referral commission if referred

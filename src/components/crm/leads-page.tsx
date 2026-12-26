@@ -1,4 +1,5 @@
 'use client'
+import {PhoneWarning} from './phone-warning'
 import {modules, stages, workshops} from '@/lib/journey'
 import { LeadJourney, type Journey } from './lead-journey'
 import { LeadInteractionComposer, LeadInteractionHistory } from '@/components/crm/lead-interaction-panel'
@@ -440,6 +441,12 @@ export default function LeadsPage() {
     })
   }
 
+  useEffect(()=>{
+    const reload=()=>void fetchLeads()
+    window.addEventListener('crm-imported',reload)
+    return ()=>window.removeEventListener('crm-imported',reload)
+  },[fetchLeads])
+
   // Open add dialog
   const handleOpenAdd = () => {
     resetForm()
@@ -857,7 +864,7 @@ export default function LeadsPage() {
             افزودن لید جدید
           </Button>
           {currentUser && currentUser.role !== 'STUDENT' && <LeadExcelDialog filters={leadFilters()} />}
-          {currentUser && ['ADMIN', 'SALES_MANAGER', 'DEPT_MANAGER'].includes(currentUser.role) && (
+          {currentUser && currentUser.role !== 'STUDENT' && (
             <LeadImportDialog refresh={fetchLeads} />
           )}
         </div>
@@ -1373,6 +1380,7 @@ export default function LeadsPage() {
                   dir="ltr"
                   required
                 />
+                <PhoneWarning phone={formData.phone_number} />
               </div>
             </fieldset>
 
@@ -1530,6 +1538,7 @@ export default function LeadsPage() {
                   dir="ltr"
                   required
                 />
+                <PhoneWarning phone={formData.phone_number} id={selectedLead?.id}/>
               </div>
             </fieldset>
 

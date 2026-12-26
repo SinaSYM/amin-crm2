@@ -146,6 +146,7 @@ model Lead {
   occupation       String @default("")
   business_module  String @default("")
   workshop         String @default("")
+  workshop_calls   WorkshopCall[]
   workshop_stage   String @default("NEW")
   first_name       String     @default("")
   last_name        String     @default("")
@@ -369,4 +370,19 @@ model Teacher {
   status       String   @default("ACTIVE")
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
+}
+
+model WorkshopCall {
+  id String @id @default(cuid())
+  lead_id String
+  lead Lead @relation(fields:[lead_id],references:[id],onDelete:Cascade)
+  workshop String
+  calledAt DateTime @default(now())
+  successful Boolean
+  confirmedAt DateTime?
+  attendedAt DateTime?
+  registeredAt DateTime?
+  closedAt DateTime?
+  @@index([lead_id,closedAt])
+  @@index([calledAt,workshop])
 }

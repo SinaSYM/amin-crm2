@@ -22,7 +22,11 @@ export const modules = [
     ].map((x) => 'DBA · ' + x),
 ]
 export const stages: Record<string, string> = {
-    NEW: 'دعوت نشده',
+    NEW: 'بدون تماس کارگاه',
+    REACHED: 'تماس موفق',
+    MISSED: 'تماس ناموفق',
+    CONFIRMED: 'تأیید حضور',
+    REGISTERED: 'ثبت‌نام در دوره',
     INVITED: 'دعوت شده',
     PRESENT: 'حاضر',
     ABSENT: 'غایب',
@@ -30,17 +34,21 @@ export const stages: Record<string, string> = {
     DONE: 'پایان پیگیری',
 }
 export const transitions: Record<string, string[]> = {
-    NEW: ['INVITED'],
-    INVITED: ['PRESENT', 'ABSENT'],
-    PRESENT: ['RETARGET', 'DONE'],
+    NEW: ['REACHED', 'MISSED'],
+    MISSED: ['REACHED', 'MISSED', 'RETARGET'],
+    REACHED: ['CONFIRMED', 'INVITED', 'RETARGET'],
+    INVITED: ['CONFIRMED', 'RETARGET'],
+    CONFIRMED: ['PRESENT', 'ABSENT'],
+    PRESENT: ['REGISTERED', 'RETARGET', 'DONE'],
+    REGISTERED: ['DONE'],
     ABSENT: ['RETARGET'],
-    RETARGET: ['INVITED', 'DONE'],
-    DONE: ['INVITED'],
+    RETARGET: ['REACHED', 'MISSED', 'DONE'],
+    DONE: ['REACHED', 'MISSED'],
 }
 export function validMove(from: string, to: string, workshop: string, previous: string) {
     return (
         !!transitions[from]?.includes(to) &&
         workshops.includes(workshop) &&
-        (to === 'INVITED' || workshop === previous)
+        (to === 'REACHED' || to === 'MISSED' || workshop === previous)
     )
 }

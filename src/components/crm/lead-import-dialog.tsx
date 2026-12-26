@@ -3,6 +3,7 @@
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 
 import { useMemo, useState } from 'react'
+import {toast} from 'sonner'
 import { Upload } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
@@ -10,10 +11,10 @@ import { fields, importPhone, suggestColumns } from '@/lib/lead-import'
 import type { openLeadFile } from '@/lib/read-lead-file'
 
 type Sheets = Awaited<ReturnType<typeof openLeadFile>>
-type Result = { successCount: number; errorCount: number; errors: string[] }
+type Result = { duplicates:number; successCount: number; errorCount: number; errors: string[] }
 
 
-export function LeadImportDialog({ refresh }: { refresh: () => void }) {
+export function LeadImportDialog({ refresh,target }: { refresh: () => void;target?:{id:string;first_name:string;last_name:string} }) {
   const [open, setOpen] = useState(false)
   const [busy, setBusy] = useState(false)
   const [sheets, setSheets] = useState<Sheets>([])
@@ -70,6 +71,7 @@ export function LeadImportDialog({ refresh }: { refresh: () => void }) {
 
   const columns = fields.map((field, i) => ({ ...field, index: mapping[i] })).filter(field => field.index >= 0)
   const valid = useMemo(() => new Set(rows.slice(1).map(row => importPhone(row[mapping[0]] || '')).filter(Boolean)).size, [rows, mapping])
+  const duplicateRows = useMemo(()=>rows.slice(1).filter(row=>importPhone(row[mapping[0]]||'')).length-valid,[mapping,rows,valid])
   const repeated = new Set(columns.map(col => col.index)).size !== columns.length
 
   async function submit() {
@@ -79,12 +81,14 @@ export function LeadImportDialog({ refresh }: { refresh: () => void }) {
       const lines = rows.slice(1).map(row => columns.map(col =>
         '"' + (row[col.index] || '').replaceAll('"', '""') + '"').join(','))
       const form = new FormData()
+      if(target)form.append('target',target.id)
       const csv = [columns.map(col => col.key).join(','), ...lines].join('\n')
       form.append('file', new Blob([csv], { type: 'text/csv' }), 'leads.csv')
       const response = await fetch('/api/leads/import', { method: 'POST', body: form })
       const data = await response.json()
       if (!response.ok) return setError(data.error || 'ثبت انجام نشد.')
       setResult(data)
+      if(data.duplicates)toast.warning(data.duplicates.toLocaleString('fa-IR')+' شمارهٔ تکراری ثبت نشد')
       if (data.successCount) refresh()
     } catch {
       setError('پاسخ سرور دریافت نشد. پیش از تلاش دوباره فهرست لیدها را بررسی کنید.')
@@ -110,12 +114,14 @@ export function LeadImportDialog({ refresh }: { refresh: () => void }) {
     <DialogContent dir="rtl" className="sm:max-w-2xl" showCloseButton={!busy}>
       <DialogHeader>
         <DialogTitle>ورود لیدها از اکسل</DialogTitle>
+        {target&&<p className="text-sm">مسئول لیدها · {target.first_name} {target.last_name}</p>}
         <DialogDescription>فایل XLSX یا CSV با تشخیص خودکار ستون‌ها، تا ۲۰۰۰ ردیف و ۲ مگابایت</DialogDescription>
       </DialogHeader>
       {result ? <div role="status" className="space-y-2 text-sm">
         <p className="rounded-xl bg-muted p-4 font-semibold">{result.successCount.toLocaleString('fa-IR')} لید ثبت شد و {result.errorCount.toLocaleString('fa-IR')} ردیف کنار گذاشته شد.</p>
+        {result.duplicates>0&&<p role="alert">{result.duplicates.toLocaleString("fa-IR")} شمارهٔ تکراری کنار گذاشته شد.</p>}
         {result.errorCount > 20 && <p>۲۰ خطای اول</p>}
-        {result.errors.map(message => <p key={message}>{message}</p>)}
+        {result.errors.map((message,index) => <p key={index}>{message}</p>)}
       </div> : <>
         <input type="file" aria-label="انتخاب فایل اکسل یا CSV" accept=".xlsx,.csv" disabled={busy}
           className="min-w-0 w-full cursor-pointer rounded-2xl border border-dashed bg-muted/40 p-4 text-sm file:cursor-pointer file:font-semibold file:me-2 file:rounded-lg file:bg-secondary file:px-3 file:py-2"
@@ -165,6 +171,7 @@ export function LeadImportDialog({ refresh }: { refresh: () => void }) {
           </section>
           {rows.length > 2001 && <p role="alert">حداکثر ۲۰۰۰ ردیف مجاز است.</p>}
           {repeated ? <p role="alert">هر ستون را فقط به یک فیلد اختصاص دهید.</p> : mapping[0] >= 0 && <>
+            {duplicateRows>0 && <p role="alert" className="text-sm text-destructive">{duplicateRows.toLocaleString("fa-IR")} شمارهٔ تکراری در فایل شناسایی شد.</p>}
             <p className="text-sm">{valid.toLocaleString('fa-IR')} شماره معتبر و یکتا از {(rows.length - 1).toLocaleString('fa-IR')} ردیف. شماره‌های قبلی رد می‌شوند.</p>
             <div className="overflow-x-auto rounded-xl border">
               <table className="w-full text-right text-sm">

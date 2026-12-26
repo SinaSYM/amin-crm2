@@ -1,3 +1,4 @@
+import {recordStep} from '@/lib/workshop-call'
 import { parseCalendarDate } from '@/lib/persian-date'
 import { NextRequest, NextResponse } from 'next/server'
 import { getSession } from '@/lib/auth'
@@ -89,6 +90,7 @@ export async function POST(request: NextRequest, context: Context) {
         }
         const change = await tx.lead.updateMany({ where: { id: lead.id, updatedAt: lead.updatedAt }, data })
         if (!change.count) return null
+        if (!transfer) await recordStep(tx,lead.id,body.workshop,body.stage)
         if (due)
             await tx.task.create({
                 data: {

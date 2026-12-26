@@ -1,4 +1,5 @@
 'use client'
+import { LeadImportDialog } from '@/components/crm/lead-import-dialog'
 
 import { useState, useEffect, useCallback, Suspense } from 'react'
 import { useSearchParams } from 'next/navigation'
@@ -421,6 +422,7 @@ function HomeInner() {
             <button onClick={() => { setPendingLeadCreate(true); setActiveView('leads'); setSidebarOpen(false) }} className="crm-nav-item mb-1 flex w-full items-center gap-3 rounded-full px-3 py-2.5 text-sm font-bold text-foreground hover:bg-accent">
               <Plus className="size-[19px]" /> ثبت لید جدید
             </button>
+            {currentUser && currentUser.role!=='STUDENT' && <div className="mb-3 [&>button]:w-full"><LeadImportDialog refresh={()=>{setSidebarOpen(false);if(allowedViews.includes('leads'))setActiveView('leads');window.dispatchEvent(new Event('crm-imported'))}}/></div>}
             <nav className="space-y-5">
               {filteredSections.map((section) => (
                 <div key={section.title}>

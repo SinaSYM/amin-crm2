@@ -54,7 +54,10 @@ export function LeadJourney({ lead, refresh }: { lead: Journey; refresh: (sent: 
                     due: action === 'RETARGET' ? due : '',
                     ...(sent
                         ? { assigned_to_id: recipient }
-                        : { stage: action, workshop: action === 'INVITED' ? event : lead.workshop }),
+                        : {
+                              stage: action,
+                              workshop: ['REACHED', 'MISSED'].includes(action) ? event : lead.workshop,
+                          }),
                 }),
             })
             if (!r.ok) {
@@ -70,9 +73,13 @@ export function LeadJourney({ lead, refresh }: { lead: Journey; refresh: (sent: 
         }
     }
 
-    const index = ['NEW', 'INVITED', 'PRESENT', 'RETARGET', 'DONE'].indexOf(
-        stage === 'ABSENT' ? 'PRESENT' : stage,
-    )
+    const index = [
+        ['NEW', 'MISSED'],
+        ['REACHED', 'INVITED'],
+        ['CONFIRMED'],
+        ['PRESENT', 'ABSENT'],
+        ['REGISTERED'],
+    ].findIndex((list) => list.includes(stage))
     return (
         <section
             dir="rtl"
@@ -93,33 +100,29 @@ export function LeadJourney({ lead, refresh }: { lead: Journey; refresh: (sent: 
                 </span>
             </div>
             <ol className="grid grid-cols-5 gap-1 text-center text-[11px]">
-                {[
-                    'لید',
-                    'دعوت',
-                    stage === 'ABSENT' ? 'غیبت' : stage === 'PRESENT' ? 'حضور' : 'نتیجه',
-                    'ری‌تارگت',
-                    'پایان',
-                ].map((label, i) => (
-                    <li
-                        key={label}
-                        aria-current={i === index ? 'step' : undefined}
-                        className={i === index ? 'font-bold' : 'text-muted-foreground'}
-                    >
-                        <div
-                            className={
-                                'mb-2 h-1.5 rounded-full ' +
-                                (i === index
-                                    ? stage === 'ABSENT'
-                                        ? 'bg-amber-500'
-                                        : 'bg-primary'
-                                    : 'bg-muted')
-                            }
-                        />
-                        {label}
-                    </li>
-                ))}
+                {['تماس', 'موفق', 'تأیید', stage === 'ABSENT' ? 'غیبت' : 'حضور', 'ثبت‌نام'].map(
+                    (label, i) => (
+                        <li
+                            key={label}
+                            aria-current={i === index ? 'step' : undefined}
+                            className={i === index ? 'font-bold' : 'text-muted-foreground'}
+                        >
+                            <div
+                                className={
+                                    'mb-2 h-1.5 rounded-full ' +
+                                    (i === index
+                                        ? stage === 'ABSENT'
+                                            ? 'bg-amber-500'
+                                            : 'bg-primary'
+                                        : 'bg-muted')
+                                }
+                            />
+                            {label}
+                        </li>
+                    ),
+                )}
             </ol>
-            {next.includes('INVITED') && (
+            {next.includes('REACHED') && (
                 <Select dir="rtl" value={event} onValueChange={setEvent}>
                     <SelectTrigger className="w-full" aria-label="انتخاب کارگاه">
                         <SelectValue placeholder="انتخاب کارگاه" />
@@ -132,6 +135,12 @@ export function LeadJourney({ lead, refresh }: { lead: Journey; refresh: (sent: 
                         ))}
                     </SelectContent>
                 </Select>
+            )}
+            {stage === 'PRESENT' && (
+                <p className="text-xs leading-6 text-muted-foreground">
+                    ثبت نتیجه فقط در آمار کارگاه لحاظ می‌شود. برای ایجاد پروندهٔ دانشجو از تبدیل لید استفاده
+                    کنید.
+                </p>
             )}
             {next.includes('RETARGET') && (
                 <label className="block space-y-2 text-xs">
@@ -146,25 +155,21 @@ export function LeadJourney({ lead, refresh }: { lead: Journey; refresh: (sent: 
                     </span>
                 </label>
             )}
-            <div className="flex flex-wrap gap-2">
+            <div className="grid gap-2 sm:grid-cols-2">
                 {next.map((action, i) => (
                     <Button
                         type="button"
                         key={action}
-                        disabled={busy || (!event && action === 'INVITED')}
+                        disabled={busy || (!event && ['REACHED', 'MISSED'].includes(action))}
                         variant={i ? 'outline' : 'default'}
                         className="min-h-11 flex-1 rounded-lg"
                         onClick={() => save(action)}
                     >
                         {action === 'INVITED'
-                            ? stage === 'NEW'
-                                ? 'ثبت دعوت'
-                                : 'دعوت دوباره'
-                            : action === 'ABSENT'
-                              ? 'ثبت غیبت'
-                              : action === 'PRESENT'
-                                ? 'ثبت حضور'
-                                : stages[action]}
+                            ? 'دعوت شد، منتظر پاسخ'
+                            : action === 'REGISTERED'
+                              ? 'ثبت نتیجهٔ ثبت‌نام'
+                              : stages[action]}
                     </Button>
                 ))}
             </div>
