@@ -121,8 +121,10 @@ export default function TeacherCoordination() {
 
   const [deleteTarget, setDeleteTarget] = useState<Teacher | null>(null)
 
+  const [removing, setRemoving] = useState(false)
   const handleDelete = async () => {
-    if (!deleteTarget) return
+    if (!deleteTarget || removing) return
+    setRemoving(true)
     try {
       const res = await fetch(`/api/teachers/${deleteTarget.id}`, { method: 'DELETE' })
       if (!res.ok) throw new Error()
@@ -131,7 +133,7 @@ export default function TeacherCoordination() {
       fetchTeachers()
     } catch {
       toast.error('خطا در حذف')
-    }
+    } finally { setRemoving(false) }
   }
 
   return (
@@ -222,7 +224,7 @@ export default function TeacherCoordination() {
                     <Pencil className="size-3.5" />
                     ویرایش
                   </Button>
-                  <Button variant="outline" size="sm" onClick={() => setDeleteTarget(t)} className="text-red-600 hover:bg-red-50 border-red-200">
+                  <Button variant="outline" size="sm" aria-label="حذف استاد" onClick={() => setDeleteTarget(t)} className="text-red-600 hover:bg-red-50 border-red-200">
                     <Trash2 className="size-3.5" />
                   </Button>
                 </div>
@@ -276,7 +278,7 @@ export default function TeacherCoordination() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-      <AlertDialog open={!!deleteTarget} onOpenChange={(open) => { if (!open) setDeleteTarget(null) }}>
+      <AlertDialog open={!!deleteTarget} onOpenChange={(open) => { if (!open && !removing) setDeleteTarget(null) }}>
         <AlertDialogContent dir="rtl">
           <AlertDialogHeader>
             <AlertDialogTitle>حذف استاد</AlertDialogTitle>
@@ -284,7 +286,7 @@ export default function TeacherCoordination() {
           </AlertDialogHeader>
           <AlertDialogFooter className="gap-2 sm:gap-0">
             <AlertDialogCancel>انصراف</AlertDialogCancel>
-            <AlertDialogAction onClick={handleDelete} className="bg-red-600 text-white hover:bg-red-700">حذف استاد</AlertDialogAction>
+            <AlertDialogAction disabled={removing} onClick={event => {event.preventDefault(); void handleDelete()}} className="bg-red-600 text-white hover:bg-red-700">حذف استاد</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

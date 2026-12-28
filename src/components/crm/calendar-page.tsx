@@ -486,15 +486,17 @@ export default function CalendarPage() {
 
   const [deleteTaskId, setDeleteTaskId] = useState<string | null>(null)
 
+  const [removing, setRemoving] = useState(false)
   const deleteTask = async () => {
-    if (!deleteTaskId) return
+    if (!deleteTaskId || removing) return
+    setRemoving(true)
     try {
       const res = await fetch(`/api/tasks/${deleteTaskId}`, { method: 'DELETE' })
       if (!res.ok) throw new Error()
       toast.success('وظیفه حذف شد')
       setDeleteTaskId(null)
       fetchData()
-    } catch { toast.error('خطا در حذف') }
+    } catch { toast.error('خطا در حذف') } finally { setRemoving(false) }
   }
 
   // Upcoming follow-ups (sorted by date, future only)
@@ -861,7 +863,7 @@ export default function CalendarPage() {
                                     <button type="button" aria-label="ویرایش وظیفه" onClick={() => openEditTask(task)} className="p-1"><Pencil className="size-4" /></button><button onClick={() => toggleTaskStatus(task)} className="text-foreground hover:text-foreground">
                                       <CheckCircle2 className="size-4" />
                                     </button>
-                                    <button onClick={() => setDeleteTaskId(task.id)} className="text-red-500 hover:text-red-700">
+                                    <button type="button" aria-label="حذف وظیفه" onClick={event => {event.stopPropagation();setDeleteTaskId(task.id)}} className="text-red-500 hover:text-red-700">
                                       <Trash2 className="size-3.5" />
                                     </button>
                                   </div>
@@ -990,7 +992,7 @@ export default function CalendarPage() {
                 <button type="button" aria-label="ویرایش وظیفه" onClick={() => openEditTask(task)} className="p-1"><Pencil className="size-4" /></button><button onClick={() => toggleTaskStatus(task)} className="text-foreground hover:text-foreground flex-shrink-0">
                   <CheckCircle2 className="size-4" />
                 </button>
-                <button onClick={() => setDeleteTaskId(task.id)} className="text-red-500 hover:text-red-700 flex-shrink-0">
+                <button type="button" aria-label="حذف وظیفه" onClick={event => {event.stopPropagation();setDeleteTaskId(task.id)}} className="text-red-500 hover:text-red-700 flex-shrink-0">
                   <Trash2 className="size-3.5" />
                 </button>
               </div>
@@ -1197,7 +1199,7 @@ export default function CalendarPage() {
         </DialogContent>
       </Dialog>
 
-      <AlertDialog open={!!deleteTaskId} onOpenChange={(open) => { if (!open) setDeleteTaskId(null) }}>
+      <AlertDialog open={!!deleteTaskId} onOpenChange={(open) => { if (!open && !removing) setDeleteTaskId(null) }}>
         <AlertDialogContent dir="rtl">
           <AlertDialogHeader>
             <AlertDialogTitle>حذف وظیفه</AlertDialogTitle>
@@ -1205,7 +1207,7 @@ export default function CalendarPage() {
           </AlertDialogHeader>
           <AlertDialogFooter className="gap-2 sm:gap-0">
             <AlertDialogCancel>انصراف</AlertDialogCancel>
-            <AlertDialogAction onClick={deleteTask} className="bg-red-600 text-white hover:bg-red-700">حذف وظیفه</AlertDialogAction>
+            <AlertDialogAction disabled={removing} onClick={event => {event.preventDefault(); void deleteTask()}} className="bg-red-600 text-white hover:bg-red-700">حذف وظیفه</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

@@ -38,7 +38,12 @@ export async function GET(request: NextRequest) {
     // Restrict based on role hierarchy and department
     if (session.userRole === UserRole.SALES_MANAGER) {
       if (role && role !== UserRole.SALES_AGENT) return NextResponse.json([])
-      Object.assign(where, projectTeam(session.user))
+      const members = projectTeam(session.user)
+      if (!role && searchParams.get('panel') === '1') {
+        where.OR = [{ id: session.userId }, members]
+      } else {
+        Object.assign(where, members)
+      }
     } else if (session.userRole !== UserRole.ADMIN) {
       if (session.userRole === UserRole.DEPT_MANAGER && !userProfile?.department) {
         return NextResponse.json({ error: 'Manager department is required' }, { status: 403 })

@@ -215,11 +215,14 @@ export default function CoursesPage() {
     }
   }
 
+  const [deleteTarget, setDeleteTarget] = useState<Course | null>(null)
   const handleDelete = async (courseId: string) => {
+    if (deleting) return
     setDeleting(courseId)
     try {
       const res = await fetch(`/api/courses/${courseId}`, { method: 'DELETE' })
       if (!res.ok) throw new Error()
+      setDeleteTarget(null)
       toast.success('دوره با موفقیت حذف شد')
       fetchCourses()
     } catch {
@@ -462,7 +465,7 @@ export default function CoursesPage() {
                                 variant="ghost"
                                 size="icon"
                                 className="size-8 text-red-500 hover:text-red-600 hover:bg-red-50"
-                                onClick={() => handleDelete(course.id)}
+                                aria-label="حذف دوره" onClick={() => setDeleteTarget(course)}
                                 disabled={deleting === course.id}
                               >
                                 <Trash2 className="size-4" />
@@ -671,7 +674,7 @@ export default function CoursesPage() {
                             variant="ghost"
                             size="icon"
                             className="size-8 text-red-500 hover:text-red-600 hover:bg-red-50"
-                            onClick={() => handleDelete(course.id)}
+                            aria-label="حذف دوره" onClick={() => setDeleteTarget(course)}
                             disabled={deleting === course.id}
                           >
                             <Trash2 className="size-4" />
@@ -768,6 +771,18 @@ export default function CoursesPage() {
             >
               {saving ? 'در حال ذخیره...' : editingCourse ? 'ویرایش' : 'ایجاد'}
             </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      <Dialog open={!!deleteTarget} onOpenChange={open=>{if(!open && !deleting)setDeleteTarget(null)}}>
+        <DialogContent dir="rtl">
+          <DialogHeader>
+            <DialogTitle>حذف دورهٔ {deleteTarget?.title}</DialogTitle>
+            <DialogDescription>با حذف دوره، کلاس‌ها، ثبت‌نام‌ها و پرداخت‌های وابسته نیز حذف می‌شوند. این کار قابل بازگشت نیست.</DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button disabled={!!deleting} variant="outline" onClick={()=>setDeleteTarget(null)}>انصراف</Button>
+            <Button disabled={!!deleting} variant="destructive" onClick={()=>deleteTarget && handleDelete(deleteTarget.id)}>حذف دوره</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

@@ -198,12 +198,11 @@ export async function PUT(request: NextRequest) {
 
       case 'delete': {
         await db.$transaction(async (tx) => {
-          for (const leadId of lead_ids) {
-            await tx.interaction.deleteMany({ where: { lead_id: leadId } })
-            await tx.task.updateMany({ where: { lead_id: leadId }, data: { lead_id: null } })
-            await tx.commission.deleteMany({ where: { referee_lead_id: leadId } })
-            await tx.lead.delete({ where: { id: leadId } })
-          }
+          // Relations cascade or set null. Roll back the entire batch if ownership changed.
+          const removed = await tx.lead.deleteMany({
+            where: { AND: [{ id: { in: lead_ids } }, leadScope(session.user)] },
+          })
+          if (removed.count !== lead_ids.length) throw new Error('Lead selection changed')
         })
         successCount = lead_ids.length
         break

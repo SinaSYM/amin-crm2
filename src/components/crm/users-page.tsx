@@ -346,13 +346,18 @@ export default function UsersPage() {
   }
 
   const bulkDeleteUsers = async () => {
+    if (bulkDeleting || !selectedUserIds.length) return
     setBulkDeleting(true)
     try {
-      const results = await Promise.all(selectedUserIds.map((id) => fetch(`/api/users/${id}`, { method: 'DELETE' })))
-      const failed = results.find((res) => !res.ok)
-      if (failed) throw new Error('برخی کاربران حذف نشدند')
-      toast.success(`${selectedUserIds.length.toLocaleString('fa-IR')} کاربر به‌صورت کامل حذف شد`)
-      setSelectedUserIds([])
+      const results = await Promise.allSettled(selectedUserIds.map((id) => fetch(`/api/users/${id}`, { method: 'DELETE' })))
+      const failed = selectedUserIds.filter((_,index) => {
+        const result = results[index]
+        return result.status === 'rejected' || !result.value.ok
+      })
+      const removed = selectedUserIds.length - failed.length
+      if (removed) toast.success(removed.toLocaleString('fa-IR') + ' کاربر حذف شد')
+      if (failed.length) toast.error(failed.length.toLocaleString('fa-IR') + ' کاربر حذف نشد')
+      setSelectedUserIds(failed)
       setBulkDeleteOpen(false)
       await fetchUsers()
       await fetchAllUsersForCounts()
@@ -536,6 +541,7 @@ export default function UsersPage() {
       const data = await res.json().catch(() => ({}))
       if (!res.ok) throw new Error(data.error || 'حذف کاربر انجام نشد')
       toast.success('کاربر به‌صورت کامل حذف شد')
+      setSelectedUserIds(ids => ids.filter(id => id !== deleteTarget.id))
       setDeleteTarget(null)
       await fetchUsers()
       await fetchAllUsersForCounts()
@@ -1220,7 +1226,7 @@ export default function UsersPage() {
           </AlertDialogHeader>
           <AlertDialogFooter className="gap-2 sm:gap-0">
             <AlertDialogCancel disabled={bulkDeleting}>انصراف</AlertDialogCancel>
-            <AlertDialogAction onClick={bulkDeleteUsers} disabled={bulkDeleting} className="bg-red-700 text-white hover:bg-red-800">
+            <AlertDialogAction onClick={event => {event.preventDefault(); void bulkDeleteUsers()}} disabled={bulkDeleting} className="bg-red-700 text-white hover:bg-red-800">
               {bulkDeleting ? 'در حال حذف...' : 'حذف انتخاب‌شده‌ها'}
             </AlertDialogAction>
           </AlertDialogFooter>

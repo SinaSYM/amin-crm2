@@ -202,6 +202,7 @@ export default function LeadsPage() {
   const [currentPage, setCurrentPage] = useState(1)
 
   // Bulk selection state
+  const canManageLeads = ['ADMIN','SALES_MANAGER','DEPT_MANAGER'].includes(currentUser?.role || '')
   const [selectedLeads, setSelectedLeads] = useState<Set<string>>(new Set())
   const [bulkProcessing, setBulkProcessing] = useState(false)
   const [computingScores, setComputingScores] = useState(false)
@@ -692,6 +693,7 @@ export default function LeadsPage() {
   }
 
   const handleBulkDelete = async () => {
+    if (bulkProcessing || !canManageLeads || !selectedLeads.size) return
     const leadIds = Array.from(selectedLeads)
     let deletedCount = 0
     let failedIds: string[] = []
@@ -737,7 +739,7 @@ export default function LeadsPage() {
 
   // Delete single lead
   const handleDeleteSingleLead = async () => {
-    if (!leadToDelete) return
+    if (!leadToDelete || bulkProcessing) return
     setBulkProcessing(true)
     try {
       const res = await fetch(`/api/leads/${leadToDelete.id}`, {
@@ -746,6 +748,11 @@ export default function LeadsPage() {
       if (res.ok) {
         toast.success('لید با موفقیت حذف شد')
         setSingleDeleteDialogOpen(false)
+        setSelectedLeads(previous => {
+          const remaining = new Set(previous)
+          remaining.delete(leadToDelete.id)
+          return remaining
+        })
         setLeadToDelete(null)
         await fetchLeads()
       } else {
@@ -935,7 +942,7 @@ export default function LeadsPage() {
 
       {/* Bulk Action Bar */}
       <AnimatePresence>
-        {selectedLeads.size > 0 && (
+        {canManageLeads && selectedLeads.size > 0 && (
           <motion.div
             initial={{ opacity: 0, y: -20, scale: 0.95 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -1056,12 +1063,12 @@ export default function LeadsPage() {
                       className={`rounded-xl border border-border/70 bg-card p-4 transition-colors ${selectedLeads.has(lead.id) ? 'bg-muted/30' : ''}`}
                     >
                       <div className="flex items-start gap-3">
-                        <Checkbox
+                        {canManageLeads && <Checkbox
                           checked={selectedLeads.has(lead.id)}
                           onCheckedChange={() => toggleSelectLead(lead.id)}
                           aria-label={`انتخاب ${lead.first_name} ${lead.last_name}`}
                           className="mt-1"
-                        />
+                        />}
                         <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-2">
                             <h3 className="truncate font-semibold">{lead.first_name} {lead.last_name}</h3>
@@ -1102,6 +1109,11 @@ export default function LeadsPage() {
                           <Button variant="ghost" size="sm" onClick={() => handleOpenEdit(lead)} aria-label="ویرایش لید" className="size-9 p-0">
                             <Pencil className="size-4" />
                           </Button>
+                          {canManageLeads &&
+                            <Button variant="ghost" size="sm" aria-label="حذف لید" className="size-9 p-0 text-destructive"
+                              onClick={() => { setLeadToDelete(lead); setSingleDeleteDialogOpen(true) }}>
+                              <Trash2 className="size-4" />
+                            </Button>}
                           <a href={telHref(lead.phone_number)} aria-label="تماس تلفنی" className="inline-flex size-9 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted">
                             <Phone className="size-4" />
                           </a>
@@ -1117,13 +1129,13 @@ export default function LeadsPage() {
                 <TableHeader>
                   <TableRow>
                     <TableHead className="w-12">
-                      <Checkbox
+                      {canManageLeads && <Checkbox
                         checked={isAllPageSelected}
                         onCheckedChange={toggleSelectAll}
                         aria-label="انتخاب همه"
                         className="data-[state=checked]:bg-muted/60 data-[state=checked]:border-border"
                         {...(isSomePageSelected ? { 'data-state': 'indeterminate' as const } : {})}
-                      />
+                      />}
                     </TableHead>
                     <TableHead className="text-right w-12">ردیف</TableHead>
                     <TableHead className="text-right">نام و نام خانوادگی</TableHead>
@@ -1155,12 +1167,12 @@ export default function LeadsPage() {
                               style={{ animationDelay: `${index * 50}ms` }}
                             >
                         <TableCell>
-                          <Checkbox
+                          {canManageLeads && <Checkbox
                             checked={selectedLeads.has(lead.id)}
                             onCheckedChange={() => toggleSelectLead(lead.id)}
                             aria-label={`انتخاب ${lead.first_name} ${lead.last_name}`}
                             className="data-[state=checked]:bg-muted/60 data-[state=checked]:border-border"
-                          />
+                          />}
                         </TableCell>
                         <TableCell className="text-center">
                           <span className="inline-flex items-center justify-center size-6 rounded-md bg-muted/60 text-muted-foreground text-xs font-medium">
@@ -1263,7 +1275,7 @@ export default function LeadsPage() {
                             >
                               <MessageCircle className="size-4" />
                             </a>
-                            {currentUser && ['ADMIN', 'SALES_MANAGER', 'DEPT_MANAGER'].includes(currentUser.role) && (
+                            {canManageLeads && (
                               <Button
                                 variant="ghost"
                                 size="sm"
@@ -1991,7 +2003,7 @@ export default function LeadsPage() {
           <AlertDialogFooter className="gap-2 sm:gap-0">
             <AlertDialogCancel>انصراف</AlertDialogCancel>
             <AlertDialogAction
-              onClick={handleBulkDelete}
+              onClick={event => {event.preventDefault(); void handleBulkDelete()}}
               className="bg-red-600 hover:bg-red-700 text-white gap-2"
               disabled={bulkProcessing}
             >
@@ -2024,7 +2036,7 @@ export default function LeadsPage() {
           <AlertDialogFooter>
             <AlertDialogCancel>انصراف</AlertDialogCancel>
             <AlertDialogAction
-              onClick={handleDeleteSingleLead}
+              onClick={event => {event.preventDefault(); void handleDeleteSingleLead()}}
               className="bg-red-600 hover:bg-red-700 text-white"
               disabled={bulkProcessing}
             >

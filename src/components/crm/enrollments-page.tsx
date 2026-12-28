@@ -478,13 +478,14 @@ export default function EnrollmentsPage() {
   }
 
   const handleDelete = async (enrollmentId: string) => {
+    if (deleting) return
     setDeleting(enrollmentId)
-    setDeleteConfirmId(null)
     try {
       const res = await fetch(`/api/enrollments/${enrollmentId}`, {
         method: 'DELETE',
       })
       if (!res.ok) throw new Error()
+      setDeleteConfirmId(null)
       toast.success('ثبت‌نام با موفقیت حذف شد')
       fetchEnrollments()
     } catch {
@@ -827,7 +828,7 @@ export default function EnrollmentsPage() {
                             <Button
                               variant="ghost"
                               size="sm"
-                              onClick={() => setDeleteConfirmId(enrollment.id)}
+                              aria-label="حذف ثبت‌نام" onClick={() => setDeleteConfirmId(enrollment.id)}
                               disabled={deleting === enrollment.id}
                               className="gap-1 text-red-600 hover:text-red-700 hover:bg-red-50"
                             >
@@ -1287,7 +1288,7 @@ export default function EnrollmentsPage() {
       </Dialog>
 
       {/* Delete Confirmation Dialog */}
-      <Dialog open={deleteConfirmId !== null} onOpenChange={(open) => { if (!open) setDeleteConfirmId(null) }}>
+      <Dialog open={deleteConfirmId !== null} onOpenChange={(open) => { if (!open && !deleting) setDeleteConfirmId(null) }}>
         <DialogContent className="sm:max-w-sm" dir="rtl">
           <DialogHeader className="space-y-3">
             <div className="flex items-center justify-center w-14 h-14 rounded-full bg-red-100 dark:bg-red-900/30 mx-auto mb-2">
@@ -1295,7 +1296,7 @@ export default function EnrollmentsPage() {
             </div>
             <DialogTitle className="text-center">تأیید حذف ثبت‌نام</DialogTitle>
             <DialogDescription className="text-center">
-              آیا از حذف این ثبت‌نام اطمینان دارید؟ این عملیات غیرقابل بازگشت است.
+              ثبت‌نام و پرداخت‌های وابسته به آن حذف می‌شوند. این عملیات غیرقابل بازگشت است.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter className="gap-2 sm:justify-center mt-2">

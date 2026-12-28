@@ -10,13 +10,11 @@ import {
   Bell,
   Palette,
   Database,
-  Trash2,
   Save,
   X,
   Edit3,
   Download,
   RefreshCw,
-  AlertTriangle,
   Sun,
   Moon,
   Mail,
@@ -48,17 +46,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from '@/components/ui/alert-dialog'
 
 /* ─── Section animation variants ─── */
 const sectionVariants = {
@@ -290,10 +277,6 @@ export default function SettingsPage() {
   // Font size
   const [fontSize, setFontSize] = useState<'small' | 'medium' | 'large'>(getFontSize)
 
-  // Delete account dialog
-  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
-  const [deleteConfirmText, setDeleteConfirmText] = useState('')
-
   // Initialize edit form from current user
   useEffect(() => {
     if (currentUser) {
@@ -397,23 +380,6 @@ export default function SettingsPage() {
     }, 1000)
   }
 
-  // Handle delete account
-  const handleDeleteAccount = async () => {
-    if (!currentUser) return
-    if (deleteConfirmText !== 'حذف') {
-      toast.error('لطفاً کلمه "حذف" را تایپ کنید')
-      return
-    }
-    try {
-      const res = await fetch(`/api/users/${currentUser.id}`, { method: 'DELETE' })
-      if (!res.ok) throw new Error('خطا در حذف حساب')
-      toast.success('حساب کاربری حذف شد')
-      localStorage.clear()
-      setTimeout(() => window.location.reload(), 1000)
-    } catch {
-      toast.error('خطا در حذف حساب کاربری')
-    }
-  }
 
   if (!currentUser) {
     return (
@@ -426,7 +392,7 @@ export default function SettingsPage() {
   const initials = `${currentUser.first_name?.[0] || ''}${currentUser.last_name?.[0] || ''}`
   const fullName = `${currentUser.first_name} ${currentUser.last_name}`
 
-  // Only management (admin / sales manager) can download data or close accounts
+  // Only management (admin / sales manager) can download data
   const isManagement = currentUser.role === 'ADMIN' || currentUser.role === 'SALES_MANAGER'
 
   return (
@@ -779,81 +745,9 @@ export default function SettingsPage() {
           </div>
         </div>
       </SettingsCard>
-
-      {/* ─── Danger Zone Section (management only) ─── */}
-      {isManagement && (
-        <SettingsCard index={5}>
-          <SectionHeader icon={AlertTriangle} title="منطقه خطر" index={5} />
-
-          <div className="p-4 rounded-xl border-2 border-red-200 dark:border-red-900/50 bg-red-50/50 dark:bg-red-950/20">
-            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-              <div className="flex items-center gap-3">
-                <div className="size-8 rounded-lg bg-red-100 dark:bg-red-900/40 flex items-center justify-center">
-                  <Trash2 className="size-4 text-red-600 dark:text-red-400" />
-                </div>
-                <div>
-                  <p className="text-sm font-bold text-red-700 dark:text-red-400">حذف حساب کاربری</p>
-                  <p className="text-xs text-red-600/70 dark:text-red-400/70">
-                    این عمل فقط توسط مدیریت قابل انجام است
-                  </p>
-                </div>
-              </div>
-
-              <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
-                <AlertDialogTrigger asChild>
-                  <Button
-                    variant="destructive"
-                    size="sm"
-                    className="bg-red-600 hover:bg-red-700 text-white shrink-0"
-                  >
-                    <Trash2 className="size-3.5 ml-1.5" />
-                    حذف حساب
-                  </Button>
-                </AlertDialogTrigger>
-                <AlertDialogContent dir="rtl">
-                  <AlertDialogHeader>
-                    <AlertDialogTitle className="flex items-center gap-2 text-red-700 dark:text-red-400">
-                      <AlertTriangle className="size-5" />
-                      تایید حذف حساب کاربری
-                    </AlertDialogTitle>
-                    <AlertDialogDescription className="text-muted-foreground space-y-3">
-                      <p>
-                        آیا از غیرفعال‌سازی حساب کاربری خود اطمینان دارید؟ پس از این کار امکان ورود
-                        به سیستم را نخواهید داشت و داده‌های مرتبط با شما (لیدها، تعاملات و ثبت‌نام‌ها)
-                        از دسترس خارج می‌شوند.
-                      </p>
-                      <div className="pt-2">
-                        <p className="text-sm font-medium text-foreground mb-2">
-                          برای تایید، لطفاً کلمه «حذف» را تایپ کنید:
-                        </p>
-                        <Input
-                          value={deleteConfirmText}
-                          onChange={(e) => setDeleteConfirmText(e.target.value)}
-                          placeholder="حذف"
-                          className="text-sm max-w-[200px]"
-                        />
-                      </div>
-                    </AlertDialogDescription>
-                  </AlertDialogHeader>
-                  <AlertDialogFooter className="gap-2">
-                    <AlertDialogCancel onClick={() => setDeleteConfirmText('')}>
-                      انصراف
-                    </AlertDialogCancel>
-                    <AlertDialogAction
-                      onClick={handleDeleteAccount}
-                      disabled={deleteConfirmText !== 'حذف'}
-                      className="bg-red-600 hover:bg-red-700 text-white disabled:opacity-50 disabled:cursor-not-allowed"
-                    >
-                      <Trash2 className="size-3.5 ml-1.5" />
-                      غیرفعال‌سازی حساب
-                    </AlertDialogAction>
-                  </AlertDialogFooter>
-                </AlertDialogContent>
-              </AlertDialog>
-            </div>
-          </div>
-        </SettingsCard>
-      )}
+      {isManagement && <p className="text-sm text-muted-foreground">
+        برای حذف حساب خود از یکی از مدیران کل دیگر بخواهید از بخش کاربران اقدام کند.
+      </p>}
     </div>
   )
 }

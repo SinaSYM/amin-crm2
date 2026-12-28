@@ -147,12 +147,12 @@ function formatDateTime(dateStr: string) {
 
 const roles: Record<string,string> = {ADMIN:'مدیر کل',DEPT_MANAGER:'مدیر دپارتمان',SALES_MANAGER:'مدیر پروژه',SALES_AGENT:'کارشناس فروش',STUDENT:'دانش‌پذیر',MENTOR:'منتور',EDUCATION_OFFICER:'آموزش',FINANCIAL_OFFICER:'مالی'}
 export default function SalesPanel() {
-  const {panelUserId,openPanel} = useCRMStore()
-  const [team,setTeam] = useState(false)
+  const {panelUserId,openPanel,currentUser} = useCRMStore()
+  const [team,setTeam] = useState(() => currentUser?.role === 'SALES_MANAGER' && !panelUserId)
   return <MemberPanel key={String(panelUserId)+team} target={panelUserId} team={team} toggle={() => setTeam(!team)}
-    choose={id=>{setTeam(false);openPanel(id)}} />
+    choose={(id,asTeam=false)=>{setTeam(asTeam);openPanel(id)}} />
 }
-function MemberPanel({target,team,toggle,choose}:{target:string|null;team:boolean;toggle:()=>void;choose:(id:string)=>void}) {
+function MemberPanel({target,team,toggle,choose}:{target:string|null;team:boolean;toggle:()=>void;choose:(id:string,asTeam?:boolean)=>void}) {
   const [memberSearch,setMemberSearch] = useState('')
   const [limit,setLimit] = useState(20)
 
@@ -255,7 +255,7 @@ function MemberPanel({target,team,toggle,choose}:{target:string|null;team:boolea
   }
 
   const handleDeleteTask = async () => {
-    if (!taskToDelete) return
+    if (!taskToDelete || deletingTask) return
     setDeletingTask(true)
     try {
       const res = await fetch(`/api/tasks/${taskToDelete}`, { method: 'DELETE' })
@@ -324,19 +324,19 @@ function MemberPanel({target,team,toggle,choose}:{target:string|null;team:boolea
         return currentUser.id
       }
       // The users endpoint limits choices to the viewer’s permitted scope.
-      const res = await fetch('/api/users')
-      if (res.ok) {
-        const agents: User[] = await res.json()
-        agents.sort((a,b)=>a.last_name.localeCompare(b.last_name,'fa'))
-        setAvailableAgents(agents)
-        if (agents.length > 0) {
-          const selected = agents.find(a=>a.id===target) ?? agents[0]
-          setCurrentAgent(selected)
-          return selected.id
-        }
+      const res = await fetch('/api/users?panel=1')
+      if (!res.ok) throw new Error()
+      const agents: User[] = await res.json()
+      agents.sort((a,b)=>a.last_name.localeCompare(b.last_name,'fa'))
+      setAvailableAgents(agents)
+      if (agents.length > 0) {
+        const selected = agents.find(a=>a.id===target)
+          ?? agents.find(a=>a.id===currentUser?.id) ?? agents[0]
+        setCurrentAgent(selected)
+        return selected.id
       }
     } catch {
-      // silent
+      toast.error('دریافت اعضای تیم انجام نشد')
     }
     return null
   }, [currentUser,target])
@@ -606,11 +606,13 @@ function MemberPanel({target,team,toggle,choose}:{target:string|null;team:boolea
             <button className={!team?'active':''} aria-pressed={!team} onClick={()=>team && toggle()}>شخصی</button>
             <button className={team?'active':''} aria-pressed={team} onClick={()=>!team && toggle()}>تیم</button>
           </div>}
+        {currentUser?.role === 'SALES_MANAGER' && currentAgent && currentAgent.id !== currentUser.id &&
+          <Button variant="outline" onClick={()=>choose(currentUser.id,true)}>بازگشت به تیم من</Button>}
         {/* Agent Selector for Admin/Manager */}
         {isViewingOtherAgent && availableAgents.length > 0 && (
           <div className="flex items-center gap-2">
             <span className="text-sm text-muted-foreground">مشاهده پنل</span>
-            <Select dir="rtl" value={currentAgent?.id || ''} onValueChange={choose}>
+            <Select dir="rtl" value={currentAgent?.id || ''} onValueChange={id=>choose(id)}>
               <SelectTrigger aria-label="انتخاب فرد" className="w-full sm:w-72 min-w-0 border-border dark:border-border focus:ring-foreground/30">
                 <SelectValue placeholder="انتخاب فرد" />
               </SelectTrigger>
@@ -626,6 +628,8 @@ function MemberPanel({target,team,toggle,choose}:{target:string|null;team:boolea
         )}
       </div>
         {team && currentAgent && <div className="space-y-3 rounded-2xl border bg-card p-4">
+          {currentAgent.role === 'SALES_MANAGER' && !availableAgents.some(a=>a.project_manager_id===currentAgent.id && a.department===currentAgent.department) &&
+            <p className="text-sm text-muted-foreground">هنوز کارشناسی به این مدیر پروژه اختصاص داده نشده است.</p>}
           <Input aria-label="جستجوی اعضای تیم" placeholder="جستجوی اعضای تیم" value={memberSearch} onChange={e=>setMemberSearch(e.target.value)}/>
           <div className="flex flex-wrap gap-2 max-h-36 overflow-auto">
             {availableAgents.filter(a=>a.id!==currentAgent.id && a.department===currentAgent.department &&
