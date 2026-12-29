@@ -164,7 +164,6 @@ export async function PUT(
     if (invalid) return invalid
     if (body.movement && body.updatedAt && body.updatedAt !== existing.updatedAt.toISOString()) return NextResponse.json({error:'پرونده تغییر کرده است. دوباره باز کنید.'},{status:409})
     if(body.source!==undefined&&(typeof body.source!=='string'||!body.source.trim()||/^(manual|دستی|نامشخص)$/i.test(body.source.trim())))return NextResponse.json({error:'منبع ورود الزامی است'},{status:400})
-    if(body.movement && 'contact' in Object(body.movement)&&!body.movement.contact?.trim?.())return NextResponse.json({error:'ارتباط اولیه الزامی است'},{status:400})
     const movement = movementData(body.movement,existing.workshop_stage,existing.movement)
     if (!movement) return NextResponse.json({error:'اطلاعات حرکت لید یا کارگاه معتبر نیست.'},{status:400})
     const dept = existing.department || existing.assigned_to?.department
@@ -178,7 +177,7 @@ export async function PUT(
     }
     const initial=existing.movement as Record<string,string>|null
     const corrected=movement.movement
-    const revise=corrected && initial && ['MISSED','REACHED','INVITED'].includes(existing.workshop_stage) && initial.event===existing.workshop && (initial.contact!==corrected.contact||initial.invite!==corrected.invite)
+    const revise=corrected?.contact && initial && ['MISSED','REACHED','INVITED'].includes(existing.workshop_stage) && initial.event===existing.workshop && (initial.contact!==corrected.contact||initial.invite!==corrected.invite)
     const firstCall=revise?await db.workshopCall.findFirst({where:{lead_id:id},orderBy:{calledAt:'asc'}}):null
     const success=corrected?.contact==='تماس موفق'
     const lead = await db.lead.update({

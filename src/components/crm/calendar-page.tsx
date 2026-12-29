@@ -122,7 +122,10 @@ function toPersianNum(n: number): string {
 }
 
 // Main component
+import {useCRMStore} from '@/lib/store'
 export default function CalendarPage() {
+  const focusItem=useCRMStore(s=>s.focusItem)
+  const openedTask=useRef('')
   const [loading, setLoading] = useState(true)
   const loadedOnce = useRef(false)
   const [events, setEvents] = useState<FollowupEvent[]>([])
@@ -434,6 +437,11 @@ export default function CalendarPage() {
     setCreateDialogOpen(true)
   }
 
+  useEffect(()=>{
+    if(!focusItem||openedTask.current===focusItem)return
+    const task=tasks.find(t=>t.id===focusItem)
+    if(task){openedTask.current=focusItem;openEditTask(task)}
+  },[tasks,focusItem])
   const invalidTasks = visibleTasks.filter(task => !parseStoredDate(task.due_date))
 
   const handleCreateTask = async (event: React.FormEvent<HTMLFormElement>) => {

@@ -3,6 +3,8 @@ import { useState, useEffect } from 'react'
 import { useCRMStore } from '@/lib/store'
 import { PersianDateInput } from '@/components/ui/persian-date-input'
 import { Button } from '@/components/ui/button'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { ChartNoAxesColumn, ChevronLeft, ChevronRight, UserRound } from 'lucide-react'
 const zone = { timeZone: 'Asia/Tehran' }
 const shift = (day: string, n: number) =>
     new Date(+new Date(day + 'T12:00:00Z') + 86400000 * n).toISOString().slice(0, 10)
@@ -50,24 +52,45 @@ export function Daily() {
     const names = new Map(data?.members.map((m) => [m.id, m.first_name + ' ' + m.last_name]))
     return (
         <section className="v4-card space-y-4">
-            <div className="flex flex-wrap items-center gap-2">
-                <h2>عملکرد روزانه</h2>
-                <select
-                    className="rounded-lg border bg-background p-2"
-                    value={who}
-                    onChange={(e) => select(e.target.value)}
+            <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-3">
+                    <span className="v4-icon v4-blue">
+                        <ChartNoAxesColumn size={19} />
+                    </span>
+                    <h2>عملکرد روزانه</h2>
+                </div>
+                <Select
+                    dir="rtl"
+                    value={who || 'all'}
+                    onValueChange={(v) => {
+                        select(v === 'all' ? '' : v)
+                        more(15)
+                    }}
                 >
-                    <option value="">همه افراد مجاز</option>
-                    {data?.members.map((m) => (
-                        <option key={m.id} value={m.id}>
-                            {names.get(m.id)}
-                        </option>
-                    ))}
-                </select>
-                <Button variant="outline" onClick={() => pick(shift(day, -7))}>
-                    هفته قبل
+                    <SelectTrigger aria-label="انتخاب کارشناس" className="w-full rounded-xl sm:w-56">
+                        <UserRound className="size-4" />
+                        <SelectValue placeholder="همه اعضا" />
+                    </SelectTrigger>
+                    <SelectContent className="max-h-64 rounded-xl">
+                        <SelectItem value="all">همه اعضا</SelectItem>
+                        {data?.members.map((m) => (
+                            <SelectItem key={m.id} value={m.id}>
+                                {names.get(m.id)}
+                            </SelectItem>
+                        ))}
+                    </SelectContent>
+                </Select>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 rounded-xl bg-muted/50 p-2">
+                <Button
+                    variant="outline"
+                    size="icon"
+                    aria-label="هفته قبل"
+                    onClick={() => pick(shift(day, -7))}
+                >
+                    <ChevronRight />
                 </Button>
-                <div>
+                <div className="min-w-0 flex-1 sm:max-w-64">
                     <PersianDateInput
                         type="date"
                         value={day}
@@ -77,8 +100,13 @@ export function Daily() {
                         }}
                     />
                 </div>
-                <Button variant="outline" onClick={() => pick(shift(day, 7))}>
-                    هفته بعد
+                <Button
+                    variant="outline"
+                    size="icon"
+                    aria-label="هفته بعد"
+                    onClick={() => pick(shift(day, 7))}
+                >
+                    <ChevronLeft />
                 </Button>
                 <Button onClick={() => pick(today)}>امروز</Button>
             </div>
@@ -97,9 +125,9 @@ export function Daily() {
                                     key={d}
                                     aria-pressed={i === index}
                                     className={
-                                        'rounded-xl border p-3 text-right text-xs leading-6 ' +
+                                        'min-w-0 rounded-xl border p-3 transition-colors text-right text-xs leading-6 ' +
                                         (i === index
-                                            ? 'bg-primary text-primary-foreground'
+                                            ? 'bg-foreground text-background shadow-sm'
                                             : 'hover:bg-muted')
                                     }
                                     onClick={() => {
@@ -116,22 +144,32 @@ export function Daily() {
                                         })}
                                     </strong>
                                     {['لید', 'تماس', 'گزارش'].map((k) => (
-                                        <div key={k}>
-                                            {k} ·{' '}
-                                            {r.filter((x) => x.kind === k).length.toLocaleString('fa-IR')}
+                                        <div key={k} className="mt-1 flex justify-between">
+                                            <span>{k}</span>
+                                            <b>
+                                                {r.filter((x) => x.kind === k).length.toLocaleString('fa-IR')}
+                                            </b>
                                         </div>
                                     ))}
                                 </button>
                             )
                         })}
                     </div>
+                    <div className="v4-row">
+                        <strong>
+                            {new Date(day).toLocaleDateString('fa-IR', { ...zone, dateStyle: 'full' })}
+                        </strong>
+                        <span className="v4-badge">{details.length.toLocaleString('fa-IR')} فعالیت</span>
+                    </div>
                     <p className="text-xs text-muted-foreground">
                         زمان تهران · گزارش‌ها شامل یادداشت‌های ثبت‌شده هستند. رویدادهای سیستمی جدا نمایش داده
                         می‌شوند.
                     </p>
                     {details.slice(0, limit).map((x, i) => (
-                        <div key={i} className="flex flex-wrap gap-2 border-t pt-2 text-sm">
-                            <time>{new Date(x.date).toLocaleTimeString('fa-IR', zone)}</time>
+                        <div key={i} className="flex flex-wrap items-center gap-3 border-t py-3 text-sm">
+                            <time className="v4-badge">
+                                {new Date(x.date).toLocaleTimeString('fa-IR', zone)}
+                            </time>
                             <strong>
                                 {names.get(x.agent)} · {x.kind}
                             </strong>
@@ -147,7 +185,9 @@ export function Daily() {
                             >
                                 {x.title}
                             </button>
-                            <span className="break-all">{x.content}</span>
+                            <span className="w-full break-words leading-7 text-muted-foreground">
+                                {x.content}
+                            </span>
                         </div>
                     ))}
                     {!details.length && 'در این روز فعالیتی ثبت نشده است.'}

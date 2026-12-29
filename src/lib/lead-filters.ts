@@ -34,6 +34,7 @@ export function filteredLeads(user: AuthedUser, params: URLSearchParams): Prisma
         .replace(/[۰-۹٠-٩]/g, (d) => String(d.charCodeAt(0) % 16))
         .replace(/ي/g, 'ی')
         .replace(/ك/g, 'ک')
+        .replace(/^[+۰-۹0-9() .-]+$/,v=>v.replace(/[^+0-9]/g,''))
     if (query)
         filters.AND = query
             .split(/\s+/)
@@ -55,6 +56,7 @@ export function filteredLeads(user: AuthedUser, params: URLSearchParams): Prisma
                     },
                     { movement: { path: ['industry'], string_contains: search } },
                     { movement: { path: ['business'], string_contains: search } },
+                    { movement: { path: ['businessPhone'], string_contains: search } },
                     { created_by_name: { contains: search } },
                     { occupation: { contains: search } },
                     { notes: { contains: search } },

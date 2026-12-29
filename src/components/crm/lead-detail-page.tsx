@@ -230,7 +230,7 @@ function CircularScore({ score, size = 120 }: { score: number; size?: number }) 
 }
 
 export default function LeadDetailPage({ leadId: leadIdProp }: { leadId?: string }) {
-  const { selectedLeadId, setActiveView, setSelectedLeadId, currentUser } = useCRMStore()
+  const { focusItem,selectedLeadId, setActiveView, setSelectedLeadId, currentUser } = useCRMStore()
   const leadId = leadIdProp || selectedLeadId
 
   // Data states
@@ -700,7 +700,7 @@ export default function LeadDetailPage({ leadId: leadIdProp }: { leadId?: string
           </CardHeader>
           <CardContent className="space-y-6">
             <LeadInteractionComposer value={interactionForm} onChange={setInteractionForm} onSave={handleAddInteraction} />
-            <LeadInteractionHistory items={interactions} onDeleted={id => setInteractions(rows => rows.filter(row => row.id !== id))} />
+            <LeadInteractionHistory focusId={focusItem} items={interactions} onDeleted={id => setInteractions(rows => rows.filter(row => row.id !== id))} />
           </CardContent>
         </Card>
       </motion.div>

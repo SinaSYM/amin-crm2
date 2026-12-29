@@ -199,8 +199,9 @@ export default function LeadsPage() {
 
   // Bulk selection state
   const [deleteGrant,setDeleteGrant]=useState(false)
-  const [fromDay,setFromDay]=useState('')
-  const [toDay,setToDay]=useState('')
+  const range=useCRMStore(s=>s.leadRange)
+  const [fromDay,setFromDay]=useState(range?.[0]||'')
+  const [toDay,setToDay]=useState(range?.[1]||'')
   const canManageLeads = ['ADMIN','SALES_MANAGER','DEPT_MANAGER'].includes(currentUser?.role || '')
   const [selectedLeads, setSelectedLeads] = useState<Set<string>>(new Set())
   const [bulkProcessing, setBulkProcessing] = useState(false)
@@ -371,8 +372,9 @@ export default function LeadsPage() {
   }, [fetchReferenceData])
 
   useEffect(() => {
-    fetchLeads()
-  }, [fetchLeads])
+    const timer=setTimeout(()=>void fetchLeads(),searchQuery?230:0)
+    return ()=>{clearTimeout(timer);requestId.current++}
+  }, [fetchLeads,searchQuery])
 
   // Pagination
   const totalPages = Math.ceil(leads.length / pageSize)
@@ -506,7 +508,6 @@ export default function LeadsPage() {
   // Submit add/edit
   const handleSubmitLead = async (isEdit: boolean) => {
     if (!formData.source.trim() || /^(manual|دستی|نامشخص)$/i.test(formData.source.trim())) return toast.error('منبع ورود را انتخاب کنید یا نام آن را بنویسید')
-    if (!formData.movement.contact || formData.movement.contact==='ارتباط غیرتلفنی') return toast.error('نتیجهٔ ارتباط اولیه را مشخص کنید')
     if (formData.movement.invite === 'دعوت شد' && !formData.movement.event) return toast.error('نام کارگاه را انتخاب کنید')
     const url = isEdit ? `/api/leads/${selectedLead?.id}` : '/api/leads'
     const method = isEdit ? 'PUT' : 'POST'
@@ -805,20 +806,21 @@ export default function LeadsPage() {
           {currentUser && currentUser.role !== 'STUDENT' && (
             <LeadImportDialog refresh={fetchLeads} />
           )}
+          {currentUser?.role==='SALES_AGENT' && <DeleteAccess onAccess={setDeleteGrant}/>}
         </div>
       </div>
 
       {/* Search & Filters */}
       <Card>
         <CardContent className="pt-6">
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-            <div className="relative flex-1">
-              <Search className="absolute right-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
+          <div className="flex min-w-0 flex-col gap-4">
+            <div className="relative w-full">
+              <Search className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
               <Input
-                placeholder="نام، شماره یا ثبت‌کننده…"
+                type="search" aria-label="جستجوی لیدها" placeholder="جستجوی نام، شماره تماس، کسب‌وکار یا ثبت‌کننده…"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="pr-9"
+                className="w-full pr-10 h-11"
               />
             </div>
             <div className="flex items-center gap-2 flex-wrap">
@@ -873,7 +875,6 @@ export default function LeadsPage() {
       <Button variant="outline" onClick={()=>{setFromDay('');setToDay('')}}>همهٔ تاریخ‌ها</Button>
       {fromDay && toDay && fromDay>toDay && <span role="alert">بازهٔ تاریخ نامعتبر است</span>}
       </div>
-      {currentUser?.role==='SALES_AGENT' && <DeleteAccess onAccess={setDeleteGrant}/>}
       <AnimatePresence>
         {canManageLeads && selectedLeads.size > 0 && (
           <motion.div

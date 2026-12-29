@@ -31,7 +31,7 @@ export function MovementFields({
         return (
             <div key={k} className="min-w-0 space-y-1.5 text-xs">
                 <span>
-                    {labels[k]}
+                    {labels[k]}{k==='contact'?' (اختیاری)':''}
                     {k === 'event' && m.invite === 'دعوت شد' ? ' (الزامی)' : ''}
                 </span>
                 {list ? (

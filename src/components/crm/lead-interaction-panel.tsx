@@ -27,14 +27,22 @@ export function LeadInteractionComposer({value,onChange,onSave}:{value:Form;onCh
 }
 
 type Entry = {id:string;interaction_type:'CALL'|'NOTE'|'SYSTEM';content:string;createdAt:string;next_followup_date:string|null;agent:{first_name:string;last_name:string}}
-export function LeadInteractionHistory({items,onDeleted}:{items:Entry[];onDeleted:(id:string)=>void}) {
+import {useEffect as useFocusEffect} from 'react'
+export function LeadInteractionHistory({items,onDeleted,focusId}:{focusId?:string;items:Entry[];onDeleted:(id:string)=>void}) {
     const [filter,setFilter] = useState('manual')
     const [limit,setLimit] = useState(10)
+    const target=items.findIndex(i=>i.id===focusId)
+    useFocusEffect(()=>{
+        if(target<0)return
+        setFilter('all');setLimit(Math.max(10,target+1))
+        const t=setTimeout(()=>document.getElementById('followup-'+focusId)?.scrollIntoView({block:'center'}),350)
+        return ()=>clearTimeout(t)
+    },[target,focusId])
     const filtered=items.filter(item=>filter==='all'||(filter==='manual'?item.interaction_type!=='SYSTEM':item.interaction_type===filter))
     const config={CALL:{label:'تماس',icon:Phone},NOTE:{label:'یادداشت',icon:FileText},SYSTEM:{label:'رویداد خودکار',icon:Settings}}
     return <section className="space-y-3" aria-label="تاریخچهٔ تعاملات لید"><div className="flex flex-wrap gap-2">{[{value:'manual',label:'تماس و یادداشت'},{value:'NOTE',label:'یادداشت‌ها'},{value:'SYSTEM',label:'رویدادهای خودکار'},{value:'all',label:'همه'}].map(tab=><Button key={tab.value} type="button" size="sm" variant={filter===tab.value?'default':'outline'} aria-pressed={filter===tab.value} onClick={()=>{setFilter(tab.value);setLimit(10)}}>{tab.label}</Button>)}</div><p className="text-xs text-muted-foreground">{filtered.length.toLocaleString('fa-IR')} مورد · از جدید به قدیم</p>
         {!filtered.length && <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">در این بخش تعاملی ثبت نشده است.</p>}
-        {filtered.slice(0,limit).map(item=>{const type=config[item.interaction_type];const Icon=type.icon;return <article key={item.id} className="space-y-3 rounded-2xl border bg-card p-4"><div className="flex flex-wrap items-center justify-between gap-2"><div className="flex flex-wrap items-center gap-2"><Badge variant="outline" className="gap-1.5"><Icon className="size-3" />{type.label}</Badge><span className="text-xs text-muted-foreground">ثبت‌کننده: {item.agent.first_name} {item.agent.last_name}</span></div><NoteDeleteButton note={item} onDeleted={onDeleted} /></div><p className="whitespace-pre-wrap break-words text-sm leading-7">{interactionText(item)}</p><div className="flex flex-wrap gap-x-5 gap-y-2 border-t pt-3 text-xs text-muted-foreground"><time dateTime={item.createdAt}>ثبت: {formatJalaliDateTime(item.createdAt)}</time>{item.next_followup_date && <span>پیگیری بعدی: {parseStoredDate(item.next_followup_date)?formatJalaliDateTime(parseStoredDate(item.next_followup_date)!):'نیاز به اصلاح تاریخ'}</span>}</div></article>})}
+        {filtered.slice(0,limit).map(item=>{const type=config[item.interaction_type];const Icon=type.icon;return <article key={item.id} id={'followup-'+item.id} className={'space-y-3 rounded-2xl border bg-card p-4 '+(focusId===item.id?'ring-2 ring-primary':'')}><div className="flex flex-wrap items-center justify-between gap-2"><div className="flex flex-wrap items-center gap-2"><Badge variant="outline" className="gap-1.5"><Icon className="size-3" />{type.label}</Badge><span className="text-xs text-muted-foreground">ثبت‌کننده: {item.agent.first_name} {item.agent.last_name}</span></div><NoteDeleteButton note={item} onDeleted={onDeleted} /></div><p className="whitespace-pre-wrap break-words text-sm leading-7">{interactionText(item)}</p><div className="flex flex-wrap gap-x-5 gap-y-2 border-t pt-3 text-xs text-muted-foreground"><time dateTime={item.createdAt}>ثبت: {formatJalaliDateTime(item.createdAt)}</time>{item.next_followup_date && <span>پیگیری بعدی: {parseStoredDate(item.next_followup_date)?formatJalaliDateTime(parseStoredDate(item.next_followup_date)!):'نیاز به اصلاح تاریخ'}</span>}</div></article>})}
         {filtered.length>limit && <Button type="button" variant="outline" className="w-full" onClick={()=>setLimit(limit+10)}>نمایش موارد بیشتر</Button>}
     </section>
 }

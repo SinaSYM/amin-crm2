@@ -78,7 +78,6 @@ export async function POST(request: NextRequest) {
     const invalid = await checkLead(body, session.user)
     if (invalid) return invalid
     if(typeof body.source!=='string'||!body.source.trim()||/^(manual|دستی|نامشخص)$/i.test(body.source.trim()))return NextResponse.json({error:'منبع ورود الزامی است'},{status:400})
-    if(!body.movement?.contact?.trim?.())return NextResponse.json({error:'ارتباط اولیه الزامی است'},{status:400})
     const movement = movementData(body.movement)
     if (!movement) return NextResponse.json({error:'اطلاعات حرکت لید یا کارگاه معتبر نیست.'},{status:400})
     const badDate = invalidDateField(body, ['next_followup_date'])
@@ -173,7 +172,7 @@ export async function POST(request: NextRequest) {
         first_name: first_name || '',
         last_name: last_name || '',
         source: source.trim(),
-        status: status || (body.movement.contact==='تماس موفق'?LeadStatus.CONTACTED:LeadStatus.NEW),
+        status: status || (body.movement?.contact==='تماس موفق'?LeadStatus.CONTACTED:LeadStatus.NEW),
         notes: notes || '',
         ...movement,
         occupation: body.occupation?.trim(), business_module: body.business_module,
@@ -199,8 +198,8 @@ export async function POST(request: NextRequest) {
       data: {
         lead_id: lead.id,
         agent_id: session.userId,
-        interaction_type: 'CALL',
-        content: `ارتباط اولیه · ${body.movement.contact} · منبع ورود: ${source || 'manual'}${referred_by_id ? ' (معرفی شده توسط سیستم سفیران)' : ''}`,
+        interaction_type: body.movement?.contact?'CALL':'SYSTEM',
+        content: !body.movement?.contact?'ثبت لید · منبع ورود: '+source:`ارتباط اولیه · ${body.movement?.contact} · منبع ورود: ${source || 'manual'}${referred_by_id ? ' (معرفی شده توسط سیستم سفیران)' : ''}`,
       },
     })
 

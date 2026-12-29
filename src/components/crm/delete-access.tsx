@@ -1,3 +1,4 @@
+import { ShieldCheck } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { toast } from 'sonner'
@@ -56,7 +57,14 @@ export function DeleteAccess({
     }
     if (!rows.length) return null
     return (
-        <section className="space-y-2 rounded-xl border bg-card p-3 text-sm" dir="rtl">
+        <section
+            className={
+                admin
+                    ? 'space-y-2 rounded-xl border bg-card p-3 text-sm'
+                    : 'col-span-2 text-xs text-muted-foreground'
+            }
+            dir="rtl"
+        >
             {admin && <strong>درخواست‌های حذف تکی لید</strong>}
             {rows.map((x) => (
                 <div key={x.id} className="flex flex-wrap items-center gap-2">
@@ -82,12 +90,13 @@ export function DeleteAccess({
                         </>
                     ) : x.lead_delete_access === 'OFF' ? (
                         <Button
-                            size="sm"
+                            className="max-sm:w-full gap-2 text-foreground"
                             variant="outline"
                             disabled={busy}
                             onClick={() => send(x.id, 'PENDING')}
                         >
-                            درخواست مجوز حذف لید از مدیر کل
+                            <ShieldCheck className="size-4" />
+                            درخواست مجوز حذف لید
                         </Button>
                     ) : x.lead_delete_access === 'ON' ? (
                         'حذف تکی لیدهای خودتان فعال است'

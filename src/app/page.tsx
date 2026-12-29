@@ -557,7 +557,7 @@ function HomeInner() {
                     </div>
                   ) : (
                     followups.slice(0, 8).map((fu) => (
-                      <DropdownMenuItem key={fu.id} className="flex flex-col items-start gap-1 p-3 cursor-default">
+                      <DropdownMenuItem key={fu.id} onSelect={()=>{useCRMStore.getState().setSelectedLeadId(fu.lead.id);setActiveView('lead-detail',fu.id)}} className="flex flex-col items-start gap-1 p-3 cursor-pointer">
                         <div className="flex items-center justify-between w-full">
                           <span className="text-sm font-medium">
                             {fu.lead.first_name} {fu.lead.last_name}

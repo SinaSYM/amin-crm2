@@ -80,7 +80,7 @@ export async function POST(request: NextRequest) {
             }
             const origin = row[source]?.trim()||String(form.get('origin')||'').trim()
  const result=row[contact]?.trim()||String(form.get('contact')||'').trim()
- if(!origin||origin.length>150||/^(manual|دستی|نامشخص)$/i.test(origin)||!['تماس موفق','تماس ناموفق','بدون پاسخ'].includes(result)){errors.push('ردیف '+(index+2)+' منبع ورود یا ارتباط اولیه معتبر ندارد.');return []}
+ if(!origin||origin.length>150||/^(manual|دستی|نامشخص)$/i.test(origin)||!['','تماس موفق','تماس ناموفق','بدون پاسخ'].includes(result)){errors.push('ردیف '+(index+2)+' منبع ورود یا ارتباط اولیه معتبر ندارد.');return []}
  numbers.add(phone_number)
             return [
                 {
@@ -91,7 +91,7 @@ export async function POST(request: NextRequest) {
                         phone_number,
                         first_name: row[first] || '',
                         last_name: row[last] || '',
-                        movement:{industry:row[industry]?.trim()||'',contact:result}, status:result==='تماس موفق'?'CONTACTED' as const:'NEW' as const,
+                        movement:{industry:row[industry]?.trim()||'',...(result?{contact:result}:{})}, status:result==='تماس موفق'?'CONTACTED' as const:'NEW' as const,
                         notes: row[notes] || '',
                         source: sources.get(origin) ?? origin,
                         department: dept,
