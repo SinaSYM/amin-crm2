@@ -7,7 +7,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import {
   ChevronLeft, ChevronRight, Phone, FileText, Settings2, CalendarDays, Clock, User, Plus, CheckCircle2, Trash2, Bell, Pencil
 } from 'lucide-react'
-import { toast } from 'sonner'
+import { toast } from './crm-toast'
 
 import { sanitizePersianDateInput, parseStoredDate, gregorianToJalali, jalaliToGregorian } from '@/lib/persian-date'
 import { Button } from '@/components/ui/button'
@@ -140,7 +140,7 @@ export default function CalendarPage() {
       const res=await fetch('/api/tasks/'+task.id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({status})})
       if(!res.ok) throw Error()
       setTasks(list=>list.map(t=>t.id===task.id?{...t,status}:t))
-      toast.success('وضعیت وظیفه ذخیره شد')
+      toast.task('وضعیت وظیفه ذخیره شد',task.id)
     } catch {toast.error('تغییر وضعیت ذخیره نشد')} finally {setMoving('')}
   }
   const [tasks, setTasks] = useState<TaskEvent[]>([])
@@ -301,6 +301,7 @@ export default function CalendarPage() {
   useEffect(() => {
     fetchData()
   }, [fetchData])
+  useEffect(()=>{if(focusItem&&loadedOnce.current)void fetchData()},[focusItem,fetchData])
 
   // Calendar grid computation
   const calendarDays = useMemo(() => {
@@ -438,9 +439,10 @@ export default function CalendarPage() {
   }
 
   useEffect(()=>{
-    if(!focusItem||openedTask.current===focusItem)return
+    if(!focusItem){openedTask.current='';return}
+    if(openedTask.current===focusItem)return
     const task=tasks.find(t=>t.id===focusItem)
-    if(task){openedTask.current=focusItem;openEditTask(task)}
+    if(task){openedTask.current=focusItem;openEditTask(task);useCRMStore.setState({focusItem:undefined})}
   },[tasks,focusItem])
   const invalidTasks = visibleTasks.filter(task => !parseStoredDate(task.due_date))
 
@@ -469,7 +471,7 @@ export default function CalendarPage() {
         const errorBody = await res.json().catch(() => ({}))
         throw new Error(errorBody.error || 'خطا در ایجاد وظیفه')
       }
-      toast.success(editingTaskId ? 'وظیفه ویرایش شد' : 'وظیفه ایجاد شد')
+      toast.task(editingTaskId ? 'وظیفه ویرایش شد' : 'وظیفه ایجاد شد',editingTaskId||(await res.json()).id)
       setCreateDialogOpen(false)
       await fetchData()
     } catch (e: unknown) {
@@ -487,7 +489,7 @@ export default function CalendarPage() {
         body: JSON.stringify({ status: task.status !== 'COMPLETED' ? 'COMPLETED' : 'PENDING' }),
       })
       if (!res.ok) throw new Error()
-      toast.success(task.status !== 'COMPLETED' ? 'وظیفه تکمیل شد' : 'وضعیت تغییر کرد')
+      toast.task(task.status !== 'COMPLETED' ? 'وظیفه تکمیل شد' : 'وضعیت تغییر کرد',task.id)
       fetchData()
     } catch { toast.error('خطا در بروزرسانی') }
   }

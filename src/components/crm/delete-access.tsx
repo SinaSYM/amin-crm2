@@ -1,7 +1,7 @@
 import { ShieldCheck } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Button } from '@/components/ui/button'
-import { toast } from 'sonner'
+import { toast } from './crm-toast'
 type Row = { id: string; first_name: string; last_name: string; lead_delete_access: string }
 export function DeleteAccess({
     admin = false,

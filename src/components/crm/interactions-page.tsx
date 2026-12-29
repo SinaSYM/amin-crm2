@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback, useMemo, type FormEvent } from 'react'
 import { Phone, FileText, Settings, Plus, MessageSquare, CalendarClock, Search, RefreshCw, ArrowLeft, User, Clock, X } from 'lucide-react'
-import { toast } from 'sonner'
+import { toast } from './crm-toast'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'

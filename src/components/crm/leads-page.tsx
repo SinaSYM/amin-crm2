@@ -17,7 +17,7 @@ import {
   ChevronLeft, ChevronRight, Filter, UserPlus, X, UserRoundCheck,
   Trash2, Users, ArrowRightLeft, Zap, Hash, Sparkles, Loader2, AlertTriangle, MessageCircle
 } from 'lucide-react'
-import { toast } from 'sonner'
+import { toast } from './crm-toast'
 import { LeadImportDialog } from '@/components/crm/lead-import-dialog'
 import { LeadExcelDialog } from '@/components/crm/lead-excel-dialog'
 import ReactMarkdown from 'react-markdown'
@@ -530,7 +530,7 @@ export default function LeadsPage() {
       })
 
       if (res.ok) {
-        toast.success(isEdit ? 'لید با موفقیت ویرایش شد' : 'لید جدید با موفقیت اضافه شد')
+        toast.lead(isEdit ? 'لید با موفقیت ویرایش شد' : 'لید جدید با موفقیت اضافه شد',(await res.json()).id)
         if (isEdit) setEditDialogOpen(false)
         else setAddDialogOpen(false)
         resetForm()
@@ -569,7 +569,7 @@ export default function LeadsPage() {
             }),
           })
         }
-        toast.success('وضعیت لید با موفقیت تغییر کرد')
+        toast.lead('وضعیت لید با موفقیت تغییر کرد',selectedLead.id)
         setStatusDialogOpen(false)
         fetchLeads()
       } else {
@@ -608,7 +608,7 @@ export default function LeadsPage() {
       })
 
       if (res.ok) {
-        toast.success('تعامل با موفقیت ثبت شد')
+        toast.lead('تعامل با موفقیت ثبت شد',selectedLead.id,(await res.json()).id)
         setInteractionForm({ interaction_type: 'NOTE', content: '', next_followup_date: '' })
         // Refresh interactions
         const intRes = await fetch(`/api/interactions?lead_id=${selectedLead.id}`)

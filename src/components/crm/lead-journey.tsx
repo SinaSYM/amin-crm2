@@ -3,7 +3,7 @@
 import { MovementSummary } from './movement-fields'
 import type { Movement } from '@/lib/movement'
 import { useState, useEffect } from 'react'
-import { toast } from 'sonner'
+import { toast } from './crm-toast'
 import { PersianDateInput } from '@/components/ui/persian-date-input'
 import { Button } from '@/components/ui/button'
 import { Select, SelectTrigger, SelectContent, SelectItem, SelectValue } from '@/components/ui/select'

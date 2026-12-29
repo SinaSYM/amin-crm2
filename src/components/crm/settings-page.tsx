@@ -24,7 +24,7 @@ import {
   Check,
   Send,
 } from 'lucide-react'
-import { toast } from 'sonner'
+import { toast } from './crm-toast'
 import { useCRMStore, type CurrentUser } from '@/lib/store'
 import { Switch } from '@/components/ui/switch'
 import { Button } from '@/components/ui/button'
@@ -74,6 +74,7 @@ const roleColors: Record<string, string> = {
 
 /* ─── Notification preferences stored in localStorage ─── */
 interface NotificationPrefs {
+  sound?:boolean
   email: boolean
   sms: boolean
   followupReminders: boolean
@@ -569,6 +570,7 @@ export default function SettingsPage() {
         <SectionHeader icon={Bell} title="تنظیمات اعلان‌ها" index={2} />
 
         <div className="space-y-4">
+          <div className="flex items-center justify-between p-3 rounded-xl bg-muted/40"><div><p className="text-sm font-medium">صدای اعلان‌ها</p><p className="text-xs text-muted-foreground">برای پیام‌ها و یادآورهای داخل CRM در این مرورگر</p></div><Switch aria-label="صدای اعلان‌ها" checked={notifPrefs.sound!==false} onCheckedChange={sound=>setNotifPrefs({...notifPrefs,sound})}/></div>
           {/* Email notifications */}
           <div className="flex items-center justify-between p-3 rounded-xl bg-muted/40">
             <div className="flex items-center gap-3">

@@ -13,7 +13,7 @@ import {
   CalendarDays, User, BookOpen, MessageSquare, Sparkles,
   UserRoundCheck, Plus,
 } from 'lucide-react'
-import { toast } from 'sonner'
+import { toast } from './crm-toast'
 import ReactMarkdown from 'react-markdown'
 
 import { useCRMStore } from '@/lib/store'
@@ -310,7 +310,7 @@ export default function LeadDetailPage({ leadId: leadIdProp }: { leadId?: string
       })
 
       if (res.ok) {
-        toast.success('تعامل با موفقیت ثبت شد')
+        toast.lead('تعامل با موفقیت ثبت شد',lead.id,(await res.json()).id)
         setInteractionForm({ interaction_type: 'CALL', content: '', next_followup_date: '' })
         // Refresh all data
         fetchLead()
@@ -335,7 +335,7 @@ export default function LeadDetailPage({ leadId: leadIdProp }: { leadId?: string
         body: JSON.stringify({ status: newStatus }),
       })
       if (res.ok) {
-        toast.success('وضعیت لید با موفقیت تغییر کرد')
+        toast.lead('وضعیت لید با موفقیت تغییر کرد',lead.id)
         setStatusDialogOpen(false)
         fetchLead()
       } else {

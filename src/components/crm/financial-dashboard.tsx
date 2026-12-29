@@ -6,7 +6,7 @@ import {
   Landmark, CreditCard, Search, Filter, CheckCircle2,
   XCircle, Clock, Hash, Building2, Calendar,
 } from 'lucide-react'
-import { toast } from 'sonner'
+import { toast } from './crm-toast'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'

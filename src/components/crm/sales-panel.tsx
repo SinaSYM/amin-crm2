@@ -10,7 +10,7 @@ import {
   TrendingUp, PhoneCall as PhoneCallIcon, Sparkles, Loader2, CheckCircle2,
   PlusCircle, Trash2
 } from 'lucide-react'
-import { toast } from 'sonner'
+import { toast } from './crm-toast'
 import ReactMarkdown from 'react-markdown'
 import { useCRMStore } from '@/lib/store'
 import { sanitizePersianDateInput } from '@/lib/persian-date'
@@ -243,7 +243,7 @@ function MemberPanel({target,team,toggle,choose}:{target:string|null;team:boolea
         body: JSON.stringify({ status: nextStatus }),
       })
       if (res.ok) {
-        toast.success('وضعیت تسک با موفقیت تغییر کرد')
+        toast.task('وضعیت تسک با موفقیت تغییر کرد',taskId)
         if (currentAgent) {
           fetchTasks(currentAgent.id)
         }
@@ -294,7 +294,7 @@ function MemberPanel({target,team,toggle,choose}:{target:string|null;team:boolea
       })
 
       if (res.ok) {
-        toast.success('تسک با موفقیت ایجاد شد')
+        toast.task('تسک با موفقیت ایجاد شد',(await res.json()).id)
         setNewTaskDialogOpen(false)
         setTaskForm({ title: '', due_date: '', lead_id: '' })
         fetchTasks(currentAgent.id)
@@ -461,7 +461,7 @@ function MemberPanel({target,team,toggle,choose}:{target:string|null;team:boolea
       })
 
       if (res.ok) {
-        toast.success('تعامل با موفقیت ثبت شد')
+        toast.lead('تعامل با موفقیت ثبت شد',selectedLead.id,(await res.json()).id)
         setInteractionDialogOpen(false)
         setInteractionForm({ interaction_type: 'NOTE', content: '', next_followup_date: '' })
         // Refresh data
@@ -496,7 +496,7 @@ function MemberPanel({target,team,toggle,choose}:{target:string|null;team:boolea
       })
 
       if (res.ok) {
-        toast.success('وضعیت لید با موفقیت تغییر کرد')
+        toast.lead('وضعیت لید با موفقیت تغییر کرد',selectedLead.id)
         setStatusDialogOpen(false)
         await Promise.all([
           fetchLeads(currentAgent.id),

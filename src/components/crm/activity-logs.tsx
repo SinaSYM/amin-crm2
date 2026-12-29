@@ -6,7 +6,7 @@ import {
   History, Search, Filter, User, Clock, ChevronLeft, ChevronRight,
   ShieldAlert, FileText, UserPlus, Trash2, Edit2, LogIn, Bell,
 } from 'lucide-react'
-import { toast } from 'sonner'
+import { toast } from './crm-toast'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'

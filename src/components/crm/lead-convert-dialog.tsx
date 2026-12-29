@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react'
 import { UserRoundCheck, GraduationCap, AlertCircle } from 'lucide-react'
-import { toast } from 'sonner'
+import { toast } from './crm-toast'
 
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'

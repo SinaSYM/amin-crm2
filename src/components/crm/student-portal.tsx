@@ -8,7 +8,7 @@ import {
   RefreshCw, CheckCircle2, ChevronRight, HelpCircle, Wallet,
   Share2, Copy, Users, ArrowUpRight
 } from 'lucide-react'
-import { toast } from 'sonner'
+import { toast } from './crm-toast'
 import { useCRMStore } from '@/lib/store'
 
 import { Button } from '@/components/ui/button'

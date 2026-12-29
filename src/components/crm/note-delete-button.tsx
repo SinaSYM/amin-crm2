@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { Trash2, Loader2 } from 'lucide-react'
-import { toast } from 'sonner'
+import { toast } from './crm-toast'
 import { Button } from '@/components/ui/button'
 import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel } from '@/components/ui/alert-dialog'
 import { useCRMStore } from '@/lib/store'

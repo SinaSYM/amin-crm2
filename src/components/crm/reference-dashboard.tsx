@@ -4,7 +4,7 @@ import {DeleteAccess} from './delete-access'
 import { WorkshopReport } from './workshop-report'
 
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import { toast } from 'sonner'
+import { toast } from './crm-toast'
 import { Area, AreaChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { CalendarDays, Download, PieChart as PieIcon, Target, Users, CheckCircle2, TrendingUp, Wallet, Filter } from 'lucide-react'
 import { gregorianToJalali, jalaliToGregorian, parseStoredDate } from '@/lib/persian-date'

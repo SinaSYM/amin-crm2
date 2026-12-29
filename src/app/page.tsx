@@ -3,6 +3,8 @@ import { LeadImportDialog } from '@/components/crm/lead-import-dialog'
 
 import { useState, useEffect, useCallback, Suspense } from 'react'
 import { useSearchParams } from 'next/navigation'
+import {NoticeSound} from '@/components/crm/notice-sound'
+import type {TaskLike} from '@/components/crm/task-reminder-notifier'
 import { Toaster } from 'sonner'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
@@ -233,6 +235,7 @@ function HomeInner() {
   const searchParams = useSearchParams()
   const resetToken = searchParams.get('resetToken') || undefined
   const [mounted, setMounted] = useState(false)
+  const [taskAlerts,setTaskAlerts]=useState<TaskLike[]>([])
   const [followups, setFollowups] = useState<Followup[]>([])
   const [refreshKey, setRefreshKey] = useState(0)
 
@@ -313,22 +316,37 @@ function HomeInner() {
 
   // Body scroll lock disabled to prevent iOS Safari sub-scroll locking bugs
 
+  useEffect(()=>{setTaskAlerts([]);setFollowups([])},[currentUser?.id])
+  const alertCount=followups.length+taskAlerts.length
   // Fetch upcoming followups for notification bell
   useEffect(() => {
     if (!mounted || !isAuthenticated) return
+    const controller=new AbortController()
     async function fetchFollowups() {
       try {
-        const res = await fetch('/api/dashboard')
+        const res = await fetch('/api/dashboard',{signal:controller.signal})
         if (res.ok) {
           const json = await res.json()
-          setFollowups(json.upcomingFollowups ?? [])
+          const list:Followup[]=json.upcomingFollowups??[]
+          if(controller.signal.aborted)return
+          try{
+            const key='crm-bell-'+currentUser?.id
+            const ids=list.map(f=>f.id+'-'+f.next_followup_date)
+            const prev=localStorage.getItem(key)
+            const seen:string[]=prev?JSON.parse(prev):[]
+            if(prev&&ids.some(id=>!seen.includes(id)))window.dispatchEvent(new Event('crm-new-alert'))
+            localStorage.setItem(key,JSON.stringify([...new Set([...ids,...seen])].slice(0,200)))
+          }catch{}
+          setFollowups(list)
         }
       } catch {
         // silently fail
       }
     }
     fetchFollowups()
-  }, [mounted, isAuthenticated, refreshKey])
+    const timer=setInterval(fetchFollowups,60000)
+    return ()=>{controller.abort();clearInterval(timer)}
+  }, [mounted, isAuthenticated, refreshKey,currentUser?.id])
 
   const handleRefresh = useCallback(() => {
     setRefreshKey((k) => k + 1)
@@ -352,13 +370,13 @@ function HomeInner() {
     return (
       <div dir="rtl">
         <LoginPage initialResetToken={resetToken} />
-        <Toaster position="top-center" dir="rtl" richColors />
+        <NoticeSound/><Toaster position="top-center" dir="rtl" richColors />
       </div>
     )
   }
 
   // Poll task reminders app-wide while signed in (toasts at reminder time).
-  const taskReminderNotifier = <TaskReminderNotifier />
+  const taskReminderNotifier = allowedViews.includes('calendar')?<TaskReminderNotifier key={currentUser?.id} onTasks={setTaskAlerts}/>:null
 
   // Sales agents see their own working panel; higher roles review agents' status through it
   const isAgentViewingOwnPanel = currentUser?.role === 'SALES_AGENT'
@@ -536,22 +554,23 @@ function HomeInner() {
               {/* Notification Bell */}
               <DropdownMenu dir="rtl">
                 <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" size="icon" className="h-9 w-9 relative">
+                  <Button variant="ghost" size="icon" aria-label="اعلان‌ها" className="h-9 w-9 relative">
                     <Bell className="size-4 text-muted-foreground" />
-                    {followups.length > 0 && (
+                    {alertCount > 0 && (
                       <span className="absolute -top-0.5 -left-0.5 flex items-center justify-center size-4 rounded-full bg-foreground text-[9px] font-bold text-background">
-                        {followups.length > 9 ? '۹+' : followups.length.toLocaleString('fa-IR')}
+                        {alertCount > 9 ? '۹+' : alertCount.toLocaleString('fa-IR')}
                       </span>
                     )}
                   </Button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
+                <DropdownMenuContent align="end" className="max-h-[70vh] overflow-y-auto">
                   <DropdownMenuLabel className="flex items-center gap-2">
                     <Clock className="size-4 text-foreground" />
-                    پیگیری‌های پیش‌رو
+                    اعلان‌ها و پیگیری‌ها
                   </DropdownMenuLabel>
                   <DropdownMenuSeparator />
-                  {followups.length === 0 ? (
+                  {taskAlerts.map(t=><DropdownMenuItem key={'task-'+t.id} onSelect={()=>setActiveView('calendar',t.id)} className="cursor-pointer flex flex-col items-start p-3 gap-1"><strong>وظیفه · {t.title}</strong><span className="text-xs text-muted-foreground">{new Date(t.due_date).toLocaleString('fa-IR')}</span></DropdownMenuItem>)}
+                  {alertCount === 0 ? (
                     <div className="p-4 text-center text-sm text-muted-foreground">
                       پیگیری پیش‌رویی وجود ندارد
                     </div>
@@ -635,7 +654,7 @@ function HomeInner() {
         {taskReminderNotifier}
       </div>
 
-      <Toaster position="top-center" dir="rtl" richColors />
+      <NoticeSound/><Toaster position="top-center" dir="rtl" richColors />
     </div>
   )
 }

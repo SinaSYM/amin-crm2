@@ -6,7 +6,7 @@ import {
   ShoppingCart, Plus, Check, X, Clock, CheckCircle2, XCircle,
   Search, Eye, ChevronDown,
 } from 'lucide-react'
-import { toast } from 'sonner'
+import { toast } from './crm-toast'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'

@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { Download, FileSpreadsheet, LoaderCircle } from 'lucide-react'
-import { toast } from 'sonner'
+import { toast } from './crm-toast'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
