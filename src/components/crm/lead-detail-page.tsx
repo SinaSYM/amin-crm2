@@ -1,4 +1,5 @@
 'use client'
+import {laneLabel} from '@/lib/journey'
 import { LeadJourney, type Journey } from './lead-journey'
 import { LeadInteractionComposer, LeadInteractionHistory } from '@/components/crm/lead-interaction-panel'
 
@@ -451,15 +452,15 @@ export default function LeadDetailPage({ leadId: leadIdProp }: { leadId?: string
           <div className="space-y-2">
             <div className="flex items-center gap-3 flex-wrap">
               <h1 className="text-2xl font-bold text-foreground">
-                {lead.first_name} {lead.last_name}
+                <strong>{lead.first_name} {lead.last_name} {lead.movement?.business}</strong>
               </h1>
               <Badge variant="outline" className={statusConfig[lead.status].className}>
-                {statusConfig[lead.status].label}
+                {laneLabel(lead)}
               </Badge>
             </div>
             <p className="text-sm text-muted-foreground flex items-center gap-2">
               <Phone className="size-3.5" />
-              <span dir="ltr">{lead.phone_number}</span>
+              <strong dir="ltr">{lead.phone_number}</strong>
               {lead.source && (
                 <>
                   <span className="text-muted-foreground/40">|</span>
@@ -616,7 +617,7 @@ export default function LeadDetailPage({ leadId: leadIdProp }: { leadId?: string
               <div className="flex items-center justify-between">
                 <span className="text-sm text-muted-foreground">وضعیت فعلی</span>
                 <Badge variant="outline" className={statusConfig[lead.status].className}>
-                  {statusConfig[lead.status].label}
+                  {laneLabel(lead)}
                 </Badge>
               </div>
               <div className="flex items-center justify-between">
@@ -717,7 +718,7 @@ export default function LeadDetailPage({ leadId: leadIdProp }: { leadId?: string
             <div className="space-y-2">
               <Label>وضعیت فعلی</Label>
               <Badge variant="outline" className={statusConfig[lead.status].className}>
-                {statusConfig[lead.status].label}
+                {laneLabel(lead)}
               </Badge>
             </div>
             <div className="space-y-2">

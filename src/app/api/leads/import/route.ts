@@ -61,7 +61,7 @@ export async function POST(request: NextRequest) {
             return reject(error instanceof Error ? error.message : 'فایل خوانا نیست.')
         }
         if (rows.length < 2) return reject('فایل ردیف داده ندارد.')
-        const [phone, first, last, source, notes, occupation] = matchHeaders(rows[0])
+        const [phone, first, last, source, notes, industry, contact] = matchHeaders(rows[0])
         if (phone < 0) return reject('ستون شماره تماس الزامی است.')
 
         const errors: string[] = []
@@ -74,12 +74,14 @@ export async function POST(request: NextRequest) {
                 errors.push('ردیف ' + (index + 2) + (phone_number ? ' تکراری است.' : ' شماره معتبر ندارد.'))
                 return []
             }
-            if ((row[occupation] || '').length > 150) {
-                errors.push('ردیف ' + (index + 2) + ' شغل بیش از ۱۵۰ نویسه است.')
+            if ((row[industry] || '').length > 150) {
+                errors.push('ردیف ' + (index + 2) + ' حوزه فعالیت بیش از ۱۵۰ نویسه است.')
                 return []
             }
-            numbers.add(phone_number)
-            const origin = row[source] || 'manual'
+            const origin = row[source]?.trim()||String(form.get('origin')||'').trim()
+ const result=row[contact]?.trim()||String(form.get('contact')||'').trim()
+ if(!origin||origin.length>150||/^(manual|دستی|نامشخص)$/i.test(origin)||!['تماس موفق','تماس ناموفق','بدون پاسخ'].includes(result)){errors.push('ردیف '+(index+2)+' منبع ورود یا ارتباط اولیه معتبر ندارد.');return []}
+ numbers.add(phone_number)
             return [
                 {
                     line: index + 2,
@@ -89,7 +91,7 @@ export async function POST(request: NextRequest) {
                         phone_number,
                         first_name: row[first] || '',
                         last_name: row[last] || '',
-                        occupation: row[occupation]?.trim() || '',
+                        movement:{industry:row[industry]?.trim()||'',contact:result}, status:result==='تماس موفق'?'CONTACTED' as const:'NEW' as const,
                         notes: row[notes] || '',
                         source: sources.get(origin) ?? origin,
                         department: dept,

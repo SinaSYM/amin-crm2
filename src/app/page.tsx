@@ -567,7 +567,7 @@ function HomeInner() {
                           </Badge>
                         </div>
                         <p className="text-xs text-muted-foreground truncate w-full">
-                          {fu.content}
+                          {fu.content} {fu.agent?.first_name} {fu.agent?.last_name}
                         </p>
                       </DropdownMenuItem>
                     ))

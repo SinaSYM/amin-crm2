@@ -1,3 +1,4 @@
+import {laneIndex} from '@/lib/journey'
 import { movementData } from '@/lib/movement'
 import { checkLead } from '@/lib/lead-check'
 import { panelScope } from '@/lib/panel-scope'
@@ -26,6 +27,7 @@ export async function GET(request: NextRequest) {
     if (teamId && !team) return NextResponse.json({error:'Forbidden'}, {status:403})
     const where = filteredLeads(session.user, request.nextUrl.searchParams)
 
+    if(request.nextUrl.searchParams.get('lookup')==='1')return NextResponse.json(await db.lead.findMany({where,take:25,orderBy:{createdAt:'desc'},select:{id:true,first_name:true,last_name:true,phone_number:true}}))
     const leads = await db.lead.findMany({
       where: team ? { AND: [where,team.leads] } : where,
       orderBy: [{ createdAt: 'desc' }, {id:'asc'}],
@@ -51,7 +53,7 @@ export async function GET(request: NextRequest) {
       },
     })
 
-    return NextResponse.json(leads)
+    const lane=request.nextUrl.searchParams.get('lane');return NextResponse.json(lane?leads.filter(l=>String(laneIndex(l))===lane):leads)
   } catch (error) {
     console.error('Leads GET error:', error)
     return NextResponse.json(
@@ -75,6 +77,8 @@ export async function POST(request: NextRequest) {
     const body = await request.json()
     const invalid = await checkLead(body, session.user)
     if (invalid) return invalid
+    if(typeof body.source!=='string'||!body.source.trim()||/^(manual|دستی|نامشخص)$/i.test(body.source.trim()))return NextResponse.json({error:'منبع ورود الزامی است'},{status:400})
+    if(!body.movement?.contact?.trim?.())return NextResponse.json({error:'ارتباط اولیه الزامی است'},{status:400})
     const movement = movementData(body.movement)
     if (!movement) return NextResponse.json({error:'اطلاعات حرکت لید یا کارگاه معتبر نیست.'},{status:400})
     const badDate = invalidDateField(body, ['next_followup_date'])
@@ -168,8 +172,8 @@ export async function POST(request: NextRequest) {
         phone_number,
         first_name: first_name || '',
         last_name: last_name || '',
-        source: source || 'manual',
-        status: status || LeadStatus.NEW,
+        source: source.trim(),
+        status: status || (body.movement.contact==='تماس موفق'?LeadStatus.CONTACTED:LeadStatus.NEW),
         notes: notes || '',
         ...movement,
         occupation: body.occupation?.trim(), business_module: body.business_module,
@@ -194,9 +198,9 @@ export async function POST(request: NextRequest) {
     await db.interaction.create({
       data: {
         lead_id: lead.id,
-        agent_id: targetAgentId || session.userId || 'system',
-        interaction_type: 'SYSTEM',
-        content: `Lead created from source: ${source || 'manual'}${referred_by_id ? ' (معرفی شده توسط سیستم سفیران)' : ''}`,
+        agent_id: session.userId,
+        interaction_type: 'CALL',
+        content: `ارتباط اولیه · ${body.movement.contact} · منبع ورود: ${source || 'manual'}${referred_by_id ? ' (معرفی شده توسط سیستم سفیران)' : ''}`,
       },
     })
 

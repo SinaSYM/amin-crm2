@@ -19,12 +19,12 @@ export async function recordStep(
         return
     }
     const where = { lead_id, workshop, closedAt: null }
-    if (stage === 'INVITED') return
+    if (['INVITED','SENT','NEGOTIATING'].includes(stage)) return
     const data =
         stage === 'CONFIRMED'
             ? { confirmedAt: now }
             : stage === 'PRESENT'
-              ? { attendedAt: now }
+              ? { attendedAt: now, ...(await tx.workshopCall.findFirst({where:{...where,confirmedAt:null}})?{confirmedAt:now}:{}) }
               : stage === 'REGISTERED'
                 ? { registeredAt: now, closedAt: now }
                 : { closedAt: now }

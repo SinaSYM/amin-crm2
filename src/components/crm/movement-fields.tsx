@@ -39,7 +39,7 @@ export function MovementFields({
                         dir="rtl"
                         value={m[k] || '-'}
                         onValueChange={(v) => set(v === '-' ? '' : v)}
-                        disabled={!!locked && ['contact', 'invite', 'event'].includes(k)}
+                        disabled={!!locked && k==='event'}
                     >
                         <SelectTrigger aria-label={labels[k]} className="w-full min-w-0 text-sm">
                             <SelectValue />
@@ -84,25 +84,25 @@ export function MovementFields({
     }
     return (
         <fieldset className="min-w-0 space-y-3 border-t pt-3" dir="rtl">
-            <legend className="text-sm font-semibold">اطلاعات اولیه و دعوت</legend>
+            <legend className="text-sm font-semibold">اطلاعات اولیه و دعوت</legend>{lead&&<button type="button" className="rounded-lg border px-3 py-2 text-xs" onClick={()=>change({...m,contact:lead.movement?.contact||"",invite:lead.movement?.invite||""})}>بازگردانی ارتباط و دعوت به مقدار ذخیره‌شده</button>}
             <div className="grid gap-3 sm:grid-cols-2">
-                {field('gender')}
+                {field('business')}{field('businessPhone')}{field('gender')}
                 {field('employees')}
                 {field('contact')}
                 {field('invite')}
-                {field('event')}
+                {field('event')}{field('info')}
                 {field('entry')}
             </div>
             <p className="text-xs leading-6 text-muted-foreground">
                 {locked
-                    ? 'مسیر کارگاه شروع شده است. ادامهٔ پیگیری در کارتابل است.'
+                    ? 'ارتباط و دعوت اولیه قابل اصلاح است. برای تغییر مراحل بعدی از کارتابل استفاده کنید.'
                     : 'برای ثبت تماس در گزارش کارگاه، کارگاه مربوط را انتخاب کنید. حضور و غیبت در کارتابل ثبت می‌شود.'}
             </p>
             <details className="rounded-xl border p-3">
                 <summary className="cursor-pointer text-sm font-medium">مشخصات مشتری و سطح اتکا</summary>
                 <div className="mt-3 grid gap-3 sm:grid-cols-2">
                     {field('city')}
-                    {field('position')}
+                    {field('position')}<div className="flex flex-wrap gap-1">{['تصمیم‌گیرنده اصلی','مدیر فروش','شریک'].map(v=><button type="button" className="rounded-lg border px-2 py-1 text-xs hover:bg-muted" key={v} onClick={()=>change({...m,position:v})}>{v}</button>)}</div>
                     {field('kind')}
                     {field('industry')}
                     {field('reliance')}
@@ -152,7 +152,7 @@ export function MovementSummary({ lead }: { lead: Journey }) {
                         k !== 'entry' && m[k] ? (
                             <div key={k} className="break-words">
                                 <dt className="text-muted-foreground">{labels[k]}</dt>
-                                <dd>{m[k]}</dd>
+                                <dd className="font-bold">{m[k]}</dd>
                             </div>
                         ) : null,
                     )}

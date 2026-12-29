@@ -153,6 +153,7 @@ export default function SalesPanel() {
     choose={(id,asTeam=false)=>{setTeam(asTeam);openPanel(id)}} />
 }
 function MemberPanel({target,team,toggle,choose}:{target:string|null;team:boolean;toggle:()=>void;choose:(id:string,asTeam?:boolean)=>void}) {
+  const [leadSearch,searchLead]=useState('')
   const [memberSearch,setMemberSearch] = useState('')
   const [limit,setLimit] = useState(20)
 
@@ -520,6 +521,7 @@ function MemberPanel({target,team,toggle,choose}:{target:string|null;team:boolea
     return ()=>window.removeEventListener('crm-imported',refresh)
   },[currentAgent,fetchLeads])
   const myLeadsCount = leads.length
+  const matches=leads.filter(l=>leadSearch.trim().replace(/[۰-۹٠-٩]/g,d=>String(d.charCodeAt(0)%16)).split(/\s+/).every(w=>[l.first_name,l.last_name,l.phone_number,formatDate(l.createdAt)].join(' ').replace(/[۰-۹٠-٩]/g,d=>String(d.charCodeAt(0)%16)).toLowerCase().includes(w.toLowerCase())))
   const newLeadsCount = leads.filter((l) => l.status === 'NEW').length
   const convertedCount = leads.filter((l) => l.status === 'CONVERTED').length
   const needFollowupCount = interactions.filter(
@@ -764,7 +766,7 @@ function MemberPanel({target,team,toggle,choose}:{target:string|null;team:boolea
           </CardDescription>
         </CardHeader>
         <CardContent>
-          {leads.length > limit && <Button variant="outline" onClick={()=>setLimit(n=>n+20)}>نمایش بیشتر ({limit} از {leads.length})</Button>}
+          <Input value={leadSearch} onChange={e=>searchLead(e.target.value)} placeholder="جستجوی نام، شماره یا تاریخ ثبت لید"/>{matches.length===0&&leadSearch&&<p>نتیجه‌ای پیدا نشد</p>}{matches.length > limit && <Button variant="outline" onClick={()=>setLimit(n=>n+20)}>نمایش بیشتر ({limit} از {matches.length})</Button>}
           {loading ? (
             <div className="space-y-4">
               {Array.from({ length: 4 }).map((_, i) => (
@@ -789,7 +791,7 @@ function MemberPanel({target,team,toggle,choose}:{target:string|null;team:boolea
           ) : (
             <div className="space-y-2">
               <AnimatePresence mode="popLayout">
-                {leads.slice(0,limit).map((lead) => (
+                {matches.slice(0,limit).map((lead) => (
                   <motion.div
                     key={lead.id}
                     initial={{ opacity: 0 }}
@@ -808,7 +810,7 @@ function MemberPanel({target,team,toggle,choose}:{target:string|null;team:boolea
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
                           <span className="font-medium">
-                            {lead.first_name} {lead.last_name}
+                            <strong>{lead.first_name} {lead.last_name}</strong> · ثبت {formatDate(lead.createdAt)}
                           </span>
                           {/* Lead score indicator */}
 

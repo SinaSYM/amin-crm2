@@ -51,9 +51,11 @@ import { useCRMStore } from '@/lib/store'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
-type LeadStatus = 'NEW' | 'CONTACTED' | 'IN_PROGRESS' | 'CONVERTED'
+import {laneIndex,laneLabel} from '@/lib/journey'
+type LeadStatus = 'INVITED'|'PRESENT'|'NEW' | 'CONTACTED' | 'IN_PROGRESS' | 'CONVERTED'
 
 interface Lead {
+ result?:string
   id: string
   phone_number: string
   first_name: string
@@ -97,7 +99,7 @@ const COLUMN_CONFIG: Record<LeadStatus, {
   emptyIcon: string
 }> = {
   NEW: {
-    label: 'جدید',
+    label: 'تماس اولیه',
     icon: UserPlus,
     headerBg: 'bg-muted/60 dark:bg-muted/20',
     headerText: 'text-foreground dark:text-foreground',
@@ -109,7 +111,31 @@ const COLUMN_CONFIG: Record<LeadStatus, {
     emptyIcon: 'text-foreground dark:text-foreground',
   },
   CONTACTED: {
-    label: 'تماس گرفته شده',
+    label: 'نتیجه تماس',
+    icon: Phone,
+    headerBg: 'bg-amber-50 dark:bg-amber-950/40',
+    headerText: 'text-amber-700 dark:text-amber-300',
+    headerBorder: 'border-amber-200 dark:border-amber-800',
+    columnBg: 'bg-amber-50/40 dark:bg-amber-950/20',
+    cardAccent: 'border-r-amber-400 dark:border-r-amber-500',
+    countBg: 'bg-amber-100 dark:bg-amber-900/60',
+    countText: 'text-amber-700 dark:text-amber-300',
+    emptyIcon: 'text-amber-300 dark:text-amber-700',
+  },
+  INVITED: {
+    label: 'دعوت به کارگاه',
+    icon: Phone,
+    headerBg: 'bg-amber-50 dark:bg-amber-950/40',
+    headerText: 'text-amber-700 dark:text-amber-300',
+    headerBorder: 'border-amber-200 dark:border-amber-800',
+    columnBg: 'bg-amber-50/40 dark:bg-amber-950/20',
+    cardAccent: 'border-r-amber-400 dark:border-r-amber-500',
+    countBg: 'bg-amber-100 dark:bg-amber-900/60',
+    countText: 'text-amber-700 dark:text-amber-300',
+    emptyIcon: 'text-amber-300 dark:text-amber-700',
+  },
+  PRESENT: {
+    label: 'حضور / غیبت',
     icon: Phone,
     headerBg: 'bg-amber-50 dark:bg-amber-950/40',
     headerText: 'text-amber-700 dark:text-amber-300',
@@ -121,7 +147,7 @@ const COLUMN_CONFIG: Record<LeadStatus, {
     emptyIcon: 'text-amber-300 dark:text-amber-700',
   },
   IN_PROGRESS: {
-    label: 'در حال پیگیری',
+    label: 'مذاکره و پیگیری',
     icon: Clock,
     headerBg: 'bg-yellow-50 dark:bg-yellow-950/40',
     headerText: 'text-yellow-700 dark:text-yellow-300',
@@ -133,7 +159,7 @@ const COLUMN_CONFIG: Record<LeadStatus, {
     emptyIcon: 'text-yellow-300 dark:text-yellow-700',
   },
   CONVERTED: {
-    label: 'تبدیل شده',
+    label: 'ثبت‌نام',
     icon: CheckCircle2,
     headerBg: 'bg-muted/60 dark:bg-muted/20',
     headerText: 'text-foreground dark:text-foreground',
@@ -146,7 +172,7 @@ const COLUMN_CONFIG: Record<LeadStatus, {
   },
 }
 
-const COLUMNS: LeadStatus[] = ['NEW', 'CONTACTED', 'IN_PROGRESS', 'CONVERTED']
+const COLUMNS: LeadStatus[] = ['NEW', 'CONTACTED','INVITED','PRESENT', 'IN_PROGRESS', 'CONVERTED']
 
 const SOURCE_LABELS: Record<string, string> = {
   manual: 'دستی',
@@ -230,7 +256,7 @@ function SortableLeadCard({
         <CardContent className="p-3 space-y-2">
           {/* Header: Name + Actions */}
           <div className="flex items-start justify-between gap-1">
-            <div className="min-w-0 flex-1">
+            <div className="min-w-0 flex-1"><small>{lead.result}</small>
               <p className="font-semibold text-sm text-foreground truncate">
                 {lead.first_name} {lead.last_name}
               </p>
@@ -444,7 +470,7 @@ function KanbanColumn({
 
 function KanbanLoadingSkeleton() {
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4" dir="rtl">
+    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6 gap-4" dir="rtl">
       {COLUMNS.map((status) => {
         const config = COLUMN_CONFIG[status]
         return (
@@ -519,7 +545,7 @@ export default function KanbanBoard() {
       const res = await fetch(`/api/leads?${params.toString()}`)
       if (res.ok) {
         const data = await res.json()
-        setLeads(data)
+        setLeads(data.map((l:Lead)=>({...l,status:COLUMNS[laneIndex(l)],result:laneLabel(l)})))
       }
     } catch {
       toast.error('خطا در دریافت لیدها')
@@ -554,7 +580,7 @@ export default function KanbanBoard() {
   const leadsByStatus = useMemo(() => {
     const grouped: Record<LeadStatus, Lead[]> = {
       NEW: [],
-      CONTACTED: [],
+      CONTACTED: [],INVITED:[],PRESENT:[],
       IN_PROGRESS: [],
       CONVERTED: [],
     }
@@ -569,6 +595,7 @@ export default function KanbanBoard() {
   // Change status API call
   const changeLeadStatus = useCallback(
     async (leadId: string, newStatus: LeadStatus) => {
+ if(['INVITED','PRESENT'].includes(newStatus)||['INVITED','PRESENT'].includes(leads.find(l=>l.id===leadId)?.status||'')){setSelectedLeadId(leadId);setActiveView('lead-detail');toast.info('نتیجه دقیق را در مسیر کارگاه ثبت کنید');return}
       try {
         const res = await fetch(`/api/leads/${leadId}/status`, {
           method: 'PUT',
@@ -750,7 +777,7 @@ export default function KanbanBoard() {
           onDragEnd={handleDragEnd}
           onDragCancel={handleDragCancel}
         >
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 overflow-x-auto pb-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6 gap-4 overflow-x-auto pb-4">
             {COLUMNS.map((status) => (
               <KanbanColumn
                 key={status}

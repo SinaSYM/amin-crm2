@@ -1,11 +1,14 @@
 'use client'
 
+import {createPortal} from 'react-dom'
+import {roleNavConfig} from '@/lib/store'
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Search, X, LayoutDashboard, Users, Headphones, BookOpen, MessageSquare, GraduationCap, ClipboardList, BarChart3, ArrowLeft, CalendarDays, Kanban, Settings } from 'lucide-react'
 import { useCRMStore, type ActiveView } from '@/lib/store'
 
 interface SearchResult {
+  id?:string
   key: ActiveView
   label: string
   section: string
@@ -13,6 +16,11 @@ interface SearchResult {
 }
 
 const searchItems: SearchResult[] = [
+ {key:'help',label:'راهنما',section:'عمومی',icon:BookOpen},
+ {key:'activity-logs',label:'گزارش فعالیت کاربران',section:'مدیریت',icon:ClipboardList},
+ {key:'teacher-coordination',label:'هماهنگی اساتید',section:'آموزش',icon:GraduationCap},
+ {key:'financial-dashboard',label:'داشبورد مالی',section:'مالی',icon:BarChart3},
+ {key:'purchase-requests',label:'درخواست خرید',section:'مالی',icon:ClipboardList},
   { key: 'dashboard', label: 'داشبورد', section: 'عمومی', icon: LayoutDashboard },
   { key: 'leads', label: 'مدیریت لیدها', section: 'فروش', icon: Users },
   { key: 'kanban', label: 'خط لوله لیدها', section: 'فروش', icon: Kanban },
@@ -31,7 +39,7 @@ export default function GlobalSearch() {
   const [query, setQuery] = useState('')
   const [selectedIndex, setSelectedIndex] = useState(0)
   const inputRef = useRef<HTMLInputElement>(null)
-  const { setActiveView } = useCRMStore()
+  const { setActiveView,setSelectedLeadId,currentUser } = useCRMStore()
 
   // Keyboard shortcut: Ctrl+K or Cmd+K
   useEffect(() => {
@@ -57,14 +65,21 @@ export default function GlobalSearch() {
   }, [open])
 
   // Filter results
-  const filtered = query.trim()
+  const [hits,setHits]=useState<SearchResult[]>([])
+ useEffect(()=>{
+ const c=new AbortController()
+ setHits([])
+ if(!open||!query.trim())return
+ const t=setTimeout(()=>fetch('/api/leads?lookup=1&search='+encodeURIComponent(query),{signal:c.signal}).then(r=>r.ok?r.json():[]).then(rows=>{if(!c.signal.aborted)setHits(rows.map((l:{id:string;first_name:string;last_name:string;phone_number:string})=>({id:l.id,key:'lead-detail',label:l.first_name+' '+l.last_name+' · '+l.phone_number,section:'لید',icon:Users}))) }).catch(()=>{}),220)
+ return ()=>{clearTimeout(t);c.abort()}
+ },[query,open])
+ const filtered = [...hits,...(query.trim()
     ? searchItems.filter(
         (item) =>
           item.label.includes(query) ||
           item.section.includes(query)
       )
-    : searchItems
-
+    : searchItems).filter(x=>roleNavConfig[currentUser?.role||'']?.includes(x.key))]
   // Compute selected index - reset to 0 when query changes
   const safeSelectedIndex = Math.min(selectedIndex, filtered.length - 1)
   const effectiveSelectedIndex = safeSelectedIndex >= 0 ? safeSelectedIndex : 0
@@ -80,6 +95,7 @@ export default function GlobalSearch() {
         setSelectedIndex((i) => Math.max(i - 1, 0))
       } else if (e.key === 'Enter' && filtered[effectiveSelectedIndex]) {
         e.preventDefault()
+        if(filtered[effectiveSelectedIndex].id)setSelectedLeadId(filtered[effectiveSelectedIndex].id!)
         setActiveView(filtered[effectiveSelectedIndex].key)
         setOpen(false)
         setQuery('')
@@ -89,6 +105,7 @@ export default function GlobalSearch() {
   )
 
   const handleSelect = (item: SearchResult) => {
+    if(item.id)setSelectedLeadId(item.id)
     setActiveView(item.key)
     setOpen(false)
     setQuery('')
@@ -109,7 +126,7 @@ export default function GlobalSearch() {
       </button>
 
       {/* Dialog */}
-      <AnimatePresence>
+      {typeof document!=='undefined'&&createPortal(<AnimatePresence>
         {open && (
           <>
             {/* Backdrop */}
@@ -143,7 +160,7 @@ export default function GlobalSearch() {
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
                     onKeyDown={handleKeyDown}
-                    placeholder="جستجوی صفحات و عملکردها..."
+                    placeholder="جستجوی صفحات، نام و شماره لید..."
                     className="flex-1 bg-transparent outline-none text-foreground placeholder:text-muted-foreground text-sm"
                   />
                   <button
@@ -167,7 +184,7 @@ export default function GlobalSearch() {
                     <div className="space-y-0.5">
                       {filtered.map((item, index) => (
                         <button
-                          key={item.key}
+                          key={item.id||item.key}
                           onClick={() => handleSelect(item)}
                           onMouseEnter={() => setSelectedIndex(index)}
                           className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-colors ${
@@ -209,7 +226,7 @@ export default function GlobalSearch() {
             </motion.div>
           </>
         )}
-      </AnimatePresence>
+      </AnimatePresence>,document.body)}
     </>
   )
 }

@@ -4,6 +4,7 @@ export const labels = {
     entry: 'تاریخ ورود',
     gender: 'جنسیت',
     employees: 'تعداد نیرو',
+    business:'نام کسب‌وکار', businessPhone:'شماره کسب‌وکار', info:'ارسال اطلاعات',
     city: 'شهر',
     position: 'جایگاه مشتری',
     kind: 'نوع مشتری',
@@ -27,7 +28,7 @@ export type Movement = Partial<Record<Key, string>>
 export const options: Partial<Record<Key, string[]>> = {
     gender: ['خانم', 'آقا', 'سازمان / شرکت'],
     reliance: ['بالا', 'متوسط', 'پایین'],
-    contact: ['تماس موفق', 'تماس ناموفق', 'ارتباط غیرتلفنی'],
+    info:['ارسال شد','ارسال نشد'], contact: ['تماس موفق', 'تماس ناموفق', 'بدون پاسخ'],
     invite: ['دعوت شد', 'دعوت نشد'],
     event: workshops,
     qualified: ['بله', 'خیر'],
@@ -64,8 +65,9 @@ export function movementData(raw: unknown, stage = 'NEW', old?: unknown) {
         const k = name as Key
         if (!Object.hasOwn(labels, k) || typeof value !== 'string' || value.length > 180) return null
         const v = value.trim()
+        if (v===m[k]) continue
         if (v && options[k] && !options[k]?.includes(v)) return null
-        if (stage !== 'NEW' && ['invite', 'contact', 'event'].includes(k) && v !== (m[k] || '')) return null
+        if (stage !== 'NEW' && ['event'].includes(k) && v !== (m[k] || '')) return null
         if (v) m[k] = v
         else delete m[k]
     }
@@ -74,7 +76,7 @@ export function movementData(raw: unknown, stage = 'NEW', old?: unknown) {
     const invited = m.invite === 'دعوت شد'
     if (invited && !m.event) return null
     const successful = m.contact === 'تماس موفق'
-    const call = successful || m.contact === 'تماس ناموفق'
+    const call = successful || m.contact === 'تماس ناموفق' || m.contact==='بدون پاسخ'
     if (stage !== 'NEW' || !m.event || (!call && !invited)) return { movement: m }
     return {
         movement: m,
@@ -99,7 +101,7 @@ export function progress(m: Movement, stage = 'NEW', status = 'NEW', due = false
         status === 'CONTACTED' ||
         m.contact === 'تماس موفق' ||
         m.contact === 'ارتباط غیرتلفنی'
-    const event = ['CONFIRMED', 'PRESENT', 'ABSENT', 'RETARGET', 'DONE'].includes(stage) ? stages[stage] : ''
+    const event = ['SENT','NEGOTIATING','CONFIRMED', 'PRESENT', 'ABSENT', 'RETARGET', 'DONE'].includes(stage) ? stages[stage] : ''
     const point = sale
         ? 'فروش نهایی'
         : rejected

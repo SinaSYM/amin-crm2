@@ -7,8 +7,8 @@ import { toast } from 'sonner'
 import { PersianDateInput } from '@/components/ui/persian-date-input'
 import { Button } from '@/components/ui/button'
 import { Select, SelectTrigger, SelectContent, SelectItem, SelectValue } from '@/components/ui/select'
-import { SALES_DEPARTMENT_LABELS } from '@/lib/crm-roles'
-import { workshops, stages, transitions } from '@/lib/journey'
+import { CRM_ROLE_LABELS, SALES_DEPARTMENT_LABELS } from '@/lib/crm-roles'
+import { laneIndex, workshops, stages, transitions } from '@/lib/journey'
 import { ArrowRightLeft, CalendarCheck } from 'lucide-react'
 
 export interface Journey {
@@ -24,7 +24,7 @@ export interface Journey {
     workshop_stage: string
 }
 
-type Agent = { id: string; first_name: string; last_name: string; department: string }
+type Agent = { role:keyof typeof CRM_ROLE_LABELS; id: string; first_name: string; last_name: string; department: string }
 
 export function LeadJourney({ lead, refresh }: { lead: Journey; refresh: (sent: boolean) => void }) {
     const [event, setEvent] = useState(lead.workshop || '')
@@ -62,7 +62,7 @@ export function LeadJourney({ lead, refresh }: { lead: Journey; refresh: (sent: 
                         ? { assigned_to_id: recipient }
                         : {
                               stage: action,
-                              workshop: ['REACHED', 'MISSED'].includes(action) ? event : lead.workshop,
+                              workshop: stage==='NEW'||['REACHED', 'MISSED'].includes(action) ? event : lead.workshop,
                           }),
                 }),
             })
@@ -79,13 +79,7 @@ export function LeadJourney({ lead, refresh }: { lead: Journey; refresh: (sent: 
         }
     }
 
-    const index = [
-        ['NEW', 'MISSED'],
-        ['REACHED', 'INVITED'],
-        ['CONFIRMED'],
-        ['PRESENT', 'ABSENT'],
-        ['REGISTERED'],
-    ].findIndex((list) => list.includes(stage))
+    const index = laneIndex(lead)
     return (
         <section
             dir="rtl"
@@ -106,8 +100,8 @@ export function LeadJourney({ lead, refresh }: { lead: Journey; refresh: (sent: 
                     {stages[stage]}
                 </span>
             </div>
-            <ol className="grid grid-cols-5 gap-1 text-center text-[11px]">
-                {['تماس', 'موفق', 'تأیید', stage === 'ABSENT' ? 'غیبت' : 'حضور', 'ثبت‌نام'].map(
+            <ol className="grid grid-cols-3 sm:grid-cols-6 gap-1 text-center text-[11px]">
+                {['تماس',stage==='MISSED'?'ناموفق':'نتیجه تماس','دعوت',stage==='ABSENT'?'غیبت':'حضور','پیگیری','ثبت‌نام'].map(
                     (label, i) => (
                         <li
                             key={label}
@@ -167,7 +161,7 @@ export function LeadJourney({ lead, refresh }: { lead: Journey; refresh: (sent: 
                     <Button
                         type="button"
                         key={action}
-                        disabled={busy || (!event && ['REACHED', 'MISSED'].includes(action))}
+                        disabled={busy || (!event && (stage==='NEW'||['REACHED', 'MISSED'].includes(action)))}
                         variant={i ? 'outline' : 'default'}
                         className="min-h-11 flex-1 rounded-lg"
                         onClick={() => save(action)}
@@ -199,12 +193,12 @@ export function LeadJourney({ lead, refresh }: { lead: Journey; refresh: (sent: 
                                 className="min-h-11 w-full min-w-0 sm:flex-1"
                                 aria-label="کارشناس مقصد"
                             >
-                                <SelectValue placeholder="انتخاب کارشناس" />
+                                <SelectValue placeholder="انتخاب کارشناس یا مدیر" />
                             </SelectTrigger>
                             <SelectContent>
                                 {agents.map((a) => (
                                     <SelectItem value={a.id} key={a.id}>
-                                        {a.first_name} {a.last_name} ·{' '}
+                                        {a.first_name} {a.last_name} · {CRM_ROLE_LABELS[a.role]} ·{' '}
                                         {SALES_DEPARTMENT_LABELS[a.department] || a.department}
                                     </SelectItem>
                                 ))}

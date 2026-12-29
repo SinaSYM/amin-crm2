@@ -163,6 +163,8 @@ export async function PUT(
     const invalid = await checkLead(body, session.user, id)
     if (invalid) return invalid
     if (body.movement && body.updatedAt && body.updatedAt !== existing.updatedAt.toISOString()) return NextResponse.json({error:'پرونده تغییر کرده است. دوباره باز کنید.'},{status:409})
+    if(body.source!==undefined&&(typeof body.source!=='string'||!body.source.trim()||/^(manual|دستی|نامشخص)$/i.test(body.source.trim())))return NextResponse.json({error:'منبع ورود الزامی است'},{status:400})
+    if(body.movement && 'contact' in Object(body.movement)&&!body.movement.contact?.trim?.())return NextResponse.json({error:'ارتباط اولیه الزامی است'},{status:400})
     const movement = movementData(body.movement,existing.workshop_stage,existing.movement)
     if (!movement) return NextResponse.json({error:'اطلاعات حرکت لید یا کارگاه معتبر نیست.'},{status:400})
     const dept = existing.department || existing.assigned_to?.department
@@ -174,6 +176,11 @@ export async function PUT(
         return NextResponse.json({error:'ارجاع فقط در همان دپارتمان مجاز است.'},{status:403})
       destination = agent.department
     }
+    const initial=existing.movement as Record<string,string>|null
+    const corrected=movement.movement
+    const revise=corrected && initial && ['MISSED','REACHED','INVITED'].includes(existing.workshop_stage) && initial.event===existing.workshop && (initial.contact!==corrected.contact||initial.invite!==corrected.invite)
+    const firstCall=revise?await db.workshopCall.findFirst({where:{lead_id:id},orderBy:{calledAt:'asc'}}):null
+    const success=corrected?.contact==='تماس موفق'
     const lead = await db.lead.update({
       where: { id, updatedAt:existing.updatedAt },
       data: {
@@ -183,6 +190,11 @@ export async function PUT(
         ...(source !== undefined && { source }),
         ...(status !== undefined && { status }),
         ...movement,
+        ...(corrected?.contact&&initial?.contact!==corrected.contact?{interactions:{updateMany:{where:{interaction_type:'CALL',content:{startsWith:'ارتباط اولیه · '}},data:{content:'ارتباط اولیه · '+corrected.contact+' · منبع ورود: '+(source||existing.source)}}}}:{}),
+        ...(revise && firstCall && !firstCall.confirmedAt && Math.abs(+firstCall.calledAt-+existing.createdAt)<5000 && firstCall.workshop===existing.workshop && (firstCall.closedAt===null||!firstCall.successful) && await db.workshopCall.count({where:{lead_id:id}})===1 ? {
+          workshop_stage:corrected.invite==='دعوت شد'?'INVITED':success?'REACHED':'MISSED',
+          workshop_calls:{update:{where:{id:firstCall.id},data:{successful:success,closedAt:success?null:firstCall.calledAt}}}
+        }:{}),
         occupation: body.occupation?.trim(), business_module: body.business_module,
         ...(notes !== undefined && { notes }),
         ...(assigned_to_id !== undefined && { assigned_to_id: assigned_to_id || null }),
@@ -281,8 +293,10 @@ export async function DELETE(
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
-    // Only Admins, Sales Managers and Dept Managers can delete leads
-    if (
+    const permittedAgent = session.userRole === 'SALES_AGENT' && await db.user.findFirst({
+      where:{id:session.userId, role:'SALES_AGENT', lead_delete_access:'ON'},select:{id:true}
+    })
+    if (!permittedAgent &&
       session.userRole !== 'ADMIN' &&
       session.userRole !== 'SALES_MANAGER' &&
       session.userRole !== 'DEPT_MANAGER'
@@ -318,7 +332,7 @@ export async function DELETE(
       await tx.interaction.deleteMany({ where: { lead_id: id } })
       await tx.task.updateMany({ where: { lead_id: id }, data: { lead_id: null } })
       await tx.commission.deleteMany({ where: { referee_lead_id: id } })
-      await tx.lead.delete({ where: { id } })
+      await tx.lead.delete({ where: { id, updatedAt:existing.updatedAt, ...(permittedAgent ? {assigned_to_id:session.userId,assigned_to:{lead_delete_access:'ON'}} : {}) } })
     })
 
     await logActivity(

@@ -3,8 +3,10 @@ import {PhoneWarning} from './phone-warning'
 import {modules, stages, workshops} from '@/lib/journey'
 import { LeadJourney, type Journey } from './lead-journey'
 import { LeadInteractionComposer, LeadInteractionHistory } from '@/components/crm/lead-interaction-panel'
+import { DeleteAccess } from './delete-access'
 import { MovementFields } from './movement-fields'
 import type { Movement } from '@/lib/movement'
+import {laneLabels,laneIndex,laneLabel} from '@/lib/journey'
 import { PersianDateInput } from '@/components/ui/persian-date-input'
 
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react'
@@ -132,20 +134,14 @@ const sourceLabels: Record<string, string> = {
 
 const sourceOptions = [
   ...['تماس ورودی','واتساپ','دایرکت اینستاگرام','معرفی','مشتری قبلی','حضوری','سایر'].map(value=>({value,label:value})),
-  { value: 'manual', label: 'دستی' },
+  { value: 'manual', label: 'دستی (نام منبع الزامی است)' },
   { value: 'website', label: 'سایت' },
   { value: 'campaign', label: 'کمپین' },
 ]
 
 const isPresetSource = (source: string) => sourceOptions.some((option) => option.value === source)
 
-const statusFilters = [
- { value: 'ALL', label: 'همه', activeClass: 'bg-foreground text-background hover:bg-foreground/85 ', dotColor: 'bg-muted/60'},
- { value: 'NEW', label: 'جدید', activeClass: 'bg-foreground text-background hover:bg-foreground/85 ', dotColor: 'bg-muted/60'},
- { value: 'CONTACTED', label: 'تماس گرفته شده', activeClass: 'bg-foreground text-background hover:bg-foreground/85 ', dotColor: 'bg-muted/60'},
-  { value: 'IN_PROGRESS', label: 'در حال پیگیری', activeClass: 'bg-amber-600 hover:bg-amber-700 text-white', dotColor: 'bg-amber-500' },
- { value: 'CONVERTED', label: 'تبدیل شده', activeClass: 'bg-foreground text-background hover:bg-foreground/85 ', dotColor: 'bg-muted/60'},
-]
+const statusFilters=['همه',...laneLabels].map((label,i)=>({label,value:i?String(i-1):'ALL',activeClass:'bg-foreground text-background',dotColor:'bg-muted'}))
 
 // Score color helper
 function getScoreBadge(score: number) {
@@ -202,6 +198,9 @@ export default function LeadsPage() {
   const [currentPage, setCurrentPage] = useState(1)
 
   // Bulk selection state
+  const [deleteGrant,setDeleteGrant]=useState(false)
+  const [fromDay,setFromDay]=useState('')
+  const [toDay,setToDay]=useState('')
   const canManageLeads = ['ADMIN','SALES_MANAGER','DEPT_MANAGER'].includes(currentUser?.role || '')
   const [selectedLeads, setSelectedLeads] = useState<Set<string>>(new Set())
   const [bulkProcessing, setBulkProcessing] = useState(false)
@@ -325,11 +324,13 @@ export default function LeadsPage() {
     if (sourceFilter !== 'ALL') params.set('source', sourceFilter)
     if (courseFilter !== 'ALL') params.set('target_course_id', courseFilter)
     if (agentFilter !== 'ALL') params.set('assigned_to_id', agentFilter)
-    if (statusFilter !== 'ALL') params.set('status', statusFilter)
+    if (statusFilter !== 'ALL') params.set('lane', statusFilter)
+    if(fromDay)params.set('fromDay',fromDay)
+    if(toDay)params.set('toDay',toDay)
     if (searchQuery) params.set('search', searchQuery)
 
     return params
-  }, [statusFilter, searchQuery, workshopFilter, stageFilter, sourceFilter, courseFilter, agentFilter])
+  }, [fromDay,toDay,statusFilter, searchQuery, workshopFilter, stageFilter, sourceFilter, courseFilter, agentFilter])
 
   const requestId = useRef(0)
   const fetchLeads = useCallback(async () => {
@@ -380,7 +381,7 @@ export default function LeadsPage() {
     return [...leads].sort((a,b)=>{
       if(sort==='name') return collator.compare(a.last_name+' '+a.first_name,b.last_name+' '+b.first_name)
       if(sort==='score') return b.score-a.score
-      if(sort==='status') return ['NEW','CONTACTED','IN_PROGRESS','CONVERTED'].indexOf(a.status)-['NEW','CONTACTED','IN_PROGRESS','CONVERTED'].indexOf(b.status)
+      if(sort==='status')return laneIndex(a)-laneIndex(b)
       return (sort==='old'?1:-1)*a.createdAt.localeCompare(b.createdAt)
     })
   },[leads,sort])
@@ -393,7 +394,7 @@ export default function LeadsPage() {
   useEffect(() => {
     setCurrentPage(1)
     setSelectedLeads(new Set())
-  }, [statusFilter, searchQuery, workshopFilter, stageFilter, sourceFilter, courseFilter, agentFilter])
+  }, [fromDay,toDay,statusFilter, searchQuery, workshopFilter, stageFilter, sourceFilter, courseFilter, agentFilter])
 
   // Bulk selection helpers
   const isAllPageSelected = paginatedLeads.length > 0 && paginatedLeads.every((lead) => selectedLeads.has(lead.id))
@@ -504,6 +505,8 @@ export default function LeadsPage() {
 
   // Submit add/edit
   const handleSubmitLead = async (isEdit: boolean) => {
+    if (!formData.source.trim() || /^(manual|دستی|نامشخص)$/i.test(formData.source.trim())) return toast.error('منبع ورود را انتخاب کنید یا نام آن را بنویسید')
+    if (!formData.movement.contact || formData.movement.contact==='ارتباط غیرتلفنی') return toast.error('نتیجهٔ ارتباط اولیه را مشخص کنید')
     if (formData.movement.invite === 'دعوت شد' && !formData.movement.event) return toast.error('نام کارگاه را انتخاب کنید')
     const url = isEdit ? `/api/leads/${selectedLead?.id}` : '/api/leads'
     const method = isEdit ? 'PUT' : 'POST'
@@ -781,85 +784,8 @@ export default function LeadsPage() {
 
   return (
     <div className="space-y-6" dir="rtl">
-      {/* Lead Status Pipeline Bar */}
-      {leads.length > 0 && (
-        <motion.div
-          initial={{ opacity: 0, y: -10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.3 }}
-          className="rounded-xl border border-border/50 bg-card p-4 shadow-sm"
-        >
-          <div className="flex items-center gap-3 mb-3">
-            <Hash className="size-4 text-foreground" />
-            <span className="text-sm font-medium text-muted-foreground">خط لوله وضعیت لیدها</span>
-          </div>
-          <div className="flex h-3 rounded-full overflow-hidden bg-muted/30">
-            {(() => {
-              const total = leads.length
-              const newCount = leads.filter((l) => l.status === 'NEW').length
-              const contactedCount = leads.filter((l) => l.status === 'CONTACTED').length
-              const inProgressCount = leads.filter((l) => l.status === 'IN_PROGRESS').length
-              const convertedCount = leads.filter((l) => l.status === 'CONVERTED').length
-              return (
-                <>
-                  {newCount > 0 && (
-                    <div
-                      className="v4-bar-blue transition-all duration-500"
-                      style={{ width: `${(newCount / total) * 100}%` }}
-                      title={`جدید: ${newCount}`}
-                    />
-                  )}
-                  {contactedCount > 0 && (
-                    <div
-                      className="v4-bar-gold transition-all duration-500"
-                      style={{ width: `${(contactedCount / total) * 100}%` }}
-                      title={`تماس شده: ${contactedCount}`}
-                    />
-                  )}
-                  {inProgressCount > 0 && (
-                    <div
-                      className="v4-bar-purple transition-all duration-500"
-                      style={{ width: `${(inProgressCount / total) * 100}%` }}
-                      title={`در حال پیگیری: ${inProgressCount}`}
-                    />
-                  )}
-                  {convertedCount > 0 && (
-                    <div
-                      className="v4-bar-green transition-all duration-500"
-                      style={{ width: `${(convertedCount / total) * 100}%` }}
-                      title={`تبدیل شده: ${convertedCount}`}
-                    />
-                  )}
-                </>
-              )
-            })()}
-          </div>
-          <div className="flex items-center gap-4 mt-2 flex-wrap">
-            {(() => {
-              const total = leads.length || 1
-              const segments = [
-                { status: 'NEW', label: 'جدید', count: leads.filter((l) => l.status === 'NEW').length, color: 'v4-bar-blue', textColor: 'v4-text-blue' },
-                { status: 'CONTACTED', label: 'تماس شده', count: leads.filter((l) => l.status === 'CONTACTED').length, color: 'v4-bar-gold', textColor: 'v4-text-gold' },
-                { status: 'IN_PROGRESS', label: 'در حال پیگیری', count: leads.filter((l) => l.status === 'IN_PROGRESS').length, color: 'v4-bar-purple', textColor: 'v4-text-purple' },
-                { status: 'CONVERTED', label: 'تبدیل شده', count: leads.filter((l) => l.status === 'CONVERTED').length, color: 'v4-bar-green', textColor: 'v4-text-green' },
-              ]
-              return segments.map((seg) => (
-                <div key={seg.status} className="flex items-center gap-1.5">
-                  <span className={`size-2.5 rounded-full ${seg.color}`} />
-                  <span className={`text-xs font-medium ${seg.textColor}`}>
-                    {seg.label}
-                  </span>
-                  <span className="text-[10px] text-muted-foreground">
-                    {seg.count.toLocaleString('fa-IR')} ({Math.round((seg.count / total) * 100)}٪)
-                  </span>
-                </div>
-              ))
-            })()}
-          </div>
-        </motion.div>
-      )}
-
-      {/* Header */}
+      <div className="grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-6">{laneLabels.map((label,i)=><div key={label} className="rounded-xl border bg-card p-3 text-xs"><span>{label}</span><strong className="block text-lg">{leads.filter(l=>laneIndex(l)===i).length.toLocaleString('fa-IR')}</strong></div>)}</div>
+ {/* Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">مدیریت لیدها</h1>
@@ -941,6 +867,13 @@ export default function LeadsPage() {
       </Card>
 
       {/* Bulk Action Bar */}
+      <div className="flex flex-wrap items-end gap-3 rounded-xl border bg-card p-3 text-xs">
+      <div>از تاریخ ثبت<PersianDateInput type="date" value={fromDay} onChange={e=>setFromDay(e.target.value)}/></div>
+      <div>تا تاریخ ثبت<PersianDateInput type="date" value={toDay} onChange={e=>setToDay(e.target.value)}/></div>
+      <Button variant="outline" onClick={()=>{setFromDay('');setToDay('')}}>همهٔ تاریخ‌ها</Button>
+      {fromDay && toDay && fromDay>toDay && <span role="alert">بازهٔ تاریخ نامعتبر است</span>}
+      </div>
+      {currentUser?.role==='SALES_AGENT' && <DeleteAccess onAccess={setDeleteGrant}/>}
       <AnimatePresence>
         {canManageLeads && selectedLeads.size > 0 && (
           <motion.div
@@ -1071,11 +1004,11 @@ export default function LeadsPage() {
                         />}
                         <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-2">
-                            <h3 className="truncate font-semibold">{lead.first_name} {lead.last_name}</h3>
-                            <StatusBadge status={lead.status} />
+                            <h3 className="truncate font-bold">{lead.first_name} {lead.last_name} {lead.movement?.business}</h3>
+                            <span className="rounded-lg bg-muted px-2 py-1 text-xs">{laneLabel(lead)}</span>
                           </div>
                           <a href={telHref(lead.phone_number)} className="mt-1.5 inline-block font-mono text-sm text-muted-foreground" dir="ltr">
-                            {lead.phone_number}
+                            <strong>{lead.phone_number}</strong>
                           </a>
                         </div>
 
@@ -1092,7 +1025,7 @@ export default function LeadsPage() {
                           </p><span className="block text-xs text-muted-foreground">ثبت‌کننده: {lead.created_by_name || 'نامشخص'}</span><span className="block text-xs text-muted-foreground">{[lead.occupation, stages[lead.workshop_stage]].filter(Boolean).join(' · ')}</span>
                         </div>
                         <div>
-                          <p className="text-muted-foreground">منبع</p>
+                          <p className="text-muted-foreground">منبع ورود</p>
                           <p className="mt-0.5 font-medium">{sourceLabels[lead.source] || lead.source}</p>
                         </div>
                         <div>
@@ -1109,7 +1042,7 @@ export default function LeadsPage() {
                           <Button variant="ghost" size="sm" onClick={() => handleOpenEdit(lead)} aria-label="ویرایش لید" className="size-9 p-0">
                             <Pencil className="size-4" />
                           </Button>
-                          {canManageLeads &&
+                          {(canManageLeads || (currentUser?.role==='SALES_AGENT' && deleteGrant && lead.assigned_to_id===currentUser.id)) &&
                             <Button variant="ghost" size="sm" aria-label="حذف لید" className="size-9 p-0 text-destructive"
                               onClick={() => { setLeadToDelete(lead); setSingleDeleteDialogOpen(true) }}>
                               <Trash2 className="size-4" />
@@ -1140,7 +1073,7 @@ export default function LeadsPage() {
                     <TableHead className="text-right w-12">ردیف</TableHead>
                     <TableHead className="text-right">نام و نام خانوادگی</TableHead>
                     <TableHead className="text-right">شماره تماس</TableHead>
-                    <TableHead className="text-right">منبع</TableHead>
+                    <TableHead className="text-right">منبع ورود</TableHead>
                     <TableHead className="text-right">وضعیت</TableHead>
                     <TableHead className="text-right">فروشنده مسئول</TableHead>
                     <TableHead className="text-right">دوره هدف</TableHead>
@@ -1181,11 +1114,11 @@ export default function LeadsPage() {
                         </TableCell>
                         <TableCell className="font-medium">
                           <div className="flex items-center gap-2">
-                            {lead.first_name} {lead.last_name}
+                            <strong>{lead.first_name} {lead.last_name} {lead.movement?.business}</strong>
                           </div>
                         </TableCell>
                         <TableCell className="font-mono text-sm direction-ltr" dir="ltr">
-                          {lead.phone_number}
+                          <strong>{lead.phone_number}</strong>
                         </TableCell>
                         <TableCell>
                           <Badge variant="outline" className="text-xs">
@@ -1193,7 +1126,7 @@ export default function LeadsPage() {
                           </Badge>
                         </TableCell>
                         <TableCell>
-                          <StatusBadge status={lead.status} />
+                          <span className="rounded-lg bg-muted px-2 py-1 text-xs">{laneLabel(lead)}</span>
                         </TableCell>
                         <TableCell className="text-sm">
                           {lead.assigned_to
@@ -1275,7 +1208,7 @@ export default function LeadsPage() {
                             >
                               <MessageCircle className="size-4" />
                             </a>
-                            {canManageLeads && (
+                            {(canManageLeads || (currentUser?.role==='SALES_AGENT' && deleteGrant && lead.assigned_to_id===currentUser.id)) && (
                               <Button
                                 variant="ghost"
                                 size="sm"
@@ -1403,15 +1336,15 @@ export default function LeadsPage() {
 
             {/* ── Section: Source & course ── */}
             <fieldset className="space-y-3">
-              <legend className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">منبع و دوره</legend>
+              <legend className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">منبع ورود و دوره</legend>
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
-                  <Label className="text-xs">منبع</Label>
+                  <Label className="text-xs">منبع ورود</Label>
                   <Select
                     value={isPresetSource(formData.source) ? formData.source : 'manual'}
                     onValueChange={(val) => setFormData({ ...formData, source: val === 'manual' ? '' : val })}
                   >
-                    <SelectTrigger className="h-10 text-sm"><SelectValue placeholder="انتخاب منبع" /></SelectTrigger>
+                    <SelectTrigger className="h-10 text-sm"><SelectValue placeholder="انتخاب منبع ورود" /></SelectTrigger>
                     <SelectContent>
                       {sourceOptions.map((option) => (
                         <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>
@@ -1426,7 +1359,7 @@ export default function LeadsPage() {
                       className="h-10 text-sm mt-2"
                       value={formData.source === 'manual' ? '' : formData.source}
                       onChange={(e) => setFormData({ ...formData, source: e.target.value })}
-                      placeholder="منبع را دستی بنویسید"
+                      required placeholder="نام منبع ورود الزامی است"
                     />
                   )}
                 </div>
@@ -1563,15 +1496,15 @@ export default function LeadsPage() {
 
             {/* ── Section: Source & course ── */}
             <fieldset className="space-y-3">
-              <legend className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">منبع و دوره</legend>
+              <legend className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">منبع ورود و دوره</legend>
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
-                  <Label className="text-xs">منبع</Label>
+                  <Label className="text-xs">منبع ورود</Label>
                   <Select
                     value={isPresetSource(formData.source) ? formData.source : 'manual'}
                     onValueChange={(val) => setFormData({ ...formData, source: val === 'manual' ? '' : val })}
                   >
-                    <SelectTrigger className="h-10 text-sm"><SelectValue placeholder="انتخاب منبع" /></SelectTrigger>
+                    <SelectTrigger className="h-10 text-sm"><SelectValue placeholder="انتخاب منبع ورود" /></SelectTrigger>
                     <SelectContent>
                       {sourceOptions.map((option) => (
                         <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>
@@ -2075,7 +2008,7 @@ export default function LeadsPage() {
                   <p className="font-medium font-mono" dir="ltr">{selectedLead.phone_number}</p>
                 </div>
                 <div className="space-y-1">
-                  <p className="text-xs text-muted-foreground">منبع</p>
+                  <p className="text-xs text-muted-foreground">منبع ورود</p>
                   <p className="font-medium">{sourceLabels[selectedLead.source] || selectedLead.source}</p>
                 </div>
                 <div className="space-y-1">

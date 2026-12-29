@@ -1,0 +1,1 @@
+ALTER TABLE "User" ADD COLUMN "lead_delete_access" TEXT NOT NULL DEFAULT 'OFF';

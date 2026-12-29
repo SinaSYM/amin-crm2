@@ -55,6 +55,7 @@ model User {
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
   department     String?  // MANAGEMENT, REAL_ESTATE, FINANCE, LAW, PROJECT_MANAGEMENT
+  lead_delete_access String @default("OFF")
   personal_notes String   @default("")
   admin_notes    String   @default("")
 

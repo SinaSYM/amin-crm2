@@ -2,9 +2,10 @@ export const fields = [
   { key: 'phone_number', label: 'شماره تماس', aliases: ['موبایل', 'تلفن', 'تلفن همراه', 'شماره موبایل', 'phone', 'mobile', 'شماره همراه','همراه','شماره تلفن','شماره تلفن همراه','موبایل اصلی','تلفن اصلی','mobile phone','mobile number','cell phone','cellular','tel','phone 1 value','whatsapp','واتساپ'] },
   { key: 'first_name', label: 'نام', aliases: ['نام کوچک', 'name', 'نام و نام خانوادگی', 'full name','given name','نام کامل','نام و فامیل','نام مخاطب','نام مشتری','contact name','lead name'] },
   { key: 'last_name', label: 'نام خانوادگی', aliases: ['فامیل', 'surname','family name','family','نام فامیل'] },
-  { key: 'source', label: 'منبع', aliases: ['منبع ورود','نحوه آشنایی','کانال جذب','منبع جذب','lead source','origin','channel'] },
+  { key: 'source', label: 'منبع ورود', aliases: ['منبع','منبع ورود','نحوه آشنایی','کانال جذب','منبع جذب','lead source','origin','channel'] },
   { key: 'notes', label: 'یادداشت', aliases: ['یادداشت‌ها', 'توضیحات', 'note', 'description','comment','comments','remarks','شرح','شرح پیگیری','توضیحات تکمیلی','آخرین یادداشت'] },
-  { key: 'occupation', label: 'شغل', aliases: ['سمت','عنوان شغلی','حرفه','job','job title','occupation','position','profession'] },
+  { key:'industry',label:'حوزه فعالیت',aliases:['زمینه فعالیت','صنعت','industry'] },
+  { key:'contact',label:'ارتباط اولیه',aliases:['نتیجه تماس','تماس اولیه','contact'] },
 ] as const
 
 function normalizeHeader(text: string) {

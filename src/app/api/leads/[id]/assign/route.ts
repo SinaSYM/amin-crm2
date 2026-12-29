@@ -24,9 +24,9 @@ async function scope(request: NextRequest, context: Context) {
     const department = lead.department || lead.assigned_to?.department
     const allowed = session.userRole === 'ADMIN' || (!!department && session.user.department === department)
     const recipients: Prisma.UserWhereInput = {
-        role: 'SALES_AGENT',
+        role:{in:['SALES_AGENT','SALES_MANAGER','DEPT_MANAGER']}, isApproved:true,
         is_active: true,
-        ...(session.userRole === 'SALES_MANAGER' ? projectTeam(session.user) : {}),
+        ...(session.userRole === 'SALES_MANAGER' ? {OR:[projectTeam(session.user),{id:session.userId},{role:'DEPT_MANAGER'}]} : {}),
         ...(lead.assigned_to_id ? { id: { not: lead.assigned_to_id } } : {}),
         ...(allowed
             ? department
@@ -43,7 +43,7 @@ export async function GET(request: NextRequest, context: Context) {
     return NextResponse.json(
         await db.user.findMany({
             where: result.recipients,
-            select: { id: true, first_name: true, last_name: true, department: true },
+            select: { id: true, first_name: true, last_name: true, role:true, department: true },
             orderBy: { last_name: 'asc' },
         }),
     )
@@ -84,7 +84,9 @@ export async function POST(request: NextRequest, context: Context) {
             const { stage, workshop } = body
             if (typeof stage !== 'string' || !validMove(lead.workshop_stage, stage, workshop, lead.workshop))
                 return false
-            data = { workshop, workshop_stage: stage }
+            data = { workshop, workshop_stage: stage,
+                ...(['SENT','INVITED'].includes(stage)?{movement:{...(lead.movement as Record<string,string>||{}),...(stage==='SENT'?{info:'ارسال شد'}:{})}}:{}),
+                ...(lead.status==='CONVERTED'?{}:stage==='REACHED'?{status:'CONTACTED'}:['NEGOTIATING','RETARGET','SENT','INVITED','PRESENT','ABSENT','CONFIRMED'].includes(stage)?{status:'IN_PROGRESS'}:{}) }
             content =
                 actor + ' · کارگاه ' + workshop + ' · ' + stages[lead.workshop_stage] + ' ← ' + stages[stage]
         }
@@ -104,7 +106,7 @@ export async function POST(request: NextRequest, context: Context) {
             data: {
                 lead_id: lead.id,
                 agent_id: session.userId,
-                interaction_type: 'SYSTEM',
+                interaction_type: ['REACHED','MISSED'].includes(body.stage)&&!transfer?'CALL':'SYSTEM',
                 content,
                 next_followup_date: due,
             },

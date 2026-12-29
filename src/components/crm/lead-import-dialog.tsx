@@ -20,6 +20,7 @@ export function LeadImportDialog({ refresh,target }: { refresh: () => void;targe
   const [sheets, setSheets] = useState<Sheets>([])
   const [sheet, setSheet] = useState(0)
   const [rows, setRows] = useState<string[][]>([])
+  const [origin,setOrigin]=useState(''),[contact,setContact]=useState('')
   const [mapping, setMapping] = useState<number[]>([])
   const [error, setError] = useState('')
   const [result, setResult] = useState<Result | null>(null)
@@ -81,7 +82,7 @@ export function LeadImportDialog({ refresh,target }: { refresh: () => void;targe
       const lines = rows.slice(1).map(row => columns.map(col =>
         '"' + (row[col.index] || '').replaceAll('"', '""') + '"').join(','))
       const form = new FormData()
-      if(target)form.append('target',target.id)
+      form.append('origin',origin);form.append('contact',contact);if(target)form.append('target',target.id)
       const csv = [columns.map(col => col.key).join(','), ...lines].join('\n')
       form.append('file', new Blob([csv], { type: 'text/csv' }), 'leads.csv')
       const response = await fetch('/api/leads/import', { method: 'POST', body: form })
@@ -150,7 +151,7 @@ export function LeadImportDialog({ refresh,target }: { refresh: () => void;targe
                 </Select>
             </label>
             <p className="text-xs leading-6 text-muted-foreground">پیشنهادها را با نمونهٔ هر ستون بررسی کنید. فقط ستون‌های انتخاب‌شده ثبت می‌شوند.</p>
-            {fields.map((field,i) => <label key={field.key} className="grid min-w-0 items-center gap-2 border-t pt-3 sm:grid-cols-[8rem_minmax(0,1fr)]">
+            <div className="grid gap-3 rounded-xl border p-3 sm:grid-cols-2"><p className="sm:col-span-2">برای ردیف‌هایی که این مقادیر را ندارند، پیش‌فرض تعیین کنید. ردیف ناقص ثبت نمی‌شود.</p><input className="rounded-lg border bg-background p-2" placeholder="منبع ورود" value={origin} onChange={e=>setOrigin(e.target.value)}/><select className="rounded-lg border bg-background p-2" value={contact} onChange={e=>setContact(e.target.value)}><option value="">ارتباط اولیه</option><option>تماس موفق</option><option>تماس ناموفق</option><option>بدون پاسخ</option></select></div>{fields.map((field,i) => <label key={field.key} className="grid min-w-0 items-center gap-2 border-t pt-3 sm:grid-cols-[8rem_minmax(0,1fr)]">
               <span className="text-sm font-semibold">{field.label}{!i && ' *'}
                 <span className="block text-xs font-normal text-muted-foreground">{mapping[i] < 0 ? (i ? 'انتخاب نشده' : 'انتخاب لازم است') : mapping[i] !== suggestion.mapping[i] ? 'انتخاب شما' : !i && suggestion.inferred ? 'از روی شماره‌ها' : 'تطبیق خودکار'}</span>
               </span>

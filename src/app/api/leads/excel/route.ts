@@ -1,4 +1,4 @@
-import { stages } from '@/lib/journey'
+import { stages,laneLabel,laneIndex } from '@/lib/journey'
 import { db } from '@/lib/db'
 import { NextRequest, NextResponse } from 'next/server'
 import { getSession } from '@/lib/auth'
@@ -8,9 +8,6 @@ import { SALES_DEPARTMENT_LABELS } from '@/lib/crm-roles'
 import { makeWorkbook } from '@/lib/xlsx'
 import { GET as getAnalytics } from '@/app/api/analytics/route'
 
-const statuses: Record<string, string> = {
-  NEW: 'جدید', CONTACTED: 'تماس گرفته شده', IN_PROGRESS: 'در حال پیگیری', CONVERTED: 'تبدیل شده',
-}
 const sources: Record<string, string> = {
   website: 'وب‌سایت', manual: 'دستی', campaign: 'کمپین', referral: 'معرفی', instagram: 'اینستاگرام',
 }
@@ -41,13 +38,13 @@ export async function GET(request: NextRequest) {
           last_name: keys.includes("last_name"),
           phone_number: keys.includes("phone_number"),
           department: keys.includes("department"),
-          status: keys.includes("status"),
+          status:true,
           source: keys.includes("source"),
           createdAt: keys.includes("created"),
-          occupation: keys.includes("occupation"),
+          movement:true,
           business_module: keys.includes("business_module"),
           workshop: keys.includes("workshop"),
-          workshop_stage: keys.includes("workshop_stage"),
+          workshop_stage:true,
           notes: keys.includes("notes"),
           created_by_name: keys.includes("creator"),
           assigned_to: keys.includes("agent") ? { select: { first_name: true, last_name: true } } : false,
@@ -59,20 +56,20 @@ export async function GET(request: NextRequest) {
         return NextResponse.json({ error: 'حداکثر ۵۰٬۰۰۰ لید در هر فایل مجاز است. نتایج را فیلتر کنید.' }, { status: 422 })
       }
 
-      const rows = leads.map(lead => {
+      const rows = leads.filter(l=>!params.get("lane")||String(laneIndex(l))===params.get("lane")).map(lead => {
         const values = {
           first_name: lead.first_name,
           last_name: lead.last_name,
           phone_number: lead.phone_number,
           department: SALES_DEPARTMENT_LABELS[lead.department ?? ''] ?? lead.department,
-          status: statuses[lead.status] ?? lead.status,
+          status: laneLabel(lead),
           source: sources[lead.source] ?? lead.source,
           creator: lead.created_by_name || 'نامشخص',
           agent: lead.assigned_to ? lead.assigned_to.first_name + ' ' + lead.assigned_to.last_name : null,
           course: lead.target_course?.title ?? null,
           interactions: lead._count?.interactions ?? null,
           created: lead.createdAt ? dateFormat.format(lead.createdAt) : null,
-          occupation: lead.occupation, business_module: lead.business_module,
+          industry:(lead.movement as Record<string,string>)?.industry||"",contact:(lead.movement as Record<string,string>)?.contact||"", business_module: lead.business_module,
           workshop: lead.workshop, workshop_stage: stages[lead.workshop_stage],
           notes: lead.notes,
         }
